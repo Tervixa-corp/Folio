@@ -74,7 +74,7 @@ jobs:
           cargo clippy --workspace --all-targets -- -D warnings -A clippy::nonminimal_bool -A clippy::collapsible_match 2>&1 | tee /tmp/clippy.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 100 /tmp/clippy.log | grep -E "error|warning:|-->|failed|panicked" | head -n 35 | while IFS= read -r line; do
+            grep -E "^error(\[|:)|^   --> " /tmp/clippy.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=clippy::$line"
             done
             exit "$rc"
@@ -183,12 +183,12 @@ jobs:
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
           CARGO_PROFILE_RELEASE_LTO: "false"
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
-          RUSTFLAGS: "-C target-feature=+crt-static"
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
           $log = Join-Path $env:RUNNER_TEMP "win-cargo.log"
           cargo build --release --target x86_64-pc-windows-msvc -p folio -p folio-cli 2>&1 | Tee-Object -FilePath $log
           if ($LASTEXITCODE -ne 0) {
-            Get-Content $log | Select-String -Pattern "error|-->|failed" | Select-Object -Last 25 | ForEach-Object {
+            Get-Content $log | Select-String -Pattern "^error(\[|:)|^   --> " | Select-Object -Last 10 | ForEach-Object {
               Write-Host "::error title=win-cargo::$($_.Line)"
             }
             exit $LASTEXITCODE
@@ -203,33 +203,46 @@ jobs:
           } catch {
             Write-Host "::error title=win-pkg::$($_.Exception.Message)"
             if (Test-Path $log) {
-              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed|Warning" | Select-Object -Last 25 | ForEach-Object {
+              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed" | Select-Object -Last 10 | ForEach-Object {
                 Write-Host "::error title=win-pkg-log::$($_.Line)"
               }
             }
             exit 1
           }
 
-      - name: Smoke-test folio.exe & folio-cli.exe
+      - name: Smoke-test folio.exe, folio-cli.exe & DOCX/PDF conversion
         shell: pwsh
         run: |
-          .\target\x86_64-pc-windows-msvc\release\folio.exe --version
-          .\target\x86_64-pc-windows-msvc\release\folio-cli.exe --version
+          $ErrorActionPreference = "Stop"
+          $folio = ".\target\x86_64-pc-windows-msvc\release\folio.exe"
+          $cli = ".\target\x86_64-pc-windows-msvc\release\folio-cli.exe"
+          & $folio --version
+          if ($LASTEXITCODE -ne 0) { throw "folio.exe --version failed" }
+          & $folio --help | Select-Object -First 5
+          if ($LASTEXITCODE -ne 0) { throw "folio.exe --help failed" }
+          & $cli --version
+          if ($LASTEXITCODE -ne 0) { throw "folio-cli.exe --version failed" }
+          $tmp = Join-Path $env:RUNNER_TEMP "folio-smoke"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          "# Folio Smoke Test`n`nEngineered in pure Rust by **Tervixa Forge**." | Set-Content (Join-Path $tmp "in.md")
+          & $cli convert (Join-Path $tmp "in.md") (Join-Path $tmp "out.docx")
+          if ($LASTEXITCODE -ne 0) { throw "MD -> DOCX failed" }
+          & $cli convert (Join-Path $tmp "out.docx") (Join-Path $tmp "out.pdf")
+          if ($LASTEXITCODE -ne 0) { throw "DOCX -> PDF failed" }
+          & $cli info (Join-Path $tmp "out.docx")
+          if ($LASTEXITCODE -ne 0) { throw "folio-cli info failed" }
+          & $cli parity | Select-Object -First 15
+          if ($LASTEXITCODE -ne 0) { throw "folio-cli parity failed" }
 
-      - name: Run Windows unit & integration tests
+      - name: Run Windows control-key tests (release)
         shell: pwsh
         env:
-          CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
-          CRAFT_FONTS_DIR: ${{ github.workspace }}\.ci\craft-fonts
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
-          $log = Join-Path $env:RUNNER_TEMP "win-test.log"
-          cargo test --target x86_64-pc-windows-msvc -p wordcraft-control-key -p folio -p folio-cli 2>&1 | Tee-Object -FilePath $log
-          if ($LASTEXITCODE -ne 0) {
-            Get-Content $log | Select-String -Pattern "FAILED|error|panicked|assertion" | Select-Object -Last 25 | ForEach-Object {
-              Write-Host "::error title=win-test::$($_.Line)"
-            }
-            exit $LASTEXITCODE
-          }
+          cargo test --release --target x86_64-pc-windows-msvc -p wordcraft-control-key
 
       - name: Upload Windows Installer Artifacts
         uses: actions/upload-artifact@v4

@@ -48,7 +48,8 @@ try {
 
     if (-not $SkipBuild) {
         $env:FOLIO_REQUIRE_WINRES = "1"
-        $env:RUSTFLAGS = "$env:RUSTFLAGS -C target-feature=+crt-static".Trim()
+        $FlagVar = "CARGO_TARGET_" + ($Target.ToUpper() -replace "-", "_") + "_RUSTFLAGS"
+        [Environment]::SetEnvironmentVariable($FlagVar, "-C target-feature=+crt-static")
         & cargo build --release --target $Target -p folio -p folio-cli
         if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
     }

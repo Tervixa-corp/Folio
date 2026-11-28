@@ -949,7 +949,7 @@ fn title_bar_export_pill_keeps_accent_fill_and_icon_contrast_in_wide_and_narrow_
 /// `ui.floatingDock`.
 #[test]
 fn floating_quick_dock_renders_and_toggles() {
-    let mut a = new_app();
+    let a = new_app();
     assert!(a.ui.floating_dock, "floating Quick Dock is enabled by default");
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 800.0)).build_ui_state(app_frame, a);
     crate::test_harness::frames(&mut h, 6);

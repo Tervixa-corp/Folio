@@ -28,8 +28,8 @@
     <MediaTemplate EmbedCab="yes" CompressionLevel="mszip" />
 
     <!-- Application icon & Add/Remove Programs metadata -->
-    <Icon Id="FolioIcon" SourceFile="$(var.RepoRoot)\assets\app-icon\folio.ico" />
-    <Property Id="ARPPRODUCTICON" Value="FolioIcon" />
+    <Icon Id="FolioIcon.ico" SourceFile="$(var.RepoRoot)\assets\app-icon\folio.ico" />
+    <Property Id="ARPPRODUCTICON" Value="FolioIcon.ico" />
     <Property Id="ARPHELPLINK" Value="https://tervixa.in" />
     <Property Id="ARPURLINFOABOUT" Value="https://tervixa.in" />
     <Property Id="ARPCOMMENTS" Value="Modern pure-Rust native word processor by Tervixa Forge (Tervixa Corp)." />
@@ -61,7 +61,7 @@
     <StandardDirectory Id="DesktopFolder" />
 
     <!-- Primary Feature -->
-    <Feature Id="FolioCore" Title="Folio" Description="Folio desktop word processor, CLI tools, folders, and file associations." Level="1" Absent="disallow">
+    <Feature Id="FolioCore" Title="Folio" Description="Folio desktop word processor, CLI tools, folders, and file associations." Level="1" AllowAbsent="no">
       <ComponentRef Id="FolioExecutable" />
       <ComponentRef Id="FolioCliExecutable" />
       <ComponentRef Id="FolioLegalDocs" />
@@ -82,12 +82,13 @@
       <File Id="FolioCliExe" Source="$(var.BinDir)\folio-cli.exe" KeyPath="yes" />
     </Component>
 
-    <!-- License & attribution files -->
+    <!-- License, attribution & folder guide -->
     <Component Id="FolioLegalDocs" Directory="APPLICATIONFOLDER" Guid="C6B93F24-6D80-4BC3-A033-7EB14CA6D903">
       <File Id="LicenseMit" Source="$(var.RepoRoot)\LICENSE-MIT" KeyPath="yes" />
       <File Id="LicenseApache" Source="$(var.RepoRoot)\LICENSE-APACHE" />
       <File Id="NoticeFile" Source="$(var.RepoRoot)\NOTICE" />
       <File Id="AttributionFile" Source="$(var.RepoRoot)\ATTRIBUTION.md" />
+      <File Id="FoldersGuide" Source="$(var.RepoRoot)\packaging\windows\README-folders.txt" />
     </Component>
 
     <!-- Dedicated Folio application subfolders -->
@@ -97,7 +98,6 @@
       <CreateFolder Directory="DictionariesDir" />
       <CreateFolder Directory="PluginsDir" />
       <CreateFolder Directory="ThemesDir" />
-      <File Id="TemplatesReadme" Source="$(var.RepoRoot)\packaging\windows\README-folders.txt" />
       <RemoveFolder Id="RemoveTemplatesDir" Directory="TemplatesDir" On="uninstall" />
       <RemoveFolder Id="RemoveDictionariesDir" Directory="DictionariesDir" On="uninstall" />
       <RemoveFolder Id="RemovePluginsDir" Directory="PluginsDir" On="uninstall" />
@@ -111,7 +111,7 @@
                 Description="Modern native desktop word processor by Tervixa Forge"
                 Target="[#FolioExe]"
                 WorkingDirectory="APPLICATIONFOLDER"
-                Icon="FolioIcon">
+                Icon="FolioIcon.ico">
         <ShortcutProperty Key="System.AppUserModel.ID" Value="Tervixa.Folio" />
       </Shortcut>
       <RemoveFolder Id="RemoveFolioStartMenuDir" On="uninstall" />
@@ -125,7 +125,7 @@
                 Description="Modern native desktop word processor by Tervixa Forge"
                 Target="[#FolioExe]"
                 WorkingDirectory="APPLICATIONFOLDER"
-                Icon="FolioIcon">
+                Icon="FolioIcon.ico">
         <ShortcutProperty Key="System.AppUserModel.ID" Value="Tervixa.Folio" />
       </Shortcut>
       <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
