@@ -93,6 +93,7 @@ fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     // ("Go To (Ctrl+Alt+G)", "Go To (⌘⌥G)" on macOS, #3172).
     let page = Button::command(CommandRef::new("edit.goto")).label(text).variant(Variant::GHOST).tooltip(tl!("Go To").to_string()).show(ui);
     count(app, ui);
+    reading_time(app, ui);
     if app.session.sel.focus.story != StoryRef::Body && !crate::canvas::in_text_box(app) {
         let label = match crate::canvas::part_kind(app, app.session.sel.focus.story) {
             Some(PartKind::Footnote) => tl!("Editing footnote"),
@@ -129,7 +130,14 @@ fn count(app: &mut WordApp, ui: &mut Ui) {
         let selected = crate::count_in_unit(&app.session.selected_text(), unit);
         status_count_text(unit, counts.in_unit(unit), Some(selected))
     };
-    let out = item(ui, text, None);
+    let tip = format!(
+        "{} words · {} characters ({} no spaces) — {}",
+        counts.words,
+        counts.chars,
+        counts.chars_no_spaces,
+        tl!("Click for Word Count & Document Insights")
+    );
+    let out = item(ui, text, Some(tip));
     if out.clicked() {
         let _ = app.run("ui.dialog", json!({"name": "wordCount"}));
     }
@@ -142,6 +150,28 @@ fn count(app: &mut WordApp, ui: &mut Ui) {
                 .show(ui);
         }
     });
+}
+
+/// Live silent reading-time estimate beside the word count; clicking opens Word Count & Document Insights.
+fn reading_time(app: &mut WordApp, ui: &mut Ui) {
+    let words = app.cached_status_counts().words;
+    if words == 0 {
+        return;
+    }
+    let read_secs = wordcraft_engine::cmd::review::reading_time_seconds(words);
+    let read_mins = wordcraft_engine::cmd::review::reading_time_minutes(words);
+    let speak_mins = wordcraft_engine::cmd::review::speaking_time_minutes(words);
+    let label = if read_secs < 60 { tl!("< 1 min read").to_string() } else { format!("~{read_mins} min read") };
+    let tip = format!(
+        "{} (~{} WPM) · {}: ~{speak_mins} min (~{} WPM)",
+        tl!("Estimated reading time"),
+        wordcraft_engine::cmd::review::READING_WPM,
+        tl!("Speaking time"),
+        wordcraft_engine::cmd::review::SPEAKING_WPM,
+    );
+    if item(ui, label, Some(tip)).clicked() {
+        let _ = app.run("ui.dialog", json!({"name": "wordCount"}));
+    }
 }
 
 /// The language at the caret; a click sets the proofing language (Review › Language).

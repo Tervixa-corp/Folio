@@ -3,7 +3,7 @@ use super::{DateTime, Document, Metadata};
 
 pub(crate) fn metadata(doc: &Document, opts: &PdfOptions) -> Metadata {
     let c = &doc.core;
-    let mut m = Metadata { creator: "WordCraft".into(), producer: "WordCraft".into(), ..Default::default() };
+    let mut m = Metadata { creator: "Folio".into(), producer: "Folio by Tervixa".into(), ..Default::default() };
     let title = opts.title.clone().unwrap_or_else(|| c.title.clone());
     if !title.trim().is_empty() {
         m.title = Some(title);
@@ -86,3 +86,23 @@ pub(crate) fn civil(t: i64) -> Civil {
     };
     (y, m, d, (secs / 3600) as u8, (secs / 60 % 60) as u8, (secs % 60) as u8)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::metadata;
+    use crate::options::PdfOptions;
+    use wordcraft_doc::Document;
+
+    #[test]
+    fn pdf_metadata_identifies_folio() {
+        let mut doc = Document::new();
+        doc.core.title = "Quarterly Review".into();
+        doc.core.creator = "Folio User".into();
+        let meta = metadata(&doc, &PdfOptions::default());
+        assert_eq!(meta.creator, "Folio");
+        assert_eq!(meta.producer, "Folio by Tervixa");
+        assert_eq!(meta.title.as_deref(), Some("Quarterly Review"));
+        assert_eq!(meta.authors, vec!["Folio User".to_string()]);
+    }
+}
+

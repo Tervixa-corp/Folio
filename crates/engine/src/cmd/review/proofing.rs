@@ -1,5 +1,153 @@
 use super::{CmdError, CmdResult, Pos, Selection, Session, StoryRef, Value, json, p, pos_json};
 
+/// Average adult silent reading speed in words per minute.
+pub const READING_WPM: u64 = 238;
+/// Average presentation / read-aloud speaking speed in words per minute.
+pub const SPEAKING_WPM: u64 = 130;
+
+/// Estimated silent reading time in seconds (0 when empty, rounded up to at least 1 second).
+pub fn reading_time_seconds(words: usize) -> u64 {
+    if words == 0 { 0 } else { (words as u64).saturating_mul(60).div_ceil(READING_WPM) }
+}
+
+/// Estimated silent reading time in whole minutes (0 when empty, rounded up).
+pub fn reading_time_minutes(words: usize) -> u64 {
+    if words == 0 { 0 } else { (words as u64).div_ceil(READING_WPM) }
+}
+
+/// Estimated speaking / presentation time in seconds (0 when empty, rounded up to at least 1 second).
+pub fn speaking_time_seconds(words: usize) -> u64 {
+    if words == 0 { 0 } else { (words as u64).saturating_mul(60).div_ceil(SPEAKING_WPM) }
+}
+
+/// Estimated speaking / presentation time in whole minutes (0 when empty, rounded up).
+pub fn speaking_time_minutes(words: usize) -> u64 {
+    if words == 0 { 0 } else { (words as u64).div_ceil(SPEAKING_WPM) }
+}
+
+fn round1(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
+}
+
+fn is_sentence_terminator(c: char) -> bool {
+    matches!(c, '.' | '!' | '?' | '。' | '！' | '？' | '\n')
+}
+
+/// Counts sentences and unpunctuated heading/bullet paragraphs in `text`.
+pub(super) fn count_sentences(text: &str) -> usize {
+    let mut sentences = 0usize;
+    let mut in_sentence = false;
+    for c in text.chars() {
+        if c.is_alphanumeric() {
+            in_sentence = true;
+        } else if is_sentence_terminator(c) && in_sentence {
+            sentences += 1;
+            in_sentence = false;
+        }
+    }
+    if in_sentence {
+        sentences += 1;
+    }
+    sentences
+}
+
+fn is_ascii_vowel(b: u8) -> bool {
+    matches!(b, b'a' | b'e' | b'i' | b'o' | b'u' | b'y')
+}
+
+fn word_syllables(word: &str) -> usize {
+    let mut has_alpha = false;
+    let mut ascii = Vec::new();
+    for c in word.chars() {
+        if c.is_alphabetic() {
+            has_alpha = true;
+            if c.is_ascii_alphabetic() {
+                ascii.push(c.to_ascii_lowercase() as u8);
+            }
+        }
+    }
+    if !has_alpha {
+        return 0;
+    }
+    if ascii.is_empty() {
+        return 1;
+    }
+    let mut count = 0usize;
+    let mut prev_vowel = false;
+    for &b in &ascii {
+        let vowel = is_ascii_vowel(b);
+        if vowel && !prev_vowel {
+            count += 1;
+        }
+        prev_vowel = vowel;
+    }
+    if ascii.len() > 2 && ascii.ends_with(b"e") && !ascii.ends_with(b"le") && count > 1 {
+        count -= 1;
+    }
+    count.max(1)
+}
+
+fn count_syllables(text: &str) -> usize {
+    text.split(|c: char| !c.is_alphanumeric() && c != '\'' && c != '\u{2019}').map(word_syllables).sum()
+}
+
+fn readability_label(score: f64) -> &'static str {
+    if score >= 90.0 {
+        "Very Easy"
+    } else if score >= 80.0 {
+        "Easy"
+    } else if score >= 70.0 {
+        "Fairly Easy"
+    } else if score >= 60.0 {
+        "Standard"
+    } else if score >= 50.0 {
+        "Fairly Difficult"
+    } else if score >= 30.0 {
+        "Difficult"
+    } else {
+        "Very Confusing"
+    }
+}
+
+struct ReadabilityMetrics {
+    sentences: usize,
+    syllables: usize,
+    avg_words_per_sentence: f64,
+    flesch_ease: Option<f64>,
+    flesch_grade: Option<f64>,
+    reading_level: &'static str,
+}
+
+fn analyze_readability(text: &str, words: usize) -> ReadabilityMetrics {
+    let sentences = count_sentences(text);
+    let syllables = count_syllables(text);
+    if words == 0 || sentences == 0 {
+        return ReadabilityMetrics {
+            sentences,
+            syllables,
+            avg_words_per_sentence: 0.0,
+            flesch_ease: None,
+            flesch_grade: None,
+            reading_level: "",
+        };
+    }
+    let w = words as f64;
+    let s = sentences as f64;
+    let syl = syllables.max(words) as f64;
+    let wps = w / s;
+    let spw = syl / w;
+    let ease = (206.835 - 1.015 * wps - 84.6 * spw).clamp(0.0, 100.0);
+    let grade = (0.39 * wps + 11.8 * spw - 15.59).clamp(0.0, 20.0);
+    ReadabilityMetrics {
+        sentences,
+        syllables,
+        avg_words_per_sentence: round1(wps),
+        flesch_ease: Some(round1(ease)),
+        flesch_grade: Some(round1(grade)),
+        reading_level: readability_label(ease),
+    }
+}
+
 pub(super) fn word_count(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(b) = p::bool(v, "includeTextBoxes") {
         s.prefs.count_notes = b;
@@ -32,8 +180,24 @@ pub(super) fn word_count(s: &mut Session, v: &Value) -> CmdResult {
             .sum()
     };
     let pages = s.layout().pages.len();
+    let metrics = analyze_readability(&text, words);
     Ok(json!({
-        "pages": pages, "words": words, "characters": chars_no_spaces, "charactersWithSpaces": chars, "paragraphs": paragraphs, "lines": lines,
+        "pages": pages,
+        "words": words,
+        "characters": chars_no_spaces,
+        "charactersWithSpaces": chars,
+        "paragraphs": paragraphs,
+        "lines": lines,
+        "sentences": metrics.sentences,
+        "syllables": metrics.syllables,
+        "readingTimeSeconds": reading_time_seconds(words),
+        "readingTimeMinutes": reading_time_minutes(words),
+        "speakingTimeSeconds": speaking_time_seconds(words),
+        "speakingTimeMinutes": speaking_time_minutes(words),
+        "avgWordsPerSentence": metrics.avg_words_per_sentence,
+        "fleschReadingEase": metrics.flesch_ease,
+        "fleschKincaidGrade": metrics.flesch_grade,
+        "readingLevel": metrics.reading_level,
         "includeTextBoxes": s.prefs.count_notes,
     }))
 }
@@ -173,3 +337,68 @@ pub(super) fn thesaurus(s: &mut Session, v: &Value) -> CmdResult {
     let syn = T.iter().find(|(w, _)| *w == word).map(|(_, l)| l.to_vec()).unwrap_or_default();
     Ok(json!({"word": word, "synonyms": syn}))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        analyze_readability, count_sentences, reading_time_minutes, reading_time_seconds, speaking_time_minutes, speaking_time_seconds,
+        word_syllables,
+    };
+    use crate::Session;
+    use serde_json::json;
+
+    #[test]
+    fn reading_and_speaking_time_scale_cleanly() {
+        assert_eq!(reading_time_seconds(0), 0);
+        assert_eq!(reading_time_minutes(0), 0);
+        assert_eq!(speaking_time_seconds(0), 0);
+        assert_eq!(speaking_time_minutes(0), 0);
+
+        assert!(reading_time_seconds(1) >= 1);
+        assert_eq!(reading_time_minutes(1), 1);
+        assert_eq!(reading_time_minutes(238), 1);
+        assert_eq!(reading_time_minutes(239), 2);
+
+        assert_eq!(speaking_time_minutes(130), 1);
+        assert_eq!(speaking_time_minutes(131), 2);
+        assert!(speaking_time_seconds(200) > reading_time_seconds(200));
+    }
+
+    #[test]
+    fn sentence_and_syllable_counters_handle_prose_and_cjk() {
+        assert_eq!(count_sentences(""), 0);
+        assert_eq!(count_sentences("   ...  "), 0);
+        assert_eq!(count_sentences("First sentence. Second! Third?"), 3);
+        assert_eq!(count_sentences("Heading\nBody text."), 2);
+        assert_eq!(count_sentences("Wait... really?!"), 2);
+        assert_eq!(count_sentences("こんにちは。元気ですか？"), 2);
+
+        assert_eq!(word_syllables("cat"), 1);
+        assert_eq!(word_syllables("table"), 2);
+        assert_eq!(word_syllables("document"), 3);
+        assert_eq!(word_syllables("1234"), 0);
+    }
+
+    #[test]
+    fn word_count_command_includes_document_insights() {
+        let mut s = Session::new(crate::sample::sample_document());
+        let res = s.run("review.wordCount", &json!({}));
+        assert!(res.is_ok(), "review.wordCount should succeed: {res:?}");
+        if let Ok(v) = res {
+            assert_eq!(v["words"].as_u64(), Some(361));
+            assert!(v["sentences"].as_u64().unwrap_or(0) >= 15);
+            assert_eq!(v["readingTimeMinutes"].as_u64(), Some(2));
+            assert_eq!(v["speakingTimeMinutes"].as_u64(), Some(3));
+            let ease = v["fleschReadingEase"].as_f64().unwrap_or(-1.0);
+            assert!((0.0..=100.0).contains(&ease), "unexpected ease {ease}");
+            let grade = v["fleschKincaidGrade"].as_f64().unwrap_or(-1.0);
+            assert!((0.0..=20.0).contains(&grade), "unexpected grade {grade}");
+            assert!(!v["readingLevel"].as_str().unwrap_or("").is_empty());
+        }
+        let empty = analyze_readability("", 0);
+        assert_eq!(empty.sentences, 0);
+        assert!(empty.flesch_ease.is_none());
+        assert!(empty.reading_level.is_empty());
+    }
+}
+

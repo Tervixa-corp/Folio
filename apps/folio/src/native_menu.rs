@@ -30,7 +30,7 @@ fn layout_in(lang: i18n::Lang) -> Layout {
 pub(super) fn install(ctx: &egui::Context, app: &WordApp) -> Option<NativeMenu> {
     let menu = craft::menu::mac::install(ctx, &layout_in(lang(app)).bar);
     if menu.is_none() {
-        log::warn!("the WordCraft application menu could not be installed");
+        log::warn!("the Folio application menu could not be installed");
     }
     menu
 }

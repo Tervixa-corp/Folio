@@ -171,6 +171,29 @@
         <RegistryValue Name=".md" Type="string" Value="Folio.Document.md" />
         <RegistryValue Name=".txt" Type="string" Value="Folio.Document.txt" />
       </RegistryKey>
+
+      <!-- Windows Explorer Open-With Applications\folio.exe registration -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Applications\folio.exe">
+        <RegistryValue Name="FriendlyAppName" Type="string" Value="Folio" />
+        <RegistryKey Key="DefaultIcon">
+          <RegistryValue Type="string" Value="[#FolioExe],0" />
+        </RegistryKey>
+        <RegistryKey Key="shell\open\command">
+          <RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" />
+        </RegistryKey>
+        <RegistryKey Key="SupportedTypes">
+          <RegistryValue Name=".docx" Type="string" Value="" />
+          <RegistryValue Name=".docm" Type="string" Value="" />
+          <RegistryValue Name=".dotx" Type="string" Value="" />
+          <RegistryValue Name=".dotm" Type="string" Value="" />
+          <RegistryValue Name=".doc" Type="string" Value="" />
+          <RegistryValue Name=".dot" Type="string" Value="" />
+          <RegistryValue Name=".rtf" Type="string" Value="" />
+          <RegistryValue Name=".odt" Type="string" Value="" />
+          <RegistryValue Name=".md" Type="string" Value="" />
+          <RegistryValue Name=".txt" Type="string" Value="" />
+        </RegistryKey>
+      </RegistryKey>
     </Component>
 
     <!-- ProgIds & OpenWithProgids (never hijacks existing defaults) -->

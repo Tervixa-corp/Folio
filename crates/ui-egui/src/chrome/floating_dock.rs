@@ -63,6 +63,10 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     let _ = QuickDockLayer::new(overlay).show(ui, |ui, _| {
         let _ = Bar::new(tl!("Folio Quick Dock").to_string(), BarKind::Tool).show(ui, |ui, _| {
             open_search = show_search_pill(ui);
+            let _ = IconButton::command(IconId::new("wordcraft.save"), CommandRef::new("file.save"))
+                .label(tl!("Quick Save").to_string())
+                .tooltip(TooltipSpec::new(tl!("Save document (Ctrl+S)").to_string()))
+                .show(ui);
             let _ = Divider::vertical().show(ui);
             show_format_group(app, ui);
             let _ = Divider::vertical().show(ui);
@@ -167,6 +171,10 @@ fn show_review_and_view_group(app: &WordApp, ui: &mut Ui) {
         .label(tl!("Spelling & Grammar").to_string())
         .tooltip(TooltipSpec::new(tl!("Check Spelling & Grammar").to_string()))
         .show(ui);
+    let _ = IconButton::command(IconId::new("wordCount"), CommandRef::with_params("ui.dialog", json!({"name": "wordCount"})))
+        .label(tl!("Document Insights").to_string())
+        .tooltip(TooltipSpec::new(tl!("Word Count, Reading Time & Readability Insights").to_string()))
+        .show(ui);
     let _ = IconButton::command(IconId::new("export"), CommandRef::with_params("ui.backstage", json!({"value": true, "page": "export"})))
         .label(tl!("Quick Export").to_string())
         .tooltip(TooltipSpec::new(tl!("Export to PDF, DOCX, ODT, HTML or Markdown").to_string()))
@@ -201,7 +209,7 @@ struct QuickDockLayer {
 
 impl QuickDockLayer {
     fn new(overlay: Overlay) -> Self {
-        let props = ContainerProps::new().mount(Mount::Layer(overlay)).surface(SurfaceKind::Floating).pad(Pad::None).sizing(Sizing::Content);
+        let props = ContainerProps::new().mount(Mount::Layer(overlay)).surface(SurfaceKind::Floating).pad(Pad::Tight).sizing(Sizing::Content);
         QuickDockLayer { common: Common::new(), props }.label(tl!("Folio Quick Dock").to_string()).id_salt("folio-quick-dock")
     }
 }

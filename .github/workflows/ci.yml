@@ -134,7 +134,7 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Test Folio UI (theme, branding, Export pill & Quick Dock)
+      - name: Test Folio Engine Insights, Templates & PDF Metadata
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -144,7 +144,28 @@ jobs:
         run: |
           set +e
           (
-            cargo test -p wordcraft-ui-egui --lib -- folio_theme os_window credits chrome::tests::title_bar_export_pill chrome::tests::floating_quick_dock &&
+            cargo test -p wordcraft-engine --lib -- sample::tests cmd::review::proofing::tests &&
+            cargo test -p wordcraft-pdf --lib -- metadata::tests
+          ) 2>&1 | tee /tmp/test-engine.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-engine.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-engine::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio UI (theme, branding, Export pill, Quick Dock & Insights)
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          (
+            cargo test -p wordcraft-ui-egui --lib -- folio_theme os_window credits chrome::tests::title_bar_export_pill chrome::tests::floating_quick_dock chrome::tests::status_bar_shows_reading_time chrome::tests::the_status_bar_totals chrome::tests::the_status_bar_actions dialogs::tests::word_count_shows_label &&
             cargo test -p wordcraft-ui-egui --test flatpak_updates
           ) 2>&1 | tee /tmp/test-ui.log
           rc=${PIPESTATUS[0]}
