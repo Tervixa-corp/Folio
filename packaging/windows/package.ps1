@@ -86,14 +86,18 @@ try {
     }
 
     # 2. Inno Setup 6 EXE Setup Wizard (x64)
-    $Iscc = Get-Command iscc -ErrorAction SilentlyContinue
-    if (-not $Iscc) {
+    $IsccPath = $null
+    $IsccCmd = Get-Command iscc -ErrorAction SilentlyContinue
+    if ($IsccCmd) {
+        $IsccPath = $IsccCmd.Source
+    } else {
         $DefaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-        if (Test-Path $DefaultIscc) { $Iscc = Get-Item $DefaultIscc }
+        if (Test-Path $DefaultIscc) { $IsccPath = $DefaultIscc }
     }
-    if ($Iscc -and $Arch -eq "x64") {
+    if ($IsccPath -and $Arch -eq "x64") {
         Write-Host "==> Building Inno Setup EXE installer..." -ForegroundColor Cyan
-        & $Iscc.FullName `
+        & $IsccPath `
+            "/Qp" `
             "/DVersion=$Version" `
             "/DBinDir=$BinDir" `
             "/DOutDir=$DistDir" `

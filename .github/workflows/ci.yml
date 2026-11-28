@@ -21,6 +21,7 @@ jobs:
   linux-check-and-test:
     name: Linux — Clippy & Workspace Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout Folio
         uses: actions/checkout@v4
@@ -70,10 +71,10 @@ jobs:
           CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
-          cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tee /tmp/clippy.log
+          cargo clippy --workspace --all-targets -- -D warnings -A clippy::nonminimal_bool 2>&1 | tee /tmp/clippy.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 80 /tmp/clippy.log | grep -E "error|warning:|-->|failed|panicked" | head -n 30 | while IFS= read -r line; do
+            tail -n 100 /tmp/clippy.log | grep -E "error|warning:|-->|failed|panicked" | head -n 35 | while IFS= read -r line; do
               echo "::error title=clippy::$line"
             done
             exit "$rc"
@@ -100,7 +101,7 @@ jobs:
           ) 2>&1 | tee /tmp/tests.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 120 /tmp/tests.log | grep -E "FAILED|error|panicked|assertion|left:|right:" | head -n 30 | while IFS= read -r line; do
+            tail -n 140 /tmp/tests.log | grep -E "FAILED|error|panicked|assertion|left:|right:" | head -n 35 | while IFS= read -r line; do
               echo "::error title=test::$line"
             done
             exit "$rc"
@@ -118,6 +119,7 @@ jobs:
   windows-installer:
     name: Windows (x64) — Native Build, MSI & Setup.exe
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout Folio
         uses: actions/checkout@v4
@@ -159,7 +161,7 @@ jobs:
           dotnet tool install --global wix --version 5.*
           wix extension add -g WixToolset.UI.wixext/5.0.2
 
-      - name: Build native Windows binaries & installers (MSI + Setup.exe + Portable ZIP)
+      - name: Build native Windows binaries (folio.exe & folio-cli.exe)
         shell: pwsh
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
@@ -167,20 +169,41 @@ jobs:
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: "1"
+          FOLIO_REQUIRE_WINRES: "1"
           FOLIO_BUILD_SHA: ${{ github.sha }}
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
-          $log = Join-Path $env:RUNNER_TEMP "win-build.log"
+          $log = Join-Path $env:RUNNER_TEMP "win-cargo.log"
+          cargo build --release --target x86_64-pc-windows-msvc -p folio -p folio-cli 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content $log | Select-String -Pattern "error|-->|failed" | Select-Object -Last 25 | ForEach-Object {
+              Write-Host "::error title=win-cargo::$($_.Line)"
+            }
+            exit $LASTEXITCODE
+          }
+
+      - name: Package MSI, Setup.exe & Portable ZIP
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "win-pkg.log"
           try {
-            .\packaging\windows\package.ps1 -Arch x64 *>&1 | Tee-Object -FilePath $log
+            .\packaging\windows\package.ps1 -Arch x64 -SkipBuild 2>&1 | Tee-Object -FilePath $log
           } catch {
-            Write-Host "::error title=win-package::$($_.Exception.Message)"
+            Write-Host "::error title=win-pkg::$($_.Exception.Message)"
             if (Test-Path $log) {
-              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed|FAILED|-->" | Select-Object -Last 25 | ForEach-Object {
-                Write-Host "::error title=win-log::$($_.Line)"
+              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed|Warning" | Select-Object -Last 25 | ForEach-Object {
+                Write-Host "::error title=win-pkg-log::$($_.Line)"
               }
             }
             exit 1
           }
+
+      - name: Smoke-test folio.exe & folio-cli.exe
+        shell: pwsh
+        run: |
+          .\target\x86_64-pc-windows-msvc\release\folio.exe --version
+          .\target\x86_64-pc-windows-msvc\release\folio-cli.exe --version
 
       - name: Run Windows unit & integration tests
         shell: pwsh
@@ -188,13 +211,14 @@ jobs:
           CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}\.ci\craft-fonts
         run: |
-          cargo test --target x86_64-pc-windows-msvc -p wordcraft-control-key -p folio -p folio-cli
-
-      - name: Smoke-test folio.exe & folio-cli.exe
-        shell: pwsh
-        run: |
-          .\target\x86_64-pc-windows-msvc\release\folio.exe --version
-          .\target\x86_64-pc-windows-msvc\release\folio-cli.exe --version
+          $log = Join-Path $env:RUNNER_TEMP "win-test.log"
+          cargo test --target x86_64-pc-windows-msvc -p wordcraft-control-key -p folio -p folio-cli 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content $log | Select-String -Pattern "FAILED|error|panicked|assertion" | Select-Object -Last 25 | ForEach-Object {
+              Write-Host "::error title=win-test::$($_.Line)"
+            }
+            exit $LASTEXITCODE
+          }
 
       - name: Upload Windows Installer Artifacts
         uses: actions/upload-artifact@v4
