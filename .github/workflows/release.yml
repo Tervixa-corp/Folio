@@ -1,0 +1,97 @@
+name: Release Folio
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 3.0.0)"
+        required: true
+        default: "3.0.0"
+
+permissions:
+  contents: write
+
+env:
+  CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  build-windows:
+    name: Build Windows (${{ matrix.arch }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+          - arch: arm64
+            target: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read craft-i18n revision
+        id: i18n
+        shell: pwsh
+        run: |
+          $rev = (Get-Content craft-i18n.rev -Raw).Trim()
+          "rev=$rev" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: .ci/craft-i18n
+
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: .ci/craft-fonts
+
+      - uses: dtolnay/rust-toolchain@1.95
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install WiX Toolset v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.*
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+
+      - name: Build & Package Windows Release
+        shell: pwsh
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}\.ci\craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+          FOLIO_BUILD_SHA: ${{ github.sha }}
+        run: .\packaging\windows\package.ps1 -Arch ${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-${{ matrix.arch }}
+          path: dist/*
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*

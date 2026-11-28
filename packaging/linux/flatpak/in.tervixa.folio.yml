@@ -1,0 +1,38 @@
+id: in.tervixa.folio
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: folio
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.portal.Desktop
+modules:
+  - name: folio
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CRAFT_I18N_DIR: /run/build/folio/craft-i18n
+        CRAFT_I18N_REQUIRED: '1'
+        CRAFT_PROOF_EMBED: '1'
+    build-commands:
+      - cargo build --release --offline -p folio -p folio-cli
+      - install -Dm755 target/release/folio /app/bin/folio
+      - install -Dm755 target/release/folio-cli /app/bin/folio-cli
+      - install -Dm644 packaging/linux/in.tervixa.folio.desktop /app/share/applications/in.tervixa.folio.desktop
+      - install -Dm644 assets/app-icon/hicolor/scalable/apps/in.tervixa.folio.svg /app/share/icons/hicolor/scalable/apps/in.tervixa.folio.svg
+    sources:
+      - type: dir
+        path: ../../..
+      - type: git
+        url: https://github.com/storytold/craft-i18n
+        commit: e56d26244bbac099bfd42e23fb12f78a4be418a7
+        dest: craft-i18n

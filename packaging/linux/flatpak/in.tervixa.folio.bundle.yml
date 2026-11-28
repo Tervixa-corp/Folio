@@ -1,0 +1,31 @@
+id: in.tervixa.folio
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: folio
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Flatpak
+  - --talk-name=org.freedesktop.portal.Desktop
+modules:
+  - name: folio
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 folio /app/bin/folio
+      - install -Dm755 folio-cli /app/bin/folio-cli
+      - install -Dm644 in.tervixa.folio.desktop /app/share/applications/in.tervixa.folio.desktop
+      - install -Dm644 in.tervixa.folio.svg /app/share/icons/hicolor/scalable/apps/in.tervixa.folio.svg
+    sources:
+      - type: file
+        path: folio
+      - type: file
+        path: folio-cli
+      - type: file
+        path: ../in.tervixa.folio.desktop
+      - type: file
+        path: ../../../assets/app-icon/hicolor/scalable/apps/in.tervixa.folio.svg

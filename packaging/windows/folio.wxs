@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Folio Windows Installer (WiX v5) — Dual-Scope MSI (Per-User default / Per-Machine IT option)
+  Crafted by Tervixa Forge · Tervixa Corp (https://tervixa.in)
+
+  Build with:
+    wix build packaging/windows/folio.wxs -ext WixToolset.UI.wixext -arch x64 \
+      -d Version=3.0.0 -d BinDir=target/x86_64-pc-windows-msvc/release \
+      -d RepoRoot=. -o dist/Folio-3.0.0-x64.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="Folio"
+           Manufacturer="Tervixa Corp"
+           Version="$(var.Version)"
+           UpgradeCode="C8E4B7F1-6A9D-4F2E-9C3B-81D5E2A7F904"
+           Scope="perUserOrMachine"
+           Language="1033"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="Folio — Modern Native Rust Word Processor by Tervixa Forge (Tervixa Corp)"
+                        Manufacturer="Tervixa Corp" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed."
+                  AllowSameVersionUpgrades="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Application icon & Add/Remove Programs metadata -->
+    <Icon Id="FolioIcon" SourceFile="$(var.RepoRoot)\assets\app-icon\folio.ico" />
+    <Property Id="ARPPRODUCTICON" Value="FolioIcon" />
+    <Property Id="ARPHELPLINK" Value="https://tervixa.in" />
+    <Property Id="ARPURLINFOABOUT" Value="https://tervixa.in" />
+    <Property Id="ARPCOMMENTS" Value="Modern pure-Rust native word processor by Tervixa Forge (Tervixa Corp)." />
+
+    <!-- Dual-scope defaults: per-user (%LOCALAPPDATA%\Programs\Tervixa\Folio) without UAC -->
+    <Property Id="ApplicationFolderName" Value="Tervixa\Folio" />
+    <Property Id="WixAppFolder" Value="WixPerUserFolder" />
+
+    <!-- Custom Folio branding for the WiX wizard -->
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.RepoRoot)\packaging\windows\license.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.RepoRoot)\packaging\windows\wix-banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.RepoRoot)\packaging\windows\wix-dialog.bmp" />
+    <ui:WixUI Id="WixUI_Advanced" />
+
+    <!-- Directory tree: install directory + Folio's dedicated workspace subfolders -->
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="APPLICATIONFOLDER" Name="Folio">
+        <Directory Id="TemplatesDir" Name="Templates" />
+        <Directory Id="DictionariesDir" Name="Dictionaries" />
+        <Directory Id="PluginsDir" Name="Plugins" />
+        <Directory Id="ThemesDir" Name="Themes" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="FolioStartMenuDir" Name="Folio" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Primary Feature -->
+    <Feature Id="FolioCore" Title="Folio" Description="Folio desktop word processor, CLI tools, folders, and file associations." Level="1" Absent="disallow">
+      <ComponentRef Id="FolioExecutable" />
+      <ComponentRef Id="FolioCliExecutable" />
+      <ComponentRef Id="FolioLegalDocs" />
+      <ComponentRef Id="FolioWorkspaceFolders" />
+      <ComponentRef Id="FolioStartMenuShortcut" />
+      <ComponentRef Id="FolioDesktopShortcut" />
+      <ComponentRef Id="FolioAppRegistration" />
+      <ComponentRef Id="FolioFileAssociations" />
+    </Feature>
+
+    <!-- Main desktop binary -->
+    <Component Id="FolioExecutable" Directory="APPLICATIONFOLDER" Guid="A3F71D02-4B6E-49A1-8E11-5C9F2A84B701">
+      <File Id="FolioExe" Source="$(var.BinDir)\folio.exe" KeyPath="yes" />
+    </Component>
+
+    <!-- CLI + MCP server binary -->
+    <Component Id="FolioCliExecutable" Directory="APPLICATIONFOLDER" Guid="B5A82E13-5C7F-4AB2-9F22-6DA03B95C802">
+      <File Id="FolioCliExe" Source="$(var.BinDir)\folio-cli.exe" KeyPath="yes" />
+    </Component>
+
+    <!-- License & attribution files -->
+    <Component Id="FolioLegalDocs" Directory="APPLICATIONFOLDER" Guid="C6B93F24-6D80-4BC3-A033-7EB14CA6D903">
+      <File Id="LicenseMit" Source="$(var.RepoRoot)\LICENSE-MIT" KeyPath="yes" />
+      <File Id="LicenseApache" Source="$(var.RepoRoot)\LICENSE-APACHE" />
+      <File Id="NoticeFile" Source="$(var.RepoRoot)\NOTICE" />
+      <File Id="AttributionFile" Source="$(var.RepoRoot)\ATTRIBUTION.md" />
+    </Component>
+
+    <!-- Dedicated Folio application subfolders -->
+    <Component Id="FolioWorkspaceFolders" Directory="APPLICATIONFOLDER" Guid="D7CA4035-7E91-4CD4-B144-8FC25DB7EA04">
+      <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="FoldersCreated" Type="integer" Value="1" KeyPath="yes" />
+      <CreateFolder Directory="TemplatesDir" />
+      <CreateFolder Directory="DictionariesDir" />
+      <CreateFolder Directory="PluginsDir" />
+      <CreateFolder Directory="ThemesDir" />
+      <File Id="TemplatesReadme" Source="$(var.RepoRoot)\packaging\windows\README-folders.txt" />
+      <RemoveFolder Id="RemoveTemplatesDir" Directory="TemplatesDir" On="uninstall" />
+      <RemoveFolder Id="RemoveDictionariesDir" Directory="DictionariesDir" On="uninstall" />
+      <RemoveFolder Id="RemovePluginsDir" Directory="PluginsDir" On="uninstall" />
+      <RemoveFolder Id="RemoveThemesDir" Directory="ThemesDir" On="uninstall" />
+    </Component>
+
+    <!-- Start Menu shortcut with explicit AppUserModelID -->
+    <Component Id="FolioStartMenuShortcut" Directory="FolioStartMenuDir" Guid="E8DB5146-8FA2-4DE5-C255-90D36EC8FB05">
+      <Shortcut Id="StartMenuFolioShortcut"
+                Name="Folio"
+                Description="Modern native desktop word processor by Tervixa Forge"
+                Target="[#FolioExe]"
+                WorkingDirectory="APPLICATIONFOLDER"
+                Icon="FolioIcon">
+        <ShortcutProperty Key="System.AppUserModel.ID" Value="Tervixa.Folio" />
+      </Shortcut>
+      <RemoveFolder Id="RemoveFolioStartMenuDir" On="uninstall" />
+      <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- Desktop shortcut -->
+    <Component Id="FolioDesktopShortcut" Directory="DesktopFolder" Guid="F9EC6257-90B3-4EF6-D366-A1E47FD90C06">
+      <Shortcut Id="DesktopFolioShortcut"
+                Name="Folio"
+                Description="Modern native desktop word processor by Tervixa Forge"
+                Target="[#FolioExe]"
+                WorkingDirectory="APPLICATIONFOLDER"
+                Icon="FolioIcon">
+        <ShortcutProperty Key="System.AppUserModel.ID" Value="Tervixa.Folio" />
+      </Shortcut>
+      <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- Windows App Paths + RegisteredApplications + Default Apps Capabilities -->
+    <Component Id="FolioAppRegistration" Directory="APPLICATIONFOLDER" Guid="10FD7368-A1C4-4F07-E477-B2F580EA1D07">
+      <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="InstallDir" Type="string" Value="[APPLICATIONFOLDER]" KeyPath="yes" />
+      <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="Version" Type="string" Value="$(var.Version)" />
+
+      <!-- App Paths so `folio` works from Run / Explorer -->
+      <RegistryKey Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\folio.exe">
+        <RegistryValue Type="string" Value="[#FolioExe]" />
+        <RegistryValue Name="Path" Type="string" Value="[APPLICATIONFOLDER]" />
+      </RegistryKey>
+      <RegistryKey Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\folio-cli.exe">
+        <RegistryValue Type="string" Value="[#FolioCliExe]" />
+        <RegistryValue Name="Path" Type="string" Value="[APPLICATIONFOLDER]" />
+      </RegistryKey>
+
+      <!-- RegisteredApplications for Windows Settings › Default apps -->
+      <RegistryValue Root="HKMU"
+                     Key="Software\RegisteredApplications"
+                     Name="Folio"
+                     Type="string"
+                     Value="Software\Tervixa\Folio\Capabilities" />
+
+      <RegistryKey Root="HKMU" Key="Software\Tervixa\Folio\Capabilities">
+        <RegistryValue Name="ApplicationName" Type="string" Value="Folio" />
+        <RegistryValue Name="ApplicationDescription" Type="string" Value="Modern pure-Rust native word processor by Tervixa Forge (Tervixa Corp)." />
+        <RegistryValue Name="ApplicationIcon" Type="string" Value="[#FolioExe],0" />
+      </RegistryKey>
+
+      <RegistryKey Root="HKMU" Key="Software\Tervixa\Folio\Capabilities\FileAssociations">
+        <RegistryValue Name=".docx" Type="string" Value="Folio.Document.docx" />
+        <RegistryValue Name=".docm" Type="string" Value="Folio.Document.docm" />
+        <RegistryValue Name=".dotx" Type="string" Value="Folio.Template.dotx" />
+        <RegistryValue Name=".dotm" Type="string" Value="Folio.Template.dotm" />
+        <RegistryValue Name=".doc" Type="string" Value="Folio.Document.doc" />
+        <RegistryValue Name=".dot" Type="string" Value="Folio.Template.dot" />
+        <RegistryValue Name=".rtf" Type="string" Value="Folio.Document.rtf" />
+        <RegistryValue Name=".odt" Type="string" Value="Folio.Document.odt" />
+        <RegistryValue Name=".md" Type="string" Value="Folio.Document.md" />
+        <RegistryValue Name=".txt" Type="string" Value="Folio.Document.txt" />
+      </RegistryKey>
+    </Component>
+
+    <!-- ProgIds & OpenWithProgids (never hijacks existing defaults) -->
+    <Component Id="FolioFileAssociations" Directory="APPLICATIONFOLDER" Guid="210E8479-B2D5-4018-F588-C30691FB2E08">
+      <RegistryValue Root="HKMU" Key="Software\Tervixa\Folio" Name="FileAssociations" Type="integer" Value="1" KeyPath="yes" />
+
+      <!-- .docx -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.docx">
+        <RegistryValue Type="string" Value="Word Document (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.docx\OpenWithProgids" Name="Folio.Document.docx" Type="string" Value="" />
+
+      <!-- .docm -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.docm">
+        <RegistryValue Type="string" Value="Macro-Enabled Word Document (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.docm\OpenWithProgids" Name="Folio.Document.docm" Type="string" Value="" />
+
+      <!-- .dotx -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Template.dotx">
+        <RegistryValue Type="string" Value="Word Template (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.dotx\OpenWithProgids" Name="Folio.Template.dotx" Type="string" Value="" />
+
+      <!-- .dotm -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Template.dotm">
+        <RegistryValue Type="string" Value="Macro-Enabled Word Template (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.dotm\OpenWithProgids" Name="Folio.Template.dotm" Type="string" Value="" />
+
+      <!-- .doc -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.doc">
+        <RegistryValue Type="string" Value="Word 97-2003 Document (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.doc\OpenWithProgids" Name="Folio.Document.doc" Type="string" Value="" />
+
+      <!-- .dot -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Template.dot">
+        <RegistryValue Type="string" Value="Word 97-2003 Template (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.dot\OpenWithProgids" Name="Folio.Template.dot" Type="string" Value="" />
+
+      <!-- .rtf -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.rtf">
+        <RegistryValue Type="string" Value="Rich Text Document (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.rtf\OpenWithProgids" Name="Folio.Document.rtf" Type="string" Value="" />
+
+      <!-- .odt -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.odt">
+        <RegistryValue Type="string" Value="OpenDocument Text (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.odt\OpenWithProgids" Name="Folio.Document.odt" Type="string" Value="" />
+
+      <!-- .md -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.md">
+        <RegistryValue Type="string" Value="Markdown Document (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.md\OpenWithProgids" Name="Folio.Document.md" Type="string" Value="" />
+
+      <!-- .txt -->
+      <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.txt">
+        <RegistryValue Type="string" Value="Text Document (Folio)" />
+        <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
+        <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+      </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.txt\OpenWithProgids" Name="Folio.Document.txt" Type="string" Value="" />
+    </Component>
+
+  </Package>
+</Wix>
