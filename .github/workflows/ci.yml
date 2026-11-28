@@ -101,7 +101,7 @@ jobs:
           ) 2>&1 | tee /tmp/tests.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 140 /tmp/tests.log | grep -E "FAILED|error|panicked|assertion|left:|right:" | head -n 35 | while IFS= read -r line; do
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/tests.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=test::$line"
             done
             exit "$rc"
@@ -213,26 +213,59 @@ jobs:
       - name: Smoke-test folio.exe, folio-cli.exe & DOCX/PDF conversion
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
           $folio = ".\target\x86_64-pc-windows-msvc\release\folio.exe"
           $cli = ".\target\x86_64-pc-windows-msvc\release\folio-cli.exe"
-          & $folio --version
-          if ($LASTEXITCODE -ne 0) { throw "folio.exe --version failed" }
-          & $folio --help | Select-Object -First 5
-          if ($LASTEXITCODE -ne 0) { throw "folio.exe --help failed" }
+
+          # Verify PE Machine (0x8664 = x64) & Subsystem (2 = GUI, 3 = Console)
+          function Assert-Pe([string]$Path, [int]$ExpectedSub) {
+            $b = [System.IO.File]::ReadAllBytes((Resolve-Path $Path))
+            $pe = [BitConverter]::ToInt32($b, 0x3C)
+            $mach = [BitConverter]::ToUInt16($b, $pe + 4)
+            $sub = [BitConverter]::ToUInt16($b, $pe + 0x5C)
+            if ($mach -ne 0x8664) { Write-Host "::error title=win-smoke::$Path wrong PE machine: $mach"; exit 1 }
+            if ($sub -ne $ExpectedSub) { Write-Host "::error title=win-smoke::$Path wrong PE subsystem: $sub (want $ExpectedSub)"; exit 1 }
+            Write-Host "PE OK: $Path (x64, subsystem=$sub)"
+          }
+          Assert-Pe $folio 2
+          Assert-Pe $cli 3
+
+          # Verify folio.exe launches cleanly for --version (GUI subsystem exits 0 immediately)
+          $p = Start-Process -FilePath $folio -ArgumentList "--version" -NoNewWindow -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Host "::error title=win-smoke::folio.exe --version exited $($p.ExitCode)"; exit 1 }
+
+          # Verify folio-cli.exe version, MD -> DOCX -> PDF round-trip, info & parity
           & $cli --version
-          if ($LASTEXITCODE -ne 0) { throw "folio-cli.exe --version failed" }
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::folio-cli.exe --version failed ($LASTEXITCODE)"; exit 1 }
+
           $tmp = Join-Path $env:RUNNER_TEMP "folio-smoke"
           New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-          "# Folio Smoke Test`n`nEngineered in pure Rust by **Tervixa Forge**." | Set-Content (Join-Path $tmp "in.md")
-          & $cli convert (Join-Path $tmp "in.md") (Join-Path $tmp "out.docx")
-          if ($LASTEXITCODE -ne 0) { throw "MD -> DOCX failed" }
-          & $cli convert (Join-Path $tmp "out.docx") (Join-Path $tmp "out.pdf")
-          if ($LASTEXITCODE -ne 0) { throw "DOCX -> PDF failed" }
-          & $cli info (Join-Path $tmp "out.docx")
-          if ($LASTEXITCODE -ne 0) { throw "folio-cli info failed" }
-          & $cli parity | Select-Object -First 15
-          if ($LASTEXITCODE -ne 0) { throw "folio-cli parity failed" }
+          $md = Join-Path $tmp "in.md"
+          $docx = Join-Path $tmp "out.docx"
+          $pdf = Join-Path $tmp "out.pdf"
+          "# Folio Smoke Test`n`nEngineered in pure Rust by **Tervixa Forge**." | Set-Content -Encoding UTF8 $md
+
+          & $cli convert $md $docx
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $docx)) { Write-Host "::error title=win-smoke::MD -> DOCX failed ($LASTEXITCODE)"; exit 1 }
+
+          & $cli convert $docx $pdf
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $pdf)) { Write-Host "::error title=win-smoke::DOCX -> PDF failed ($LASTEXITCODE)"; exit 1 }
+
+          & $cli info $docx
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::folio-cli info failed ($LASTEXITCODE)"; exit 1 }
+
+          $parityOut = & $cli parity
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::folio-cli parity failed ($LASTEXITCODE)"; exit 1 }
+          $parityOut | Select-Object -First 15
+
+          # Verify all packaged Windows artifacts exist and are non-empty
+          foreach ($pat in @("dist\Folio-*-x64.msi", "dist\Folio-*-x64-Setup.exe", "dist\Folio-*-x64-portable.zip", "dist\SHA256SUMS-x64.txt")) {
+            $f = Get-Item $pat -ErrorAction SilentlyContinue
+            if (-not $f -or $f.Length -eq 0) {
+              Write-Host "::error title=win-smoke::Missing or empty artifact matching $pat"
+              exit 1
+            }
+            Write-Host ("Artifact OK: {0} ({1:N0} bytes)" -f $f.Name, $f.Length)
+          }
 
       - name: Run Windows control-key tests (release)
         shell: pwsh
