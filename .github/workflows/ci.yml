@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CARGO_TERM_COLOR: always
+  CARGO_TERM_COLOR: never
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 
 jobs:
@@ -58,6 +58,8 @@ jobs:
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: "true"
 
       - name: Clippy check (workspace)
         env:
@@ -66,7 +68,16 @@ jobs:
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: "1"
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: |
+          set +e
+          cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tee /tmp/clippy.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            tail -n 80 /tmp/clippy.log | grep -E "error|warning:|-->|failed|panicked" | head -n 30 | while IFS= read -r line; do
+              echo "::error title=clippy::$line"
+            done
+            exit "$rc"
+          fi
 
       - name: Test Folio core, UI, CLI, and xtask
         env:
@@ -76,14 +87,24 @@ jobs:
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: "1"
         run: |
-          cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask
-          cargo test -p folio -p folio-cli
-          cargo test -p wordcraft-ui-egui --lib folio_theme
-          cargo test -p wordcraft-ui-egui --lib os_window
-          cargo test -p wordcraft-ui-egui --lib credits
-          cargo test -p wordcraft-ui-egui --lib chrome::tests::title_bar_export_pill
-          cargo test -p wordcraft-ui-egui --lib chrome::tests::floating_quick_dock
-          cargo test -p wordcraft-ui-egui --test flatpak_updates
+          set +e
+          (
+            cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask &&
+            cargo test -p folio -p folio-cli &&
+            cargo test -p wordcraft-ui-egui --lib folio_theme &&
+            cargo test -p wordcraft-ui-egui --lib os_window &&
+            cargo test -p wordcraft-ui-egui --lib credits &&
+            cargo test -p wordcraft-ui-egui --lib chrome::tests::title_bar_export_pill &&
+            cargo test -p wordcraft-ui-egui --lib chrome::tests::floating_quick_dock &&
+            cargo test -p wordcraft-ui-egui --test flatpak_updates
+          ) 2>&1 | tee /tmp/tests.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            tail -n 120 /tmp/tests.log | grep -E "FAILED|error|panicked|assertion|left:|right:" | head -n 30 | while IFS= read -r line; do
+              echo "::error title=test::$line"
+            done
+            exit "$rc"
+          fi
 
       - name: Verify Folio CLI smoke checks
         env:
@@ -129,6 +150,8 @@ jobs:
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
+        with:
+          save-if: "true"
 
       - name: Install WiX Toolset v5
         shell: pwsh
@@ -145,7 +168,19 @@ jobs:
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: "1"
           FOLIO_BUILD_SHA: ${{ github.sha }}
-        run: .\packaging\windows\package.ps1 -Arch x64
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "win-build.log"
+          try {
+            .\packaging\windows\package.ps1 -Arch x64 *>&1 | Tee-Object -FilePath $log
+          } catch {
+            Write-Host "::error title=win-package::$($_.Exception.Message)"
+            if (Test-Path $log) {
+              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed|FAILED|-->" | Select-Object -Last 25 | ForEach-Object {
+                Write-Host "::error title=win-log::$($_.Line)"
+              }
+            }
+            exit 1
+          }
 
       - name: Run Windows unit & integration tests
         shell: pwsh

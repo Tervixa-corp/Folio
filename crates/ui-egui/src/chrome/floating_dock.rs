@@ -52,7 +52,9 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     if !visible(app) {
         return;
     }
-    let Some(rect) = app.canvas.canvas_rect().filter(|r| r.is_finite() && r.is_positive() && r.width() >= 560.0) else {
+    let Some(rect) = app.canvas.canvas_rect().filter(|r| {
+        r.min.x.is_finite() && r.min.y.is_finite() && r.max.x.is_finite() && r.max.y.is_finite() && r.is_positive() && r.width() >= 560.0
+    }) else {
         return;
     };
     let overlay = Overlay::floating().modeless().place(Place::anchored(Anchor::Corner(rect, Align2::CENTER_BOTTOM), Side::Above, Align::Center));
@@ -61,13 +63,13 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     let _ = QuickDockLayer::new(overlay).show(ui, |ui, _| {
         let _ = Bar::new(tl!("Folio Quick Dock").to_string(), BarKind::Tool).show(ui, |ui, _| {
             open_search = show_search_pill(ui);
-            Divider::vertical().show(ui);
+            let _ = Divider::vertical().show(ui);
             show_format_group(app, ui);
-            Divider::vertical().show(ui);
+            let _ = Divider::vertical().show(ui);
             show_insert_group(ui);
-            Divider::vertical().show(ui);
+            let _ = Divider::vertical().show(ui);
             show_review_and_view_group(app, ui);
-            Divider::vertical().show(ui);
+            let _ = Divider::vertical().show(ui);
             hide_dock = show_hide_button(ui);
         });
     });

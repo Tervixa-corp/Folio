@@ -229,6 +229,7 @@ impl WordApp {
             // running.
             ribbon_collapsed: _,
             quick_access_toolbar: _,
+            floating_dock: _,
             recent: _,
             recent_symbols: _,
             date_time_format: _,
