@@ -8,13 +8,13 @@ use craft::ui::buttons::Button;
 use craft::ui::choice::{Checkbox, Radio, RadioGroup};
 use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Divider, Text};
+use craft::ui::display::{Divider, Shade, Text};
 use craft::ui::form::{SliderField, SliderFieldLayout};
 use craft::ui::layout_components::{Grid, Row};
 use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::runtime::env::{Label, UnitKind};
 use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::{Shade, TypeRole};
+use craft::ui::style::TypeRole;
 use craft::ui::value_drag::SliderScale;
 
 use super::host::{DialogHooks, Settle, open_with};
