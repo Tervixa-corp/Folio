@@ -168,7 +168,7 @@ fn show_review_and_view_group(app: &WordApp, ui: &mut Ui) {
         .tooltip(TooltipSpec::new(tl!("Check Spelling & Grammar").to_string()))
         .show(ui);
     let _ = IconButton::command(IconId::new("export"), CommandRef::with_params("ui.backstage", json!({"value": true, "page": "export"})))
-        .label(tl!("Export").to_string())
+        .label(tl!("Quick Export").to_string())
         .tooltip(TooltipSpec::new(tl!("Export to PDF, DOCX, ODT, HTML or Markdown").to_string()))
         .show(ui);
     let dark_page = app.session.view.dark_mode;
