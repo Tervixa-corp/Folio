@@ -21,7 +21,7 @@ jobs:
   linux-check-and-test:
     name: Linux — Clippy & Workspace Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Checkout Folio
         uses: actions/checkout@v4
@@ -80,7 +80,61 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Test Folio core, UI, CLI, and xtask
+      - name: Test control-key, MCP & xtask
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask 2>&1 | tee /tmp/test-core.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-core.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-core::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio CLI
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          cargo test -p folio-cli 2>&1 | tee /tmp/test-cli.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-cli.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-cli::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio Desktop App
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          cargo test -p folio 2>&1 | tee /tmp/test-app.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-app.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-app::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio UI (theme, branding, Export pill & Quick Dock)
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -90,19 +144,13 @@ jobs:
         run: |
           set +e
           (
-            cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask &&
-            cargo test -p folio -p folio-cli &&
-            cargo test -p wordcraft-ui-egui --lib folio_theme &&
-            cargo test -p wordcraft-ui-egui --lib os_window &&
-            cargo test -p wordcraft-ui-egui --lib credits &&
-            cargo test -p wordcraft-ui-egui --lib chrome::tests::title_bar_export_pill &&
-            cargo test -p wordcraft-ui-egui --lib chrome::tests::floating_quick_dock &&
+            cargo test -p wordcraft-ui-egui --lib -- folio_theme os_window credits chrome::tests::title_bar_export_pill chrome::tests::floating_quick_dock &&
             cargo test -p wordcraft-ui-egui --test flatpak_updates
-          ) 2>&1 | tee /tmp/tests.log
+          ) 2>&1 | tee /tmp/test-ui.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/tests.log | tail -n 10 | while IFS= read -r line; do
-              echo "::error title=test::$line"
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-ui.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-ui::$line"
             done
             exit "$rc"
           fi
@@ -111,10 +159,14 @@ jobs:
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
         run: |
           cargo run -p folio -- --help
           cargo run -p folio-cli -- --version
-          cargo run -p folio-cli -- parity | head -n 20
+          parity_out="$(cargo run -p folio-cli -- parity)"
+          printf '%s\n' "$parity_out" | head -n 20
 
   windows-installer:
     name: Windows (x64) — Native Build, MSI & Setup.exe
