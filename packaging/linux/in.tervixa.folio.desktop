@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Folio
+GenericName=Word Processor
+Comment=Modern pure-Rust native word processor by Tervixa Forge (Tervixa Corp)
+Exec=folio %F
+Icon=in.tervixa.folio
+Terminal=false
+StartupNotify=true
+StartupWMClass=in.tervixa.folio
+Categories=Office;WordProcessor;
+Keywords=word;document;docx;doc;odt;rtf;writer;tervixa;folio;
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.ms-word.template.macroEnabled.12;application/msword;application/msword-template;application/rtf;text/rtf;application/vnd.oasis.opendocument.text;text/markdown;

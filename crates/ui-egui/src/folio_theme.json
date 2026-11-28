@@ -1,0 +1,104 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "tervixa.folio",
+  "name": "Folio Modern",
+  "version": 1,
+  "variants": "both",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#2b57e7",
+    "neutral": "#23293a",
+    "status": {
+      "bad": "#e5484d",
+      "good": "#2da44e",
+      "info": "#2b57e7",
+      "warn": "#e5a00d"
+    }
+  },
+  "shape": {
+    "button_radius": 8.0,
+    "radius_offset": {
+      "control": 1.0,
+      "surface": 4.0,
+      "window": 6.0
+    },
+    "wells": "round"
+  },
+  "light": {
+    "seeds": {
+      "accent": "#2b57e7",
+      "neutral": "#f4f6fb",
+      "status": {
+        "bad": "#c9313d",
+        "good": "#1f7a3e",
+        "info": "#2b57e7",
+        "warn": "#9a5b00"
+      }
+    },
+    "accent.border": "#2b57e796",
+    "accent.soft": "#dce6ff",
+    "accent.solid": "#2b57e7",
+    "accent.strong": "#1f45c5",
+    "accent.text": "#1c3faa",
+    "caption.close_hover": "#c42b1c",
+    "caption.close_text": "#ffffff",
+    "line.border": "#d7deec",
+    "line.control_edge": "#b9c3d8",
+    "line.divider": "#dde3f0",
+    "state.hover": "#e6ecf8",
+    "state.pressed": "#d6e0f5",
+    "state.selected": "{accent.soft}",
+    "state.selected_hover": "{accent.soft}",
+    "surface.background": "#f4f6fb",
+    "surface.canvas": "#e8edf5",
+    "surface.chrome": "#eef2f9",
+    "surface.panel": "#ffffff",
+    "surface.raised": "#ffffff",
+    "surface.shadow": "#0c183624",
+    "surface.sunken": "#f7f9fd",
+    "text.disabled": "#9aa4bc",
+    "text.faint": "#6c7894",
+    "text.muted": "#4a556e",
+    "text.normal": "#182033",
+    "text.on_accent": "#ffffff"
+  },
+  "dark": {
+    "seeds": {
+      "accent": "#6e92ff",
+      "neutral": "#1d2230",
+      "status": {
+        "bad": "#ff7a84",
+        "good": "#67d98a",
+        "info": "#6e92ff",
+        "warn": "#f3c15b"
+      }
+    },
+    "accent.border": "#6e92ff96",
+    "accent.soft": "#283766",
+    "accent.solid": "#5b82ff",
+    "accent.strong": "#4268eb",
+    "accent.text": "#a8c0ff",
+    "caption.close_hover": "#c84856",
+    "caption.close_text": "#ffffff",
+    "line.border": "#323a4f",
+    "line.control_edge": "#46516d",
+    "line.divider": "#2a3144",
+    "state.hover": "#2e364a",
+    "state.pressed": "#38425c",
+    "state.selected": "{accent.soft}",
+    "state.selected_hover": "{accent.soft}",
+    "surface.background": "#191d28",
+    "surface.canvas": "#12151d",
+    "surface.chrome": "#1d2230",
+    "surface.panel": "#23293a",
+    "surface.raised": "#293044",
+    "surface.shadow": "#0000007a",
+    "surface.sunken": "#141822",
+    "text.disabled": "#626d88",
+    "text.faint": "#8a96b4",
+    "text.muted": "#b9c3dc",
+    "text.normal": "#eef2fc",
+    "text.on_accent": "#ffffff"
+  }
+}

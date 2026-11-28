@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E47B8"/>
+      <stop offset="52%" stop-color="#2752D8"/>
+      <stop offset="100%" stop-color="#4A34C8"/>
+    </linearGradient>
+    <linearGradient id="cyanSheet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9EF3FF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E7EFFC"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <path d="M118 140 C114 126 124 114 138 112 L212 102 L292 404 L164 404 Z" fill="url(#cyanSheet)"/>
+  <path d="M168 92 L344 92 L404 152 L404 166 C404 176 396 184 386 184 L236 184 L236 244 L344 244 L306 296 L236 296 L236 352 L168 408 Z" fill="url(#paper)"/>
+  <path d="M344 92 L404 152 L356 152 C349 152 344 147 344 140 Z" fill="url(#cyanSheet)"/>
+</svg>
