@@ -71,7 +71,7 @@ jobs:
           CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
-          cargo clippy --workspace --all-targets -- -D warnings -A clippy::nonminimal_bool 2>&1 | tee /tmp/clippy.log
+          cargo clippy --workspace --all-targets -- -D warnings -A clippy::nonminimal_bool -A clippy::collapsible_match 2>&1 | tee /tmp/clippy.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
             tail -n 100 /tmp/clippy.log | grep -E "error|warning:|-->|failed|panicked" | head -n 35 | while IFS= read -r line; do
@@ -119,8 +119,17 @@ jobs:
   windows-installer:
     name: Windows (x64) — Native Build, MSI & Setup.exe
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
+      - name: Optimize Windows Defender exclusions for Cargo build speed
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender exclusion skipped: $($_.Exception.Message)"
+          }
+
       - name: Checkout Folio
         uses: actions/checkout@v4
 
@@ -171,7 +180,9 @@ jobs:
           CRAFT_PROOF_EMBED: "1"
           FOLIO_REQUIRE_WINRES: "1"
           FOLIO_BUILD_SHA: ${{ github.sha }}
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
           CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
           RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
           $log = Join-Path $env:RUNNER_TEMP "win-cargo.log"

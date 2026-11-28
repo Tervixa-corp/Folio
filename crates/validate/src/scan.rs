@@ -2337,15 +2337,13 @@ fn record_comment_ids(state: &mut State, id: &ElemId, attrs: &[Attribute], res: 
                 );
             }
         }
-        "commentRangeEnd" if id.w() => {
-            if range_scope(state, role) {
-                collect_range_id(
-                    &mut state.comment_range_end_ids,
-                    state.fact_cap,
-                    &mut state.fact_capped,
-                    attr_ns(attrs, res, NS_W, b"id").map(DecimalId::parse),
-                );
-            }
+        "commentRangeEnd" if id.w() && range_scope(state, role) => {
+            collect_range_id(
+                &mut state.comment_range_end_ids,
+                state.fact_cap,
+                &mut state.fact_capped,
+                attr_ns(attrs, res, NS_W, b"id").map(DecimalId::parse),
+            );
         }
         "p" if id.w() && role.is_comments() => {
             push_capped(
@@ -2582,19 +2580,15 @@ fn record_structure(state: &mut State, id: &ElemId, attrs: &[Attribute], res: &N
         "moveToRangeEnd" => {
             insert_name(&mut state.move_to_end, state.fact_cap, &mut state.fact_capped, attr_ns(attrs, res, NS_W, b"id").map(DecimalId::parse));
         }
-        "ins" | "del" | "moveFrom" | "moveTo" => {
-            if !empty {
-                state.wrapper_depth += 1;
-            }
+        "ins" | "del" | "moveFrom" | "moveTo" if !empty => {
+            state.wrapper_depth += 1;
         }
-        "customXml" => {
-            if state.wrapper_depth > 0 {
-                acc.add(
-                    "CUSTOMXML-SCHEMA",
-                    Some(part.to_string()),
-                    format!("a w:customXml appears inside a revision or move wrapper in {part}; MS-OI29500 says Word will not open such a document"),
-                );
-            }
+        "customXml" if state.wrapper_depth > 0 => {
+            acc.add(
+                "CUSTOMXML-SCHEMA",
+                Some(part.to_string()),
+                format!("a w:customXml appears inside a revision or move wrapper in {part}; MS-OI29500 says Word will not open such a document"),
+            );
         }
         "t" if state.del_depth > 0 => {
             acc.add("STRUCT-DELTEXT", Some(part.to_string()), format!("a w:t element appears inside a w:del in {part}"));

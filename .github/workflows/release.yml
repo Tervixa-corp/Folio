@@ -21,6 +21,7 @@ jobs:
   build-windows:
     name: Build Windows (${{ matrix.arch }})
     runs-on: windows-latest
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -30,6 +31,13 @@ jobs:
           - arch: arm64
             target: aarch64-pc-windows-msvc
     steps:
+      - name: Optimize Windows Defender exclusions
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
+          } catch {}
+
       - uses: actions/checkout@v4
 
       - name: Read craft-i18n revision
