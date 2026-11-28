@@ -156,9 +156,9 @@ impl StackDialog for WordCountDialog {
                     (tl!("Readability").to_string(), format_readability_row(&stats)),
                 ];
                 Grid::new(&COUNT_COLUMNS).gap(Gap::Section).show(ui, |ui, _| {
-                    for (label, value) in insight_rows {
-                        Text::new(Label::from(label)).show(ui);
-                        Text::new(Label::from(value)).show(ui);
+                    for (label, value) in &insight_rows {
+                        Text::new(Label::from(label.clone())).show(ui);
+                        Text::new(Label::from(value.clone())).show(ui);
                     }
                 });
                 let toggled = Checkbox::new(Bind::given(*include))
