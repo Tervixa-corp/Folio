@@ -824,7 +824,7 @@ fn show_split_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, ful
     app.canvas.split_state = split_state;
 
     // Interactive horizontal splitter handle.
-    let sep_resp = ui.interact(sep_rect, ui.id().with("split-divider"), egui::Sense::click_and_drag());
+    let sep_resp = ui.interact(sep_rect, ui.make_persistent_id("split-divider"), egui::Sense::click_and_drag());
     let sep_col = if sep_resp.hovered() || sep_resp.dragged() {
         ui.visuals().selection.bg_fill
     } else {

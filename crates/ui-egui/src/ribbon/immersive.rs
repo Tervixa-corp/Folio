@@ -75,7 +75,7 @@ pub(super) fn immersive_reader(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ToggleButton::command(CommandRef::new("view.immersiveTextSpacing"))
                 .label(tl!("Text Spacing").to_owned())
                 .tooltip(tl!("Increase line spacing for easier reading").to_owned())
-                .selected(v.immersive_text_spacing)
+                .selected(v.read_line_spacing.is_some())
                 .show(ui);
             ToggleButton::command(CommandRef::new("view.immersiveSyllables"))
                 .label(tl!("Syllables").to_owned())

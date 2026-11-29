@@ -7,6 +7,7 @@ use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::pickers::Select;
 use craft::ui::runtime::env::Label;
+use craft::ui::runtime::memory::Remember as _;
 use craft::ui::sections::GroupBox;
 use craft::ui::style::TypeRole;
 use egui::Ui;
