@@ -204,6 +204,8 @@ pub struct LayoutOptions {
     pub show_hidden: bool,
     /// Final text ("No Markup"): tracked deletions take no space and draw nothing.
     pub hide_deleted: bool,
+    /// Original text ("Original"): tracked insertions take no space and draw nothing.
+    pub hide_inserted: bool,
     /// Tracked deletions that take no space and draw nothing although markup is shown: those
     /// Track Changes Options mark Hidden (deletions, or moved-away text). `hide_deleted` and
     /// `deletions_in_balloons` leave every deletion out whatever this says.

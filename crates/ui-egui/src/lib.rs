@@ -5,12 +5,20 @@
 //! the menus, ribbon, shortcuts, control channel and MCP all reach the same behaviour.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// Folio as craft-update knows it, with its 128 px icon and cobalt accent colour.
+/// Folio as craft-update knows it: standalone repository, developer identity, bundle id,
+/// 128 px icon, and cobalt accent colour.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
+    id: "folio",
+    name: "Folio",
+    tagline: "Writing and document design",
+    repo: "Tervixa-corp/Folio",
+    former_ids: &[],
+    former_names: &[],
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/in.tervixa.folio.png")),
     accent: Some([0x2b, 0x57, 0xe7]),
-    ..craft::update::suite::WORDCRAFT
+    developer: "Tervixa Corp",
+    bundle_id_override: Some("in.tervixa.folio"),
 };
 
 /// Folio as the host and the theme pins know it.

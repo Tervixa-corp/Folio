@@ -1206,3 +1206,127 @@ fn preexisting_table_with_redlined_cell_content_preserves_table_shell() {
         assert!(s_rt.run("review.changes", &json!({})).unwrap().as_array().unwrap().is_empty());
     }
 }
+
+fn rendered_text(draws: &[Draw]) -> String {
+    draws
+        .iter()
+        .filter_map(|d| match d {
+            Draw::Glyphs { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("")
+}
+
+fn display_for_mode(s: &mut Session) -> (Vec<Draw>, f32) {
+    let l = s.layout();
+    let page = &l.pages[0];
+    let mode = s.view.markup_mode;
+    let opts = DisplayOptions {
+        markup: s.view.show_markup && matches!(mode, crate::MarkupMode::All | crate::MarkupMode::Simple),
+        simple_markup: mode == crate::MarkupMode::Simple,
+        original_markup: mode == crate::MarkupMode::Original,
+        revisions: s.prefs.markup.clone(),
+        ..Default::default()
+    };
+    (page_display(&s.doc, page, &opts), page.body.x)
+}
+
+#[test]
+fn four_markup_modes_render_distinctly() {
+    let mut s = Session::new(Document::new());
+    s.view.proofing = false;
+    s.run("document.setText", &json!({"text": "keep gone"})).unwrap();
+    s.run("review.trackChanges", &json!({"value": true})).unwrap();
+    s.run("caret.docStart", &json!({})).unwrap();
+    s.run("text.insert", &json!({"text": "new "})).unwrap();
+    s.run("select.range", &json!({"anchor": {"block": 0, "off": 9}, "focus": {"block": 0, "off": 13}})).unwrap();
+    s.run("text.delete", &json!({})).unwrap();
+
+    // All Markup: both "new" and "gone" drawn, plus inline underline & margin change bar.
+    s.run("review.markup", &json!({"value": "all"})).unwrap();
+    let (all_d, bx) = display_for_mode(&mut s);
+    let all_text = rendered_text(&all_d);
+    assert!(all_text.contains("new") && all_text.contains("keep") && all_text.contains("gone"), "All: {all_text:?}");
+    assert!(all_d.iter().any(|d| matches!(d, Draw::Line { x0, x1, .. } if (x0 - x1).abs() < 0.01 && *x0 < bx)), "All change bar");
+
+    // Simple Markup: hides "gone", draws "new" cleanly without underline, keeps red margin bar.
+    s.run("review.markup", &json!({"value": "simple"})).unwrap();
+    let (simple_d, bx) = display_for_mode(&mut s);
+    let simple_text = rendered_text(&simple_d);
+    assert!(simple_text.contains("new") && simple_text.contains("keep") && !simple_text.contains("gone"), "Simple: {simple_text:?}");
+    let has_red_bar = simple_d.iter().any(|d| {
+        matches!(
+            d,
+            Draw::Line { x0, x1, color, .. }
+            if (x0 - x1).abs() < 0.01 && *x0 < bx && *color == wordcraft_doc::Rgb(0xC0, 0x20, 0x20)
+        )
+    });
+    assert!(has_red_bar, "Simple Markup draws red vertical margin change bar");
+    let has_horizontal_redline = simple_d.iter().any(|d| matches!(d, Draw::Line { y0, y1, .. } if (y0 - y1).abs() < 0.01));
+    assert!(!has_horizontal_redline, "Simple Markup suppresses inline insertion underlines");
+
+    // No Markup: clean final text, no deletions, no change bars.
+    s.run("review.markup", &json!({"value": "noMarkup"})).unwrap();
+    let (no_d, bx) = display_for_mode(&mut s);
+    let no_text = rendered_text(&no_d);
+    assert!(no_text.contains("new") && no_text.contains("keep") && !no_text.contains("gone"), "NoMarkup: {no_text:?}");
+    assert!(!no_d.iter().any(|d| matches!(d, Draw::Line { x0, x1, .. } if (x0 - x1).abs() < 0.01 && *x0 < bx)), "NoMarkup has no change bars");
+
+    // Original: hides tracked insertions ("new"), shows deleted text ("gone") cleanly, no bars.
+    s.run("review.markup", &json!({"value": "original"})).unwrap();
+    let (orig_d, bx) = display_for_mode(&mut s);
+    let orig_text = rendered_text(&orig_d);
+    assert!(!orig_text.contains("new") && orig_text.contains("keep") && orig_text.contains("gone"), "Original: {orig_text:?}");
+    assert!(!orig_d.iter().any(|d| matches!(d, Draw::Line { x0, x1, .. } if (x0 - x1).abs() < 0.01 && *x0 < bx)), "Original has no change bars");
+    let orig_strike = orig_d.iter().any(|d| matches!(d, Draw::Line { y0, y1, .. } if (y0 - y1).abs() < 0.01));
+    assert!(!orig_strike, "Original draws deleted text without strikethrough");
+}
+
+#[test]
+fn immersive_syllables_paints_dot_markers() {
+    let mut s = Session::new(Document::new());
+    s.view.proofing = false;
+    s.run("document.setText", &json!({"text": "documentation information"})).unwrap();
+    let l = s.layout();
+    let page = &l.pages[0];
+    let dot_color = wordcraft_doc::Rgb(0x2B, 0x6C, 0xB0);
+
+    let off = page_display(&s.doc, page, &DisplayOptions { syllables: false, ..Default::default() });
+    let on = page_display(&s.doc, page, &DisplayOptions { syllables: true, ..Default::default() });
+    let count_dots = |d: &[Draw]| d.iter().filter(|x| matches!(x, Draw::Fill { color, .. } if *color == dot_color)).count();
+    assert_eq!(count_dots(&off), 0);
+    assert!(count_dots(&on) >= 2, "syllable dots should be drawn between syllables: got {}", count_dots(&on));
+    assert_eq!(rendered_text(&off), rendered_text(&on), "syllable dots must not alter underlying text");
+}
+
+#[test]
+fn selection_pane_hides_inline_object_and_renames_it() {
+    let mut s = Session::new(Document::new());
+    s.view.proofing = false;
+    s.run("insert.shape", &json!({"kind": "rectangle", "width": 80, "height": 40})).unwrap();
+
+    // Verify rename updates Selection Pane display title.
+    s.run("arrange.rename", &json!({"index": 0, "name": "Hero Badge"})).unwrap();
+    let items = crate::cmd::objects::selection_pane_items(&s);
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["name"], "Hero Badge");
+    assert_eq!(items[0]["hidden"], false);
+
+    // Inline shape draws before hiding, and disappears completely once hidden.
+    let shape_draws = |s: &mut Session| {
+        let l = s.layout();
+        page_display(&s.doc, &l.pages[0], &DisplayOptions::default())
+            .into_iter()
+            .filter(|d| !matches!(d, Draw::Glyphs { .. }))
+            .count()
+    };
+    let visible_count = shape_draws(&mut s);
+    assert!(visible_count > 0, "inline shape should draw when visible");
+
+    s.run("arrange.setHidden", &json!({"index": 0, "hidden": true})).unwrap();
+    let items_hidden = crate::cmd::objects::selection_pane_items(&s);
+    assert_eq!(items_hidden[0]["hidden"], true);
+    let hidden_count = shape_draws(&mut s);
+    assert!(hidden_count < visible_count, "hidden inline shape should be omitted from page display ({hidden_count} vs {visible_count})");
+}

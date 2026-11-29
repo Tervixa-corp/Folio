@@ -83,6 +83,7 @@ pub(super) fn lines(input: LineRender<'_, '_, '_>, out: &mut Vec<Draw>) {
         enclosures(&ctx, out);
         draw_rubies(&ctx, out);
         formatting_marks(&ctx, out);
+        draw_syllable_dots(&ctx, out);
     }
 }
 
@@ -203,12 +204,17 @@ fn draw_glyph_runs(ctx: &LineContext<'_, '_, '_>, out: &mut Vec<Draw>) {
         k = run_end;
         let rc = &st.rc;
         let m = &opts.revisions;
-        // Without markup a deletion is never drawn as ordinary text, even in a layout that
-        // kept it; nor when its mark is Hidden.
-        if rc.del.is_some() && (!opts.markup || m.hides_deletion(doc.move_name(rc.del).is_some())) {
+        // Original view: hide tracked insertions and show deletions as clean pre-edit text.
+        if opts.original_markup {
+            if rc.ins.is_some() && rc.del.is_none() {
+                continue;
+            }
+        } else if rc.del.is_some() && (!opts.markup || opts.simple_markup || m.hides_deletion(doc.move_name(rc.del).is_some())) {
+            // Without markup (or in Simple Markup) a deletion is never drawn as ordinary text,
+            // even in a layout that kept it; nor when its mark is Hidden.
             continue;
         }
-        let shown = opts.markup && m.insertions_deletions;
+        let shown = opts.markup && !opts.simple_markup && !opts.original_markup && m.insertions_deletions;
         let del = rc.del.filter(|_| shown);
         let ins = rc.ins.filter(|_| shown && del.is_none());
         let author = |r: u32| authors.color(r);
@@ -428,7 +434,7 @@ fn word_spans(pl: &ParaLayout, line: &crate::para::Line, (k0, k1): (usize, usize
 }
 
 fn comment_backgrounds(ctx: &LineContext<'_, '_, '_>, out: &mut Vec<Draw>) {
-    let Some(para) = ctx.para.filter(|_| ctx.opts.markup && ctx.opts.revisions.comments) else { return };
+    let Some(para) = ctx.para.filter(|_| ctx.opts.markup && !ctx.opts.original_markup && ctx.opts.revisions.comments) else { return };
     let mut open: Option<usize> = None;
     let mut ranges = Vec::new();
     for off in para.object_offsets() {
@@ -502,9 +508,15 @@ fn draw_label_and_hyphen(ctx: &LineContext<'_, '_, '_>, out: &mut Vec<Draw>) {
     let m = &ctx.opts.revisions;
     let whole = ctx.para.is_some_and(|p| p.runs.iter().all(|r| r.len == 0 || r.props.del.is_some()));
     let mark_del = ctx.para.filter(|_| whole).and_then(|p| p.mark.del);
+    let whole_ins = ctx.para.is_some_and(|p| p.runs.iter().all(|r| r.len == 0 || (r.props.ins.is_some() && r.props.del.is_none())));
+    let mark_ins = ctx.para.filter(|_| whole_ins).and_then(|p| p.mark.ins.filter(|_| p.mark.del.is_none()));
     let moved = mark_del.is_some() && ctx.doc.move_name(mark_del).is_some();
-    let hidden = mark_del.is_some() && (!ctx.opts.markup || m.hides_deletion(moved));
-    let deleted = mark_del.filter(|_| ctx.opts.markup && m.insertions_deletions);
+    let hidden = if ctx.opts.original_markup {
+        mark_ins.is_some()
+    } else {
+        mark_del.is_some() && (!ctx.opts.markup || ctx.opts.simple_markup || m.hides_deletion(moved))
+    };
+    let deleted = mark_del.filter(|_| ctx.opts.markup && !ctx.opts.simple_markup && !ctx.opts.original_markup && m.insertions_deletions);
     let del_mark = deleted.map(|_| if moved { m.move_from_mark } else { m.delete_mark });
     // Moved-away text marked (none) is plain text, and so is its number.
     let plain_move = moved && del_mark == Some(DeleteMark::None);
@@ -710,6 +722,10 @@ fn inline_objects(ctx: &LineContext<'_, '_, '_>, out: &mut Vec<Draw>) {
         }
         let cx = x + line.cl_left(k).unwrap_or(0.0);
         let obj = para.and_then(|p| p.objects.get(oi));
+        // Selection Pane / wp:docPr/@hidden hides inline pictures, shapes, graphics and groups.
+        if obj.is_some_and(|o| o.frame().is_some_and(|(_, _, f)| f.hidden)) {
+            continue;
+        }
         let modern = doc.settings.compat_mode >= wordcraft_doc::COMPAT_MODE_CURRENT;
         let rect = inline_rect(obj, cx, base, c.adv, (c.obj_h, c.obj_d), pl.rule_room(line, k), modern);
         let spin = obj.and_then(InlineObject::frame).map(|(_, _, f)| f.spin()).unwrap_or_default();
@@ -957,3 +973,69 @@ fn equation(items: &[MItem], x: f32, base: f32, alpha: f32, screen: bool, out: &
         }
     }
 }
+
+/// Accent colour used for Immersive Reader syllable separator dots (`syl·la·bles`).
+const SYLLABLE_DOT_COLOR: Rgb = Rgb(0x2B, 0x6C, 0xB0);
+
+/// Paint subtle centred dots between syllables of each word on the line when Immersive Reader's
+/// Syllables mode is active (`DisplayOptions::syllables`). Purely visual: text & carets stay intact.
+fn draw_syllable_dots(ctx: &LineContext<'_, '_, '_>, out: &mut Vec<Draw>) {
+    if !ctx.opts.syllables {
+        return;
+    }
+    let Some(para) = ctx.para else { return };
+    let mut word = String::new();
+    let mut char_clusters: Vec<usize> = Vec::new();
+    for k in ctx.line.c0..ctx.line.c1 {
+        let Some(c) = ctx.pl.clusters.get(k) else { continue };
+        let piece = (c.kind == ClKind::Text).then(|| para.text.get(c.start..c.end)).flatten().unwrap_or("");
+        if !piece.is_empty() && piece.chars().all(char::is_alphabetic) {
+            for ch in piece.chars() {
+                word.push(ch);
+                char_clusters.push(k);
+            }
+        } else if !word.is_empty() {
+            flush_syllable_word(ctx, &word, &char_clusters, out);
+            word.clear();
+            char_clusters.clear();
+        }
+    }
+    if !word.is_empty() {
+        flush_syllable_word(ctx, &word, &char_clusters, out);
+    }
+}
+
+fn flush_syllable_word(ctx: &LineContext<'_, '_, '_>, word: &str, char_clusters: &[usize], out: &mut Vec<Draw>) {
+    let lim = wordcraft_proof::hyphen::Limits::default();
+    if char_clusters.len() < lim.min_word
+        || word.chars().any(wordcraft_fonts::is_rtl)
+        || wordcraft_proof::vi::is_vietnamese_word(word)
+    {
+        return;
+    }
+    let Some(&first_ci) = char_clusters.first() else {
+        return;
+    };
+    let lang = ctx
+        .pl
+        .clusters
+        .get(first_ci)
+        .and_then(|c| ctx.pl.styles.get(c.style as usize))
+        .map(|st| wordcraft_proof::ProofLang::from_tag(st.rc.lang.as_deref()))
+        .unwrap_or_default();
+    for pt in wordcraft_proof::hyphen::hyphen_points_in(word, &lim, lang) {
+        let Some(&ci) = char_clusters.get(pt) else { continue };
+        let Some(left) = ctx.line.cl_left(ci) else { continue };
+        let Some(st) = ctx.pl.clusters.get(ci).and_then(|c| ctx.pl.styles.get(c.style as usize)) else { continue };
+        let radius = (st.size * 0.085).clamp(0.85, 2.2);
+        let dx = ctx.x + left;
+        let dy = ctx.base - st.shift - st.size * 0.30;
+        out.push(Draw::Fill {
+            rect: Rect::new(dx - radius, dy - radius, radius * 2.0, radius * 2.0),
+            color: SYLLABLE_DOT_COLOR,
+            alpha: ctx.alpha,
+            text_bg: false,
+        });
+    }
+}
+

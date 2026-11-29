@@ -288,13 +288,24 @@ mod tests {
     }
 }
 
-/// The Nightly channel's rule: the Launcher owns its updates, so a check never reaches the network
-/// and says why.
+/// The Nightly channel's rule: Tervixa Forge manages Preview updates, so a check never reaches
+/// the network and says why.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod launcher_updates {
     #[test]
     fn a_nightly_check_never_reaches_the_network_and_names_the_launcher() {
         let error = super::launcher_check()().unwrap_err();
-        assert!(error.to_string().contains("ArtCraft Launcher"), "{error}");
+        assert!(error.to_string().contains("Tervixa Forge"), "{error}");
+    }
+
+    #[test]
+    fn folio_update_app_points_to_tervixa_folio_repo() {
+        let app = &crate::UPDATE_APP;
+        assert_eq!(app.id, "folio");
+        assert_eq!(app.name, "Folio");
+        assert_eq!(app.repo, "Tervixa-corp/Folio");
+        assert_eq!(app.developer, "Tervixa Corp");
+        assert_eq!(app.bundle_id(), "in.tervixa.folio");
+        assert_eq!(app.releases_url(), "https://github.com/Tervixa-corp/Folio/releases");
     }
 }

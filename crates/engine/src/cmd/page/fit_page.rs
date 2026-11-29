@@ -927,7 +927,12 @@ fn fit_layout_options(s: &Session) -> LayoutOptions {
         view: ViewMode::Print,
         field_codes: s.view.field_codes,
         show_hidden: s.view.marks || s.prefs.marks.hidden,
-        hide_deleted: !s.view.show_markup,
+        hide_deleted: match s.view.markup_mode {
+            crate::MarkupMode::Simple | crate::MarkupMode::NoMarkup => true,
+            crate::MarkupMode::Original => false,
+            crate::MarkupMode::All => !s.view.show_markup,
+        },
+        hide_inserted: s.view.markup_mode == crate::MarkupMode::Original,
         hide_marked: s.prefs.markup.hidden_deletions(),
         deletions_in_balloons: s.revisions_in_balloons(),
         proofing: false,

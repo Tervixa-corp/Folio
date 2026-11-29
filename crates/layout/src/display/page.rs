@@ -98,8 +98,13 @@ fn dimming(opts: &DisplayOptions) -> (f32, f32) {
 }
 
 fn body_change_bars(doc: &Document, page: &Page, items: &[Placed], opts: &DisplayOptions, alpha: f32, out: &mut Vec<Draw>) {
-    if opts.markup && (opts.revisions.insertions_deletions || opts.revisions.formatting) && opts.revisions.changed_lines != ChangeBar::None {
-        change_bars(doc, page, items, &opts.revisions, alpha, out);
+    if opts.original_markup {
+        return;
+    }
+    if opts.simple_markup {
+        change_bars(doc, page, items, &opts.revisions, true, alpha, out);
+    } else if opts.markup && (opts.revisions.insertions_deletions || opts.revisions.formatting) && opts.revisions.changed_lines != ChangeBar::None {
+        change_bars(doc, page, items, &opts.revisions, false, alpha, out);
     }
 }
 
@@ -362,10 +367,41 @@ fn warped_text(input: WarpedText<'_, '_, '_, '_, '_, '_>, out: &mut Vec<Draw>) {
 
 /// The automatic colour of the bars beside changed lines.
 pub const CHANGE_BAR: Rgb = Rgb(0x50, 0x50, 0x50);
+/// The red margin bar colour used by Simple Markup (matching Word's clean review bar).
+pub const SIMPLE_CHANGE_BAR: Rgb = Rgb(0xC0, 0x20, 0x20);
+
+/// Whether a laid-out line contains or touches a tracked change (including a deletion left out
+/// of the line's clusters in Simple Markup).
+fn line_has_change(
+    pl: &crate::ParaLayout,
+    line: &crate::para::Line,
+    para: Option<&wordcraft_doc::Paragraph>,
+    text: bool,
+    fmt: bool,
+    simple: bool,
+) -> bool {
+    let cluster_changed = (line.c0..line.c1)
+        .filter_map(|k| pl.clusters.get(k).and_then(|c| pl.styles.get(c.style as usize)))
+        .any(|st| (text && (st.rc.ins.is_some() || st.rc.del.is_some())) || (fmt && st.rc.fmt.is_some()));
+    if cluster_changed {
+        return true;
+    }
+    if !simple || !text {
+        return false;
+    }
+    let Some(p) = para else { return false };
+    let start = pl.clusters.get(line.c0).map(|c| c.start).unwrap_or(0);
+    let end = line.c1.checked_sub(1).and_then(|k| pl.clusters.get(k)).map(|c| c.end).unwrap_or(p.text.len());
+    let at_start = line.c0 == 0;
+    let at_end = line.end == LineEnd::Para;
+    p.run_ranges().any(|(r, props)| {
+        props.del.is_some() && ((r.start >= start && r.start <= end) || (at_start && r.end <= start) || (at_end && r.start >= end))
+    })
+}
 
 /// Bars in the margin beside body lines with tracked insertions or deletions, or (when shown)
 /// tracked formatting changes of their text, paragraph or paragraph mark.
-fn change_bars(doc: &Document, page: &Page, items: &[Placed], m: &MarkupOptions, alpha: f32, out: &mut Vec<Draw>) {
+fn change_bars(doc: &Document, page: &Page, items: &[Placed], m: &MarkupOptions, simple: bool, alpha: f32, out: &mut Vec<Draw>) {
     // Outside: the left margin, or the outer one of a right-hand page with mirrored margins.
     let right = match m.changed_lines {
         ChangeBar::Right => true,
@@ -373,25 +409,22 @@ fn change_bars(doc: &Document, page: &Page, items: &[Placed], m: &MarkupOptions,
         _ => false,
     };
     let bx = if right { page.body.right() + 9.0 } else { page.body.x - 9.0 };
-    let color = m.changed_lines_color.unwrap_or(CHANGE_BAR);
+    let color = if simple { SIMPLE_CHANGE_BAR } else { m.changed_lines_color.unwrap_or(CHANGE_BAR) };
+    let width = if simple { 1.25 } else { 0.75 };
     for it in items {
         let Placed::Lines { story, path, para: pl, l0, l1, y, turn, .. } = it else { continue };
         if turn.is_turned() {
             continue;
         }
         let Some(first) = pl.lines.get(*l0) else { continue };
-        let (text, fmt) = (m.insertions_deletions, m.formatting);
+        let (text, fmt) = if simple { (true, true) } else { (m.insertions_deletions, m.formatting) };
         let para = doc.para(*story, path);
         let mark_rev = para.is_some_and(|p| (text && (p.mark.ins.is_some() || p.mark.del.is_some())) || (fmt && p.mark.fmt_change.is_some()));
         // A paragraph whose own formatting changed is marked on every line.
         let para_fmt = fmt && para.is_some_and(|p| p.props.fmt_change.is_some());
         for li in *l0..*l1 {
             let Some(line) = pl.lines.get(li) else { continue };
-            let changed = para_fmt
-                || (line.c0..line.c1)
-                    .filter_map(|k| pl.clusters.get(k).and_then(|c| pl.styles.get(c.style as usize)))
-                    .any(|st| (text && (st.rc.ins.is_some() || st.rc.del.is_some())) || (fmt && st.rc.fmt.is_some()))
-                || (mark_rev && line.end == LineEnd::Para);
+            let changed = para_fmt || line_has_change(pl, line, para, text, fmt, simple) || (mark_rev && line.end == LineEnd::Para);
             if changed {
                 let top = y + (line.top - first.top);
                 out.push(Draw::Line {
@@ -399,7 +432,7 @@ fn change_bars(doc: &Document, page: &Page, items: &[Placed], m: &MarkupOptions,
                     y0: top,
                     x1: bx,
                     y1: top + line.height,
-                    width: 0.75,
+                    width,
                     color,
                     stroke: Stroke::Solid,
                     alpha,

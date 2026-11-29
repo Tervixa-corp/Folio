@@ -1,16 +1,26 @@
 //! Selection Pane (Layout › Arrange › Selection Pane): lists every picture, shape, chart,
-//! SmartArt graphic, and group in the document so users can select, show/hide, and reorder them.
+//! SmartArt graphic, and group in the document so users can select, rename, show/hide, and
+//! reorder them.
 
 use craft::ui::buttons::Button;
-use craft::ui::contract::{Props, Show, ShowContainer};
+use craft::ui::contract::{Bind, Props, Show, ShowContainer};
 use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::{Row, Stack};
+use craft::ui::runtime::memory::Remember as _;
 use craft::ui::sections::GroupBox;
 use craft::ui::style::TypeRole;
+use craft::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
 
 use super::WordApp;
+
+/// Inline rename draft for the currently edited Selection Pane row.
+#[derive(Clone, Default)]
+struct RenameDraft {
+    editing: Option<usize>,
+    text: String,
+}
 
 /// Draws the Selection Pane body.
 pub(super) fn selection(app: &mut WordApp, ui: &mut Ui) {
@@ -19,7 +29,12 @@ pub(super) fn selection(app: &mut WordApp, ui: &mut Ui) {
     let selected_pos = wordcraft_engine::cmd::objects::selected(&app.session).map(|(p, _)| wordcraft_engine::cmd::pos_json(&p));
     let mut action: Option<Action> = None;
 
-    Stack::new().fill_width().show(ui, |ui, _| {
+    Stack::new().fill_width().show(ui, |ui, cx| {
+        let draft = &mut cx.keep::<RenameDraft>();
+        if draft.editing.is_some_and(|idx| idx >= items.len()) {
+            draft.editing = None;
+            draft.text.clear();
+        }
         Row::new().wrap(true).show(ui, |ui, _| {
             if Button::new(tl!("Show All").to_owned()).enabled(!items.is_empty()).show(ui).clicked() {
                 action = Some(Action::SetAllHidden(false));
@@ -53,7 +68,7 @@ pub(super) fn selection(app: &mut WordApp, ui: &mut Ui) {
                 .show(ui);
         } else {
             for item in &items {
-                if let Some(a) = object_row(ui, item, selected_pos.as_ref()) {
+                if let Some(a) = object_row(ui, item, selected_pos.as_ref(), draft) {
                     action = Some(a);
                 }
             }
@@ -70,11 +85,12 @@ enum Action {
     Select(usize),
     ToggleHidden(usize, bool),
     SetAllHidden(bool),
+    Rename(usize, String),
     BringForward,
     SendBackward,
 }
 
-fn object_row(ui: &mut Ui, item: &Value, selected_pos: Option<&Value>) -> Option<Action> {
+fn object_row(ui: &mut Ui, item: &Value, selected_pos: Option<&Value>, draft: &mut RenameDraft) -> Option<Action> {
     let idx = item.get("index").and_then(Value::as_u64).unwrap_or(0) as usize;
     let name = item.get("name").and_then(Value::as_str).unwrap_or("Object");
     let kind = item.get("kind").and_then(Value::as_str).unwrap_or("object");
@@ -107,7 +123,40 @@ fn object_row(ui: &mut Ui, item: &Value, selected_pos: Option<&Value>) -> Option
             {
                 out = Some(Action::ToggleHidden(idx, !hidden));
             }
+            if Button::new(tl!("Rename").to_owned())
+                .id_salt(("sel-rename-btn", idx))
+                .tooltip(tl!("Rename object in Selection Pane").to_owned())
+                .show(ui)
+                .clicked()
+            {
+                draft.editing = Some(idx);
+                draft.text = name.to_owned();
+            }
         });
+        if draft.editing == Some(idx) {
+            let field = TextField::new(tl!("Object name").to_owned(), Bind::bound(&mut draft.text))
+                .id_salt(("sel-rename-field", idx))
+                .submits()
+                .show(ui);
+            let mut commit = field.submitted;
+            let mut cancel = false;
+            Row::new().wrap(true).show(ui, |ui, _| {
+                if Button::new(tl!("Save").to_owned()).id_salt(("sel-rename-save", idx)).show(ui).clicked() {
+                    commit = true;
+                }
+                if Button::new(tl!("Cancel").to_owned()).id_salt(("sel-rename-cancel", idx)).show(ui).clicked() {
+                    cancel = true;
+                }
+            });
+            if commit {
+                out = Some(Action::Rename(idx, draft.text.trim().to_owned()));
+                draft.editing = None;
+                draft.text.clear();
+            } else if cancel {
+                draft.editing = None;
+                draft.text.clear();
+            }
+        }
     });
     out
 }
@@ -122,6 +171,9 @@ fn apply_action(app: &mut WordApp, action: Action) {
         }
         Action::SetAllHidden(hidden) => {
             let _ = app.run("arrange.setHidden", json!({"all": hidden}));
+        }
+        Action::Rename(idx, name) => {
+            let _ = app.run("arrange.rename", json!({"index": idx, "name": name}));
         }
         Action::BringForward => {
             let _ = app.run("arrange.bringForward", json!({}));

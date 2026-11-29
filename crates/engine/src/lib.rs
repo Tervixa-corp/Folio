@@ -28,6 +28,7 @@ mod session;
 pub(crate) mod snapshot;
 pub mod speech;
 pub mod strict;
+pub(crate) mod versions;
 pub(crate) mod view;
 
 use std::collections::HashMap;

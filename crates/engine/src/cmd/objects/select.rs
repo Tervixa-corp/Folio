@@ -369,17 +369,40 @@ pub fn selection_pane_items(s: &Session) -> Vec<Value> {
         .into_iter()
         .enumerate()
         .map(|(i, (pos, o))| {
-            let (kind, name) = match &o {
+            let custom_title = o
+                .frame()
+                .map(|(_, _, f)| f.alt.title.trim())
+                .filter(|t| !t.is_empty())
+                .map(str::to_owned);
+            let (kind, default_name) = match &o {
                 InlineObject::Image { alt, .. } => ("picture", if alt.is_empty() { format!("Picture {}", i + 1) } else { alt.clone() }),
                 InlineObject::Shape { kind, .. } => ("shape", format!("{kind:?} {}", i + 1)),
                 InlineObject::Graphic { graphic, .. } => ("graphic", format!("{:?} {}", graphic.kind, i + 1)),
                 InlineObject::Group { .. } => ("group", format!("Group {}", i + 1)),
                 _ => ("object", format!("Object {}", i + 1)),
             };
+            let name = custom_title.unwrap_or(default_name);
             let hidden = o.frame().is_some_and(|(_, _, f)| f.hidden);
             json!({"index": i, "kind": kind, "name": name, "pos": crate::cmd::pos_json(&pos), "size": obj_size(&o), "hidden": hidden})
         })
         .collect()
+}
+
+/// Renames a drawing object's Selection Pane display title (`wp:docPr/@title`, persisted in DOCX).
+pub(super) fn rename_object(s: &mut Session, v: &Value) -> CmdResult {
+    let objs = all_objects(s);
+    let idx = p::u64(v, "index").ok_or_else(|| CmdError::Params("`index` is required".into()))? as usize;
+    let Some((pos, _)) = objs.get(idx) else {
+        return Err(CmdError::Params(format!("no object at index {idx}")));
+    };
+    let raw = p::req_str(v, "name")?;
+    let trimmed: String = raw.trim().chars().take(200).collect();
+    let _ = edit_obj(s, pos, |o| {
+        if let Some(f) = o.float_mut() {
+            f.alt.title = trimmed.clone();
+        }
+    })?;
+    Ok(json!({"index": idx, "name": trimmed}))
 }
 
 pub(super) fn objects_list(s: &mut Session, _: &Value) -> CmdResult {

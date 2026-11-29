@@ -1,5 +1,5 @@
 use super::bidi::{Dir, bidi_levels, visual_order};
-use super::builder::{Builder, left_out, overstrike};
+use super::builder::{Builder, left_out_rev, overstrike};
 use super::chars::caps_char;
 use super::grid::{auto_space, snap_chars};
 use super::justify::hyphenation_points;
@@ -208,7 +208,7 @@ impl<'a> Shaped<'a> {
         let rc = cx.res.char(props);
         self.runs.push(ProofRun::of(range.clone(), &rc));
         let Some(text) = cx.p.text.get(range.clone()) else { return };
-        if left_out(cx.env.doc, &rc, self.b.env.show_hidden, self.b.env.hide_deleted) {
+        if left_out_rev(cx.env.doc, &rc, self.b.env.show_hidden, self.b.env.hide_deleted, self.b.env.hide_inserted) {
             self.left_out_run(cx, &rc, &range, text);
         } else {
             self.visible_run(cx, (&rc, props), &range, text);
@@ -638,7 +638,7 @@ fn shown_text(cx: &Cx) -> Option<String> {
     let mut shown = String::with_capacity(text.len());
     for (range, props) in cx.p.run_ranges() {
         let rc = cx.res.char(props);
-        if !left_out(cx.env.doc, &rc, cx.env.show_hidden, cx.env.hide_deleted)
+        if !left_out_rev(cx.env.doc, &rc, cx.env.show_hidden, cx.env.hide_deleted, cx.env.hide_inserted)
             && let Some(run) = text.get(range)
         {
             shown.push_str(run);
@@ -723,7 +723,9 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
     // paragraph in the final text, or moved-away text marked Hidden) is gone: it takes no room.
     // So is one whose mark is hidden and whose text is empty or hidden too: Word shows nothing of
     // it, not even its list number, though the number is counted (#3982).
-    let mark_left_out = env.hide_deleted.hides(doc, mark_rc.del) || (mark_rc.hidden && !env.show_hidden);
+    let mark_left_out = env.hide_deleted.hides(doc, mark_rc.del)
+        || (env.hide_inserted && mark_rc.ins.is_some() && mark_rc.del.is_none())
+        || (mark_rc.hidden && !env.show_hidden);
     let gone = mark_left_out && (p.text.is_empty() || left.first() == Some(&(0..p.text.len())));
     pl.left_out = left;
     keep_graphemes_whole(&mut pl);

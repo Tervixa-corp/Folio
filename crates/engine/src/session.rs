@@ -71,6 +71,8 @@ pub struct Session {
     /// The default user dictionary path wired up by the host (usually `custom-dictionary.txt` in
     /// the settings directory), used when [`Prefs::custom_dictionary`] is reset to auto (#5840).
     pub default_user_dict_path: Option<std::path::PathBuf>,
+    /// Local folder where saved Version History snapshots persist across restarts (desktop host).
+    pub versions_dir: Option<std::path::PathBuf>,
     pub clipboard: Option<Fragment>,
     /// A tracked cut the next paste can turn into a move (see `cmd::moves`).
     pub pending_move: Option<crate::cmd::moves::PendingMove>,
@@ -276,6 +278,27 @@ pub struct Session {
 impl Session {
     /// File name of the persisted custom dictionary inside the settings folder.
     pub const USER_DICT_FILE: &str = "custom-dictionary.txt";
+
+    /// Configures the local directory used to persist Version History snapshots across restarts.
+    pub fn set_versions_dir(&mut self, dir: std::path::PathBuf) {
+        self.versions_dir = Some(dir);
+        self.load_persisted_versions();
+    }
+
+    /// Loads any locally persisted version checkpoints for the active document's file path.
+    pub(crate) fn load_persisted_versions(&mut self) {
+        let (Some(dir), Some(path)) = (&self.versions_dir, &self.path) else { return };
+        let loaded = crate::versions::load_versions(dir, path);
+        if !loaded.is_empty() {
+            self.versions = loaded;
+        }
+    }
+
+    /// Persists the active document's version checkpoints to disk when a versions folder & path exist.
+    pub(crate) fn persist_versions(&self) {
+        let (Some(dir), Some(path)) = (&self.versions_dir, &self.path) else { return };
+        crate::versions::save_versions(dir, path, &self.versions);
+    }
 
     /// The user's keyboard shortcut changes.
     pub fn keymap(&self) -> &craft_keymap::Overrides {

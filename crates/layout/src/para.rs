@@ -28,7 +28,7 @@ mod proof;
 mod tabs;
 
 pub use bidi::{bidi_levels, visual_order};
-pub(crate) use builder::left_out;
+pub(crate) use builder::left_out_rev;
 #[cfg(test)]
 use chars::{MISSING_ROMAN_FONT, lookup_family};
 pub(crate) use chars::{caps_char, push_caps};
@@ -359,6 +359,7 @@ mod label_spacing_tests {
             label: Some(("•".into(), level.clone())),
             show_hidden: false,
             hide_deleted: Default::default(),
+            hide_inserted: false,
             table: None,
             proofing: None,
             typing_word: None,
@@ -505,6 +506,7 @@ mod tests {
             label: None,
             show_hidden: false,
             hide_deleted: Default::default(),
+            hide_inserted: false,
             table: None,
             proofing: None,
             typing_word: None,

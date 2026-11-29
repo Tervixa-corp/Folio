@@ -23,6 +23,7 @@ pub(crate) struct Key {
     /// Heights of the paragraph's inline boxes that resize to fit their text.
     pub(crate) fitted: u64,
     pub(crate) hide_deleted: HideDeleted,
+    pub(crate) hide_inserted: bool,
     /// STYLEREF results in headers and footers ([`FieldCtx::styleref_key`]).
     pub(crate) sref: u64,
     /// The word being typed in this paragraph, left without a spelling squiggle.
@@ -99,6 +100,7 @@ pub(crate) fn env_hash(doc: &Document, opts: &LayoutOptions) -> u64 {
     s.hash(&mut h);
     opts.show_hidden.hash(&mut h);
     opts.hide_deleted.hash(&mut h);
+    opts.hide_inserted.hash(&mut h);
     opts.hide_marked.hash(&mut h);
     opts.deletions_in_balloons.hash(&mut h);
     opts.proofing.hash(&mut h);
