@@ -121,6 +121,7 @@ impl WordApp {
             ime_origin: false,
             user_origin: false,
             read_aloud_error: None,
+            dictate_error: None,
             autosave_path: None,
             saves_in_flight: Vec::new(),
             fallback_chooser: false,
@@ -392,11 +393,34 @@ impl WordApp {
         }
         zotero::poll(self, ctx);
         read_aloud::poll(self, ctx);
+        self.poll_dictation(ctx);
         self.clear_stale_change_picture();
         let _ = self.poll_file_dialog();
         self.autosave_tick(monotonic_ms());
         if self.autosaves() && self.session.dirty {
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));
+        }
+    }
+
+    /// Drains recognized dictation phrases from the OS speech worker into the active document and
+    /// surfaces any dictation status/error message once on the status bar.
+    fn poll_dictation(&mut self, ctx: &egui::Context) {
+        if self.session.dictation.is_active() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
+        if let Some(err) = self.session.dictation.error() {
+            if self.dictate_error.as_deref() != Some(err.as_str()) {
+                self.dictate_error = Some(err.clone());
+                self.status(err);
+            }
+        } else {
+            self.dictate_error = None;
+        }
+        if self.session.dictation.document != Some(self.session.document_id()) {
+            return;
+        }
+        for phrase in self.session.dictation.drain_phrases() {
+            let _ = self.run("tools.dictate", json!({"text": phrase}));
         }
     }
 

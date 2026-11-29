@@ -22,7 +22,7 @@ use wordcraft_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
 
 use crate::WordApp;
 use crate::previews::{MathSource, math_key, math_picture, math_thumbnails};
-use crate::ribbon::common::menu_button;
+use crate::ribbon::common::{menu_button, stack_button};
 
 /// What each structure button shows.
 pub(crate) fn button_picture(id: &str) -> &'static str {
@@ -202,6 +202,10 @@ fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     }
     craft::ui::display::Divider::horizontal().show(ui);
     MenuItem::command(CommandRef::with_params("insert.equation", json!({}))).label(tl!("Insert New Equation").to_string()).show(ui);
+    MenuItem::command(CommandRef::with_params("insert.inkEquation", json!({})))
+        .label(tl!("Ink Equation…").to_string())
+        .icon(crate::icons::spec("inkToMath"))
+        .show(ui);
 }
 
 /// Insert › Symbols › Equation: a split button (insert a new equation, or pick a ready-made one).
@@ -294,7 +298,7 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .tooltip(tl!("Type equations in LaTeX").to_string())
                 .selected(latex)
                 .show(ui);
-            let face = Button::new(tl!("Convert").to_string()).icon(crate::icons::spec("replace"));
+            let face = stack_button(Button::new(tl!("Convert").to_string()).icon(crate::icons::spec("replace")));
             let _ = menu_button(ui, face, tl!("Convert").to_string(), None, |ui, _| {
                 for (label, to, all) in [
                     ("Current - Professional", "professional", false),
@@ -315,6 +319,13 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .tooltip(tl!("Type normal (non-math) text in the equation").to_string())
                 .selected(normal_text)
                 .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("insert.inkEquation", json!({})))
+                    .label(tl!("Ink Equation").to_string())
+                    .icon(crate::icons::spec("inkToMath"))
+                    .tooltip(tl!("Draw a math equation with pen or mouse").to_string()),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("symbols", tl!("Symbols").to_string(), crate::icons::spec("symbol")), |ui| symbols(ui, app));
@@ -346,16 +357,19 @@ pub fn show(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            let face = Button::new(tl!("Justification").to_string()).icon(IconId::new("justify"));
+            let face = stack_button(Button::new(tl!("Justification").to_string()).icon(IconId::new("justify")));
             let _ = menu_button(ui, face, tl!("Justification").to_string(), None, |ui, _| {
                 for (label, jc) in [("Left", "left"), ("Right", "right"), ("Centered", "center"), ("Centered as Group", "centerGroup")] {
                     MenuItem::command(CommandRef::with_params("equation.justify", json!({"jc": jc}))).label(tl!(label).to_string()).show(ui);
                 }
             });
-            Button::command(CommandRef::new("equation.exit"))
-                .label(tl!("Close Equation").to_string())
-                .tooltip(tl!("Leave the equation (Esc)").to_string())
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("equation.exit"))
+                    .label(tl!("Close Equation").to_string())
+                    .icon(IconId::new("wordcraft.close"))
+                    .tooltip(tl!("Leave the equation (Esc)").to_string()),
+            )
+            .show(ui);
         });
     });
 }

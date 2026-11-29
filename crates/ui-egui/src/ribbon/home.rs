@@ -492,10 +492,12 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     row.group(ribbon_group("voice", "Voice", "dictate", None), |ui| {
-        Button::command(CommandRef::new("tools.dictate"))
+        ToggleButton::command(CommandRef::new("tools.dictate"))
             .icon(IconId::new("dictate"))
             .label(tl!("Dictate").to_string())
+            .tooltip(tl!("Start or stop voice dictation").to_string())
             .arrangement(Arrangement::Stacked)
+            .selected(app.session.dictation.is_active())
             .show(ui);
     });
     row.group(ribbon_group("editor", "Editor", "editor", None), |ui| {

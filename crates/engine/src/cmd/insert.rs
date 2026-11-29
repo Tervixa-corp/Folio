@@ -11,6 +11,7 @@ use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 mod header_footer;
 mod items;
 mod links;
+pub mod media;
 mod objects;
 
 pub(crate) use header_footer::saved_copy;
@@ -22,6 +23,7 @@ pub use items::{
 use items::{cover_page, date_time, drop_cap, drop_cap_off, field, page_number, symbol};
 use links::{bookmark, delete_bookmark, link, link_targets};
 pub use links::{bookmark_name_ok, bookmark_range, bookmark_span};
+use media::{get_addins, model_3d, online_picture, online_video, screenshot};
 pub use objects::{base64_decode, base64_encode};
 use objects::{icon, shape, table, text_box};
 pub(crate) use objects::{image_ext, picture};
@@ -44,6 +46,17 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("insert.coverPage", "Cover Page", "Insert › Pages", cover_page).params(r#"{"title"?: string, "subtitle"?: string, "author"?: string}"#),
         CommandSpec::new("insert.table", "Table", "Insert › Tables", table).params(r#"{"rows": n, "cols": n, "style"?: string}"#),
         CommandSpec::new("insert.picture", "Pictures", "Insert › Illustrations", picture).params(r#"{"path"?: string, "data"?: base64, "width"?: pt, "alt"?: string}"#),
+        CommandSpec::new("insert.onlinePicture", "Online Pictures", "Insert › Illustrations", online_picture)
+            .params(r#"{"id"?: string, "url"?: string, "path"?: string, "data"?: base64, "query"?: string, "list"?: bool, "color"?: "RRGGBB", "width"?: pt, "alt"?: string}"#),
+        CommandSpec::new("insert.model3d", "3D Models", "Insert › Illustrations", model_3d)
+            .params(r#"{"model"?: "cube|pyramid|octahedron|prism|cylinder|torus", "path"?: string (.obj), "obj"?: string, "yaw"?: deg, "pitch"?: deg, "color"?: "RRGGBB", "width"?: pt, "list"?: bool}"#),
+        CommandSpec::new("insert.screenshot", "Screenshot", "Insert › Illustrations", screenshot)
+            .params(r#"{"path"?: string, "data"?: base64, "width"?: pt, "alt"?: string}"#),
+        CommandSpec::new("insert.video", "Online Video", "Insert › Media", online_video)
+            .params(r#"{"url": string (https://…), "title"?: string, "width"?: pt}"#),
+        CommandSpec::new("addins.get", "Get Add-ins", "Insert › Add-ins", get_addins)
+            .params(r#"{"action"?: "list|enable|disable|toggle", "id"?: string}"#)
+            .pure(),
         CommandSpec::new("insert.icon", "Icons", "Insert › Illustrations", icon)
             .params(r#"{"id"?: string (omit to list the library), "color"?: "RRGGBB", "size"?: pt, "query"?: string, "category"?: string}"#),
         CommandSpec::new("insert.shape", "Shapes", "Insert › Illustrations", shape)

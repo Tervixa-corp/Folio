@@ -6,11 +6,13 @@ use std::sync::Arc;
 use craft::font_manager::Catalog;
 use craft::font_manager::picker::FontPickerSettings;
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use craft::ui::display::{Shade, Text};
 use craft::ui::form::Field;
 use craft::ui::layout_components::Row;
 use craft::ui::patterns::form_dialogs::{DialogFields, FormDialog, HostedParamDialog, Param, ParamDialog, ParamKind};
+use craft::ui::style::TypeRole;
 use craft::ui::text::{NumberField, TextField};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
@@ -150,15 +152,17 @@ fn body(ui: &mut Ui, form: &mut ModifyStyleForm, catalog: &Arc<Catalog>, setting
         .show(ui, |ui, _| NumberField::new(label(tl!("Size:")), Bind::bound(&mut size)).range(1.0..=1638.0).step(0.5).show(ui));
     Field::new(label(tl!("Color:"))).show(ui, |ui, _| TextField::new(label(tl!("Color:")), Bind::bound(&mut form.color)).show(ui));
     Field::new(label(tl!("Space before/after:"))).show(ui, |ui, _| {
-        Row::new().show(ui, |ui, _| {
+        Row::new().gap(Gap::Inline).show(ui, |ui, _| {
+            Text::new(tl!("Before:")).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
             NumberField::new(label(tl!("Space before")), Bind::bound(&mut before)).range(0.0..=1584.0).id_salt("before").show(ui);
+            Text::new(tl!("After:")).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
             NumberField::new(label(tl!("Space after")), Bind::bound(&mut after)).range(0.0..=1584.0).id_salt("after").show(ui);
         });
     });
     form.size = size.unwrap_or(form.size);
     form.before = before.unwrap_or(form.before);
     form.after = after.unwrap_or(form.after);
-    Row::new().show(ui, |ui, _| {
+    Row::new().gap(Gap::Inline).show(ui, |ui, _| {
         Checkbox::new(Bind::bound(&mut form.bold)).label(label(tl!("Bold"))).id_salt("bold").show(ui);
         Checkbox::new(Bind::bound(&mut form.italic)).label(label(tl!("Italic"))).id_salt("italic").show(ui);
     });

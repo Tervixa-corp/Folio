@@ -24,7 +24,102 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("review.restrict", "Restrict Editing", "Review › Protect", restrict).params(
             r#"{"mode"?: "none|readOnly|comments|trackedChanges|forms" (editing restriction; use "none" with "formatting": true for formatting-only protection), "formatting"?: bool (limit formatting to unlocked styles), "lockedStyles"?: [style id or name] (the styles that can't be applied; every other style is unlocked), "password"?: string (set when enforcing; required to stop a password-protected document), "stop"?: bool (true: stop protection), "exception"?: "add" (the selection stays editable for everyone) | "remove" (exceptions touching the selection) | "removeAll"} → state"#,
         ),
+        CommandSpec::new("review.blockAuthors", "Block Authors", "Review › Protect", block_authors).params(
+            r#"{"action"?: "toggle|block|unblock|unblockAll|list", "author"?: string} → author-locked range state"#,
+        ),
     ]
+}
+
+/// Review › Protect › Block Authors: locks the selected range (or current paragraph) to the
+/// current author using an ECMA-376 `w:permStart`/`w:permEnd` range so other authors cannot
+/// overwrite it, or removes existing author blocks on that range.
+fn block_authors(s: &mut Session, v: &Value) -> CmdResult {
+    let action = p::str(v, "action").unwrap_or("toggle");
+    let owner = p::str(v, "author")
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let trimmed = s.author.trim();
+            if trimmed.is_empty() { "Folio User".to_owned() } else { trimmed.to_owned() }
+        });
+
+    let blocked_here = |s: &Session| -> Vec<u32> {
+        let (a, b) = s.sel.ordered();
+        s.doc
+            .perm_ranges()
+            .into_iter()
+            .filter(|r| !r.everyone() && !r.editor.is_empty() && r.start.story == a.story && r.start <= b && a <= r.end)
+            .map(|r| r.id)
+            .collect()
+    };
+
+    match action {
+        "list" => {}
+        "unblockAll" => {
+            let all_ids: Vec<u32> = s.doc.perm_ranges().into_iter().filter(|r| !r.everyone() && !r.editor.is_empty()).map(|r| r.id).collect();
+            remove_perm_ids(s, &all_ids)?;
+        }
+        "unblock" => {
+            let ids = blocked_here(s);
+            remove_perm_ids(s, &ids)?;
+        }
+        "block" | "toggle" => {
+            let existing = blocked_here(s);
+            if action == "toggle" && !existing.is_empty() {
+                remove_perm_ids(s, &existing)?;
+            } else {
+                add_author_block(s, &owner)?;
+            }
+        }
+        other => {
+            return Err(CmdError::Params(format!("unknown `action` {other:?}: toggle, block, unblock, unblockAll or list")));
+        }
+    }
+
+    let ranges: Vec<Value> = s
+        .doc
+        .perm_ranges()
+        .into_iter()
+        .filter(|r| !r.everyone() && !r.editor.is_empty())
+        .map(|r| json!({"id": r.id, "owner": r.editor, "start": r.start, "end": r.end}))
+        .collect();
+    let active_here = !blocked_here(s).is_empty();
+    Ok(json!({
+        "blocked": active_here,
+        "owner": owner,
+        "blockedRanges": ranges.len(),
+        "ranges": ranges,
+    }))
+}
+
+fn add_author_block(s: &mut Session, owner: &str) -> Result<(), CmdError> {
+    let (mut a, mut b) = s.sel.ordered();
+    if a == b {
+        let Some(para) = s.doc.para_at(&a) else {
+            return Err(CmdError::Params("place the caret in a paragraph or select text to block other authors".into()));
+        };
+        let len = para.len();
+        if len == 0 {
+            return Err(CmdError::Params("select text or type in the paragraph before blocking other authors".into()));
+        }
+        a.off = 0;
+        b = a.clone();
+        b.off = len;
+    }
+    if a.story != b.story {
+        return Err(CmdError::Params("selection must stay within one story to block other authors".into()));
+    }
+    let id = s.doc.perm_ranges().iter().map(|r| r.id).max().map_or(0, |m| m.saturating_add(1));
+    let props = CharProps::default();
+    s.doc.insert_object(&b, InlineObject::PermEnd { id }, &props)?;
+    let after_start = s.doc.insert_object(&a, InlineObject::PermStart { id, group: String::new(), editor: owner.to_owned() }, &props)?;
+    let mut end = b.clone();
+    if end.path == a.path && end.story == a.story {
+        end.off += OBJ.len_utf8();
+    }
+    s.sel = crate::Selection { anchor: after_start, focus: end };
+    Ok(())
 }
 
 /// The protection state, as `review.restrict` returns it and the Restrict Editing pane shows it.
@@ -185,6 +280,11 @@ fn remove_exceptions(s: &mut Session, all: bool) -> Result<(), CmdError> {
     let (a, b) = s.sel.ordered();
     let ids: Vec<u32> =
         s.doc.perm_ranges().iter().filter(|r| all || (r.start.story == a.story && r.start <= b && a <= r.end)).map(|r| r.id).collect();
+    remove_perm_ids(s, &ids)
+}
+
+/// Remove the given `PermStart`/`PermEnd` range IDs from every story in the document.
+fn remove_perm_ids(s: &mut Session, ids: &[u32]) -> Result<(), CmdError> {
     if ids.is_empty() {
         return Ok(());
     }

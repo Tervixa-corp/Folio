@@ -71,7 +71,7 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let _ = menu_button(
                 ui,
-                Button::new(tl!("Styles").to_string()).icon(crate::icons::spec("styles")),
+                stack_button(Button::new(tl!("Styles").to_string()).icon(crate::icons::spec("styles"))),
                 tl!("Styles").to_string(),
                 Some("table.style"),
                 |ui, _| {
@@ -172,7 +172,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let _ = menu_button(
                 ui,
-                Button::new(tl!("Select").to_string()).icon(IconId::new("selectTable")),
+                stack_button(Button::new(tl!("Select").to_string()).icon(IconId::new("selectTable"))),
                 tl!("Select").to_string(),
                 Some("table.selectTable"),
                 |ui, _| {

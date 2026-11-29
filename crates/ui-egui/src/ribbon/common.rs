@@ -58,7 +58,7 @@ pub(crate) fn icon_only<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// Aligns an inline command button flush-start across its vertical ribbon column so stacked
 /// buttons share one crisp icon axis and full-width hover highlight without widening the column.
-pub(super) fn stack_button(button: Button<'_>) -> Button<'_> {
+pub(crate) fn stack_button(button: Button<'_>) -> Button<'_> {
     button.sizing(Sizing::FillWidth).align(HAlign::Start)
 }
 

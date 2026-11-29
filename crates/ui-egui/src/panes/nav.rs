@@ -1,11 +1,13 @@
 use std::borrow::Cow;
 
 use craft::behavior::{DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange, keyed};
-use craft::ui::contract::{Bind, CollectionEvent, Props, SelectMode, Show, ShowCollection};
-use craft::ui::display::Text;
+use craft::ui::contract::{Bind, CollectionEvent, Props, SelectMode, Show, ShowCollection, ShowContainer};
+use craft::ui::display::{Shade, Text};
+use craft::ui::layout_components::Stack;
 use craft::ui::list::{List, ListRow, RowEvent};
 use craft::ui::primitives::Span;
 use craft::ui::runtime::focus::{self, FocusTarget};
+use craft::ui::style::TypeRole;
 use craft::ui::tabs::{Tab, TabKind, TabStrip};
 use craft::ui::text::TextField;
 use egui::Ui;
@@ -30,13 +32,15 @@ fn places(rows: &[Place]) -> impl ItemSource<usize> + '_ {
 /// Draws the Navigation pane: search box and tabs, page list, find results and heading outline.
 pub(super) fn nav(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    search(app, ui, &ctx);
-    tabs(app, ui);
-    match app.ui.nav_tab.as_str() {
-        "pages" => pages(app, ui),
-        "results" => results(app, ui),
-        _ => headings(app, ui, &ctx),
-    }
+    Stack::new().fill_width().show(ui, |ui, _| {
+        search(app, ui, &ctx);
+        tabs(app, ui);
+        match app.ui.nav_tab.as_str() {
+            "pages" => pages(app, ui),
+            "results" => results(app, ui),
+            _ => headings(app, ui, &ctx),
+        }
+    });
 }
 
 /// The search field. Ctrl+F with text selected searches for it, as Word does (a selection within one line, at
@@ -126,8 +130,17 @@ struct Hit {
 }
 
 fn results(app: &mut WordApp, ui: &mut Ui) {
+    let qid = app.window_id("nav_query");
+    let query = ui.data(|d| d.get_temp::<String>(qid)).unwrap_or_default();
     let results = app.session.find.results.clone();
-    Text::new(format!("{} results", results.len())).show(ui);
+    if query.is_empty() && results.is_empty() {
+        Text::new(tl!("Type in the search box above to find text across your document.").to_owned())
+            .role(TypeRole::Caption)
+            .shade(Shade::Muted)
+            .show(ui);
+        return;
+    }
+    Text::new(format!("{} results", results.len())).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
     // Each hit with its surrounding text, the hit itself marked.
     let mut hits: Vec<Hit> = Vec::new();
     for (a, b) in results.iter().take(500) {
@@ -222,7 +235,9 @@ impl ItemSource<usize> for Outline<'_> {}
 fn headings(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context) {
     let items = nav_headings(&app.session.doc);
     if items.is_empty() {
-        Text::new(tl!("Create an interactive outline of your document.\n\nIt's a great way to keep track of where you are or quickly move your content around.\n\nTo get started, go to the Home tab and apply Heading styles to the headings in your document.").to_owned()).show(ui);
+        Text::new(tl!("Create an interactive outline of your document.\n\nIt's a great way to keep track of where you are or quickly move your content around.\n\nTo get started, go to the Home tab and apply Heading styles to the headings in your document.").to_owned())
+            .shade(Shade::Muted)
+            .show(ui);
         return;
     }
     let caret = app.session.sel.focus.clone();

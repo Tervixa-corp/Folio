@@ -118,10 +118,18 @@ Root: HKA; Subkey: "Software\Tervixa\Folio\Capabilities\FileAssociations"; Value
 Root: HKA; Subkey: "Software\Tervixa\Folio\Capabilities\FileAssociations"; ValueType: string; ValueName: ".md"; ValueData: "Folio.Document.md"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Tervixa\Folio\Capabilities\FileAssociations"; ValueType: string; ValueName: ".txt"; ValueData: "Folio.Document.txt"; Tasks: fileassoc
 
-; ProgIds
+; ProgIds & Explorer Shell Metadata
 Root: HKA; Subkey: "Software\Classes\Folio.Document.docx"; ValueType: string; ValueData: "Word Document (Folio)"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.docx"; ValueType: string; ValueName: "InfoTip"; ValueData: "prop:System.ItemTypeText;System.Size;System.DateModified;System.Author;System.Title;System.Document.WordCount;System.Document.PageCount"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.docx"; ValueType: string; ValueName: "PreviewDetails"; ValueData: "prop:System.Title;System.Author;System.DateModified;System.Size;System.Document.WordCount;System.Document.PageCount"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.docx"; ValueType: string; ValueName: "FullDetails"; ValueData: "prop:System.PropGroup.Description;System.Title;System.Subject;System.Author;System.Keywords;System.Comment;System.PropGroup.Content;System.Document.WordCount;System.Document.PageCount;System.PropGroup.FileSystem;System.ItemNameDisplay;System.ItemTypeText;System.Size;System.DateModified"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.docx\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.docx\shell\open\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.docx\shell\edit"; ValueType: string; ValueData: "Edit with Folio"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.docx\shell\edit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.docx\shell\edit\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.docx"; ValueType: string; ValueName: "PerceivedType"; ValueData: "document"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.docx"; ValueType: string; ValueName: "Content Type"; ValueData: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\.docx\OpenWithProgids"; ValueType: string; ValueName: "Folio.Document.docx"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 
 Root: HKA; Subkey: "Software\Classes\Folio.Document.docm"; ValueType: string; ValueData: "Macro-Enabled Word Document (Folio)"; Flags: uninsdeletekey; Tasks: fileassoc
@@ -155,14 +163,25 @@ Root: HKA; Subkey: "Software\Classes\Folio.Document.rtf\shell\open\command"; Val
 Root: HKA; Subkey: "Software\Classes\.rtf\OpenWithProgids"; ValueType: string; ValueName: "Folio.Document.rtf"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 
 Root: HKA; Subkey: "Software\Classes\Folio.Document.odt"; ValueType: string; ValueData: "OpenDocument Text (Folio)"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.odt"; ValueType: string; ValueName: "InfoTip"; ValueData: "prop:System.ItemTypeText;System.Size;System.DateModified;System.Author;System.Title"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.odt"; ValueType: string; ValueName: "PreviewDetails"; ValueData: "prop:System.Title;System.Author;System.DateModified;System.Size"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.odt\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.odt\shell\open\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.odt"; ValueType: string; ValueName: "PerceivedType"; ValueData: "document"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.odt"; ValueType: string; ValueName: "Content Type"; ValueData: "application/vnd.oasis.opendocument.text"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\.odt\OpenWithProgids"; ValueType: string; ValueName: "Folio.Document.odt"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 
 Root: HKA; Subkey: "Software\Classes\Folio.Document.md"; ValueType: string; ValueData: "Markdown Document (Folio)"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.md"; ValueType: string; ValueName: "InfoTip"; ValueData: "prop:System.ItemTypeText;System.Size;System.DateModified"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.md\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.md\shell\open\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.md\shell\edit"; ValueType: string; ValueData: "Edit with Folio"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.md\shell\edit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Folio.Document.md\shell\edit\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.md"; ValueType: string; ValueName: "PerceivedType"; ValueData: "text"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.md"; ValueType: string; ValueName: "Content Type"; ValueData: "text/markdown"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\.md\OpenWithProgids"; ValueType: string; ValueName: "Folio.Document.md"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\.md\ShellNew"; ValueType: string; ValueName: "NullFile"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
 
 Root: HKA; Subkey: "Software\Classes\Folio.Document.txt"; ValueType: string; ValueData: "Text Document (Folio)"; Flags: uninsdeletekey; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.txt\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
@@ -172,7 +191,11 @@ Root: HKA; Subkey: "Software\Classes\.txt\OpenWithProgids"; ValueType: string; V
 ; Windows Explorer Open-With Applications\folio.exe registration
 Root: HKA; Subkey: "Software\Classes\Applications\folio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Folio"; Flags: uninsdeletekey; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Folio"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\shell\open\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\shell\edit"; ValueType: string; ValueData: "Edit with Folio"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\shell\edit"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\shell\edit\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".docx"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".docm"; ValueData: ""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".dotx"; ValueData: ""; Tasks: fileassoc

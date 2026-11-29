@@ -130,7 +130,7 @@ fn show_format_group(app: &WordApp, ui: &mut Ui) {
         .label(tl!("Bullets").to_string())
         .tooltip(TooltipSpec::new(tl!("Bulleted List").to_string()))
         .show(ui);
-    let _ = IconButton::command(IconId::new("numbering"), CommandRef::with_params("para.numbering", json!({})))
+    let _ = IconButton::command(crate::icons::spec("numbering"), CommandRef::with_params("para.numbering", json!({})))
         .label(tl!("Numbering").to_string())
         .tooltip(TooltipSpec::new(tl!("Numbered List").to_string()))
         .show(ui);
@@ -145,7 +145,7 @@ fn show_insert_group(ui: &mut Ui) {
         .label(tl!("Insert Picture").to_string())
         .tooltip(TooltipSpec::new(tl!("Insert Picture…").to_string()))
         .show(ui);
-    let _ = IconButton::command(IconId::new("equation"), CommandRef::with_params("insert.equation", json!({})))
+    let _ = IconButton::command(crate::icons::spec("equation"), CommandRef::with_params("insert.equation", json!({})))
         .label(tl!("Insert Equation").to_string())
         .tooltip(TooltipSpec::new(tl!("Insert Equation").to_string()))
         .show(ui);
@@ -170,11 +170,11 @@ fn show_review_and_view_group(app: &WordApp, ui: &mut Ui) {
         .icon_only()
         .tooltip(TooltipSpec::new(tl!("Navigation Pane").to_string()))
         .show(ui);
-    let _ = IconButton::command(IconId::new("spelling"), CommandRef::new("review.spelling"))
+    let _ = IconButton::command(crate::icons::spec("spelling"), CommandRef::new("review.spelling"))
         .label(tl!("Spelling & Grammar").to_string())
         .tooltip(TooltipSpec::new(tl!("Check Spelling & Grammar").to_string()))
         .show(ui);
-    let _ = IconButton::command(IconId::new("wordCount"), CommandRef::with_params("ui.dialog", json!({"name": "wordCount"})))
+    let _ = IconButton::command(crate::icons::spec("wordCount"), CommandRef::with_params("ui.dialog", json!({"name": "wordCount"})))
         .label(tl!("Document Insights").to_string())
         .tooltip(TooltipSpec::new(tl!("Word Count, Reading Time & Readability Insights").to_string()))
         .show(ui);

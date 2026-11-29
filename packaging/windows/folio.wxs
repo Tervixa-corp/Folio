@@ -178,7 +178,17 @@
         <RegistryKey Key="DefaultIcon">
           <RegistryValue Type="string" Value="[#FolioExe],0" />
         </RegistryKey>
+        <RegistryKey Key="shell\open">
+          <RegistryValue Name="FriendlyAppName" Type="string" Value="Folio" />
+        </RegistryKey>
         <RegistryKey Key="shell\open\command">
+          <RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" />
+        </RegistryKey>
+        <RegistryKey Key="shell\edit">
+          <RegistryValue Type="string" Value="Edit with Folio" />
+          <RegistryValue Name="Icon" Type="string" Value="[#FolioExe],0" />
+        </RegistryKey>
+        <RegistryKey Key="shell\edit\command">
           <RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" />
         </RegistryKey>
         <RegistryKey Key="SupportedTypes">
@@ -203,9 +213,19 @@
       <!-- .docx -->
       <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.docx">
         <RegistryValue Type="string" Value="Word Document (Folio)" />
+        <RegistryValue Name="InfoTip" Type="string" Value="prop:System.ItemTypeText;System.Size;System.DateModified;System.Author;System.Title;System.Document.WordCount;System.Document.PageCount" />
+        <RegistryValue Name="PreviewDetails" Type="string" Value="prop:System.Title;System.Author;System.DateModified;System.Size;System.Document.WordCount;System.Document.PageCount" />
+        <RegistryValue Name="FullDetails" Type="string" Value="prop:System.PropGroup.Description;System.Title;System.Subject;System.Author;System.Keywords;System.Comment;System.PropGroup.Content;System.Document.WordCount;System.Document.PageCount;System.PropGroup.FileSystem;System.ItemNameDisplay;System.ItemTypeText;System.Size;System.DateModified" />
         <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
         <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+        <RegistryKey Key="shell\edit">
+          <RegistryValue Type="string" Value="Edit with Folio" />
+          <RegistryValue Name="Icon" Type="string" Value="[#FolioExe],0" />
+        </RegistryKey>
+        <RegistryKey Key="shell\edit\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
       </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.docx" Name="PerceivedType" Type="string" Value="document" />
+      <RegistryValue Root="HKMU" Key="Software\Classes\.docx" Name="Content Type" Type="string" Value="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
       <RegistryValue Root="HKMU" Key="Software\Classes\.docx\OpenWithProgids" Name="Folio.Document.docx" Type="string" Value="" />
 
       <!-- .docm -->
@@ -259,18 +279,33 @@
       <!-- .odt -->
       <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.odt">
         <RegistryValue Type="string" Value="OpenDocument Text (Folio)" />
+        <RegistryValue Name="InfoTip" Type="string" Value="prop:System.ItemTypeText;System.Size;System.DateModified;System.Author;System.Title" />
+        <RegistryValue Name="PreviewDetails" Type="string" Value="prop:System.Title;System.Author;System.DateModified;System.Size" />
         <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
         <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
       </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.odt" Name="PerceivedType" Type="string" Value="document" />
+      <RegistryValue Root="HKMU" Key="Software\Classes\.odt" Name="Content Type" Type="string" Value="application/vnd.oasis.opendocument.text" />
       <RegistryValue Root="HKMU" Key="Software\Classes\.odt\OpenWithProgids" Name="Folio.Document.odt" Type="string" Value="" />
 
       <!-- .md -->
       <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.md">
         <RegistryValue Type="string" Value="Markdown Document (Folio)" />
+        <RegistryValue Name="InfoTip" Type="string" Value="prop:System.ItemTypeText;System.Size;System.DateModified" />
         <RegistryKey Key="DefaultIcon"><RegistryValue Type="string" Value="[#FolioExe],0" /></RegistryKey>
         <RegistryKey Key="shell\open\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
+        <RegistryKey Key="shell\edit">
+          <RegistryValue Type="string" Value="Edit with Folio" />
+          <RegistryValue Name="Icon" Type="string" Value="[#FolioExe],0" />
+        </RegistryKey>
+        <RegistryKey Key="shell\edit\command"><RegistryValue Type="string" Value="&quot;[#FolioExe]&quot; &quot;%1&quot;" /></RegistryKey>
       </RegistryKey>
+      <RegistryValue Root="HKMU" Key="Software\Classes\.md" Name="PerceivedType" Type="string" Value="text" />
+      <RegistryValue Root="HKMU" Key="Software\Classes\.md" Name="Content Type" Type="string" Value="text/markdown" />
       <RegistryValue Root="HKMU" Key="Software\Classes\.md\OpenWithProgids" Name="Folio.Document.md" Type="string" Value="" />
+      <RegistryKey Root="HKMU" Key="Software\Classes\.md\ShellNew">
+        <RegistryValue Name="NullFile" Type="string" Value="" />
+      </RegistryKey>
 
       <!-- .txt -->
       <RegistryKey Root="HKMU" Key="Software\Classes\Folio.Document.txt">

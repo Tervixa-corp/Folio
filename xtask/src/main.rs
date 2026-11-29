@@ -6,6 +6,7 @@
 mod assets;
 mod ico;
 mod layers;
+mod manifest;
 mod parity;
 mod stats;
 mod version;
@@ -41,6 +42,8 @@ commands:
                   needs poppler (pdftoppm, pdftotext)
   ico <out.ico> <in.png>...
                   pack square PNGs (<= 256 px) into a Windows .ico (see packaging/icons.sh)
+  verify-manifest <manifest.json> <artifacts_dir>
+                  validate a Folio release manifest schema, artifact sizes, and SHA-256 digests
 ";
 
 fn main() -> ExitCode {
@@ -58,6 +61,7 @@ fn main() -> ExitCode {
         Some("stats") => stats::run(&root(), rest.contains(&"--exact")),
         Some("parity") => parity::run(&root()),
         Some("ico") => ico::run(&rest),
+        Some("verify-manifest") => manifest::run(&rest),
         Some("visual-diff") => visual_diff::run(&rest),
         Some("version") => version::run(&root(), &rest),
         Some("-h" | "--help" | "help") | None => {

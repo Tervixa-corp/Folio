@@ -2,12 +2,13 @@ use craft::behavior::{EditEvent, IconId, Selection};
 use craft::review::ThreadId;
 use craft::review::ui::CommentsPanelState;
 use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props, Show, ShowContainer};
-use craft::ui::display::Text;
+use craft::ui::contract::{Bind, Gap, Props, Show, ShowContainer};
+use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::primitives::IconSpec;
 use craft::ui::runtime::focus::{self, FocusTarget};
 use craft::ui::sections::GroupBox;
+use craft::ui::style::TypeRole;
 use craft::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
@@ -19,17 +20,25 @@ use super::WordApp;
 /// reopen, and delete actions.
 pub(super) fn comments(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    if Button::new(tl!("New Comment").to_owned()).icon(IconSpec::svg(IconId::new("newComment"))).show(ui).clicked() {
-        let _ = app.run("review.newComment", json!({"text": ""}));
-    }
     let list = app.session.run("review.comments", &json!({})).unwrap_or_default();
+    let items = list.as_array().cloned().unwrap_or_default();
     // Comment ids are the document's own; another window's document has the same ones.
     let document = app.session.document_id();
     Stack::new().fill_width().show(ui, |ui, _| {
-        for c in list.as_array().cloned().unwrap_or_default() {
+        if Button::new(tl!("New Comment").to_owned()).icon(IconSpec::svg(IconId::new("newComment"))).show(ui).clicked() {
+            let _ = app.run("review.newComment", json!({"text": ""}));
+        }
+        if items.is_empty() {
+            Text::new(tl!("No comments yet. Select text and click New Comment to start a conversation.").to_owned())
+                .role(TypeRole::Caption)
+                .shade(Shade::Muted)
+                .show(ui);
+            return;
+        }
+        for c in &items {
             let id = c.get("id").and_then(Value::as_u64).and_then(|id| u32::try_from(id).ok()).unwrap_or(0);
             let author = c.get("author").and_then(Value::as_str).unwrap_or("").to_owned();
-            GroupBox::new(author, None).show(ui, |ui, _| card(app, ui, &ctx, document, id, &c));
+            GroupBox::new(author, None).show(ui, |ui, _| card(app, ui, &ctx, document, id, c));
         }
     });
 }
@@ -38,10 +47,10 @@ pub(super) fn comments(app: &mut WordApp, ui: &mut Ui) {
 fn card(app: &mut WordApp, ui: &mut Ui, ctx: &egui::Context, document: u64, id: u32, c: &Value) {
     let when = app.session.doc.comments.get(&id).map(crate::local_time::comment_time).unwrap_or_default();
     let resolved = c.get("resolved").and_then(Value::as_bool).unwrap_or(false);
-    Row::new().wrap(true).show(ui, |ui, _| {
-        Text::new(when.clone()).show(ui);
+    Row::new().gap(Gap::Inline).wrap(true).show(ui, |ui, _| {
+        Text::new(when.clone()).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
         if resolved {
-            Text::new(tl!("Resolved").to_owned()).show(ui);
+            Text::new(tl!("Resolved").to_owned()).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
         }
     });
     // Editable comment text (one undo step per edit, like the balloons).

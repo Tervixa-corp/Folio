@@ -3,11 +3,12 @@ use std::borrow::Cow;
 use craft::behavior::{IconId, Selection, SelectionChange, keyed};
 use craft::ui::buttons::{Button, IconButton, ToggleButton};
 use craft::ui::contract::{Bind, CollectionEvent, Entry, Props, SelectMode, Show, ShowCollection, ShowContainer, clicked};
-use craft::ui::display::Text;
+use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::{List, ListRow};
 use craft::ui::menu::Menu;
 use craft::ui::primitives::IconSpec;
+use craft::ui::style::TypeRole;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -29,7 +30,7 @@ pub(super) fn clipboard(app: &mut WordApp, ui: &mut Ui) {
             }
         });
         let hint = if items.is_empty() { "Nothing collected yet. Items you copy or cut appear here." } else { "Click an item to paste it." };
-        Text::new(tl!(hint).to_owned()).show(ui);
+        Text::new(tl!(hint).to_owned()).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
         for (i, preview) in items.iter().enumerate() {
             Row::new().show(ui, |ui, _| {
                 let text = if preview.is_empty() { tl!("(picture or object)").to_owned() } else { preview.clone() };
@@ -78,25 +79,32 @@ pub(super) fn styles(app: &mut WordApp, ui: &mut Ui) {
         .get(&cur)
         .map(crate::i18n::style_name)
         .unwrap_or_else(|| st.get("styleName").and_then(Value::as_str).unwrap_or("").to_string());
-    Text::new(crate::i18n::fmt(tl!("Current style: {style}"), &[("style", &current_name)])).show(ui);
-    Row::new().wrap(true).show(ui, |ui, _| {
-        if Button::new(tl!("New Style…").to_owned()).show(ui).clicked() {
-            // PLAN: assumed `dialogs::open(app, name, &Value) -> Option<DialogId>` (dg.A2, dialogs-w13)
-            let _ = crate::dialogs::open(app, "newStyle", &Value::Null);
-        }
-        if Button::new(tl!("Update to Match").to_owned()).show(ui).clicked() {
-            let _ = app.run("styles.updateToMatch", json!({}));
-        }
-        if Button::new(tl!("Clear").to_owned()).show(ui).clicked() {
-            let _ = app.run("format.clear", json!({}));
-        }
+    Stack::new().fill_width().show(ui, |ui, _| {
+        Text::new(crate::i18n::fmt(tl!("Current style: {style}"), &[("style", &current_name)]))
+            .role(TypeRole::Caption)
+            .shade(Shade::Muted)
+            .show(ui);
+        Row::new().wrap(true).show(ui, |ui, _| {
+            if Button::new(tl!("New Style…").to_owned()).show(ui).clicked() {
+                // PLAN: assumed `dialogs::open(app, name, &Value) -> Option<DialogId>` (dg.A2, dialogs-w13)
+                let _ = crate::dialogs::open(app, "newStyle", &Value::Null);
+            }
+            if Button::new(tl!("Update to Match").to_owned()).show(ui).clicked() {
+                let _ = app.run("styles.updateToMatch", json!({}));
+            }
+            if Button::new(tl!("Clear").to_owned()).show(ui).clicked() {
+                let _ = app.run("format.clear", json!({}));
+            }
+        });
+        Row::new().wrap(true).show(ui, |ui, _| {
+            if Button::new(tl!("Manage Styles…").to_owned()).show(ui).clicked() {
+                let _ = app.run("styles.manage", json!({}));
+            }
+            if clicked(&ToggleButton::new(tl!("Style Inspector").to_owned(), Bind::given(app.session.view.style_inspector)).show(ui).response) {
+                let _ = app.run("styles.inspector", json!({}));
+            }
+        });
     });
-    if Button::new(tl!("Manage Styles…").to_owned()).show(ui).clicked() {
-        let _ = app.run("styles.manage", json!({}));
-    }
-    if clicked(&ToggleButton::new(tl!("Style Inspector").to_owned(), Bind::given(app.session.view.style_inspector)).show(ui).response) {
-        let _ = app.run("styles.inspector", json!({}));
-    }
     let mut list: Vec<(String, String, bool, bool)> = app
         .session
         .doc
