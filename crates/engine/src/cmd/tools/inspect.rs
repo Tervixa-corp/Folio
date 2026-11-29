@@ -304,3 +304,129 @@ fn tables_hiding_text(doc: &Document, story: StoryRef, blocks: &wordcraft_doc::B
         }
     }
 }
+
+#[derive(Default)]
+struct CompatCounts {
+    opaque: usize,
+    controls: usize,
+    equations: usize,
+    graphics: usize,
+    shapes: usize,
+    revisions: usize,
+}
+
+fn scan_compat_counts(doc: &Document) -> CompatCounts {
+    let mut c = CompatCounts::default();
+    for story in all_stories(doc) {
+        c.controls += doc.control_ranges(story).len();
+        for path in doc.para_paths(story) {
+            let Some(p) = doc.para(story, &path) else { continue };
+            if p.runs.iter().any(|r| r.props.ins.is_some() || r.props.del.is_some()) {
+                c.revisions += 1;
+            }
+            for obj in &p.objects {
+                match obj {
+                    InlineObject::Opaque { .. } => c.opaque += 1,
+                    InlineObject::Equation { .. } => c.equations += 1,
+                    InlineObject::Graphic { .. } => c.graphics += 1,
+                    InlineObject::Shape { .. } | InlineObject::Group { .. } => c.shapes += 1,
+                    _ => {}
+                }
+            }
+        }
+    }
+    c
+}
+
+/// File › Info › Check Compatibility (`file.compatibility`): audits the active document for
+/// features that behave differently in legacy Word formats (`.doc`, `.rtf`) or lighter export
+/// formats (`.odt`, `.html`, `.md`, `.txt`).
+pub(super) fn compatibility(s: &mut Session, _: &Value) -> CmdResult {
+    let c = scan_compat_counts(&s.doc);
+    let mut issues: Vec<String> = Vec::new();
+    let mut items: Vec<Value> = Vec::new();
+    let mut push = |category: &str, count: usize, msg: String| {
+        items.push(json!({"category": category, "count": count, "message": msg}));
+        issues.push(msg);
+    };
+    if c.opaque > 0 {
+        push("Embedded Objects", c.opaque, "Some embedded objects from the original file are shown as text only.".into());
+    }
+    if c.controls > 0 {
+        push(
+            "Content Controls",
+            c.controls,
+            format!("{} content control(s): legacy .doc, RTF, and ODT exports convert controls to plain text.", c.controls),
+        );
+    }
+    if c.equations > 0 {
+        push(
+            "Equations",
+            c.equations,
+            format!("{} math equation(s): RTF and plain-text exports flatten equations; DOCX and PDF preserve full OMML layout.", c.equations),
+        );
+    }
+    if c.graphics > 0 {
+        push(
+            "Charts & SmartArt",
+            c.graphics,
+            format!("{} chart or SmartArt graphic(s): Markdown and plain-text exports omit vector diagrams; DOCX and PDF keep full fidelity.", c.graphics),
+        );
+    }
+    if c.shapes > 0 {
+        push(
+            "Shapes & Drawing Objects",
+            c.shapes,
+            format!("{} shape(s) or grouped drawing(s): DOCX and PDF keep full vector geometry and effects; ODT, RTF, and HTML simplify complex effects.", c.shapes),
+        );
+    }
+    if c.revisions > 0 || s.doc.settings.track_changes {
+        push(
+            "Tracked Changes",
+            c.revisions.max(1),
+            "Tracked changes are active or present: plain text, HTML, and Markdown exports flatten revisions.".into(),
+        );
+    }
+    if !s.doc.comments.is_empty() {
+        let n = s.doc.comments.len();
+        push(
+            "Comments",
+            n,
+            format!("{n} comment(s): DOCX and PDF (with Print Markup) preserve comments; plain text and Markdown append or omit them."),
+        );
+    }
+    if s.password.is_some() {
+        push("Password Encryption", 1, "Document is password-encrypted: only OOXML (.docx) preserves encryption on save.".into());
+    }
+    Ok(json!({
+        "ok": issues.is_empty(),
+        "issues": issues,
+        "items": items,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+    use wordcraft_doc::Document;
+
+    use crate::Session;
+
+    #[test]
+    fn compatibility_reports_clean_and_feature_findings() {
+        let mut s = Session::new(Document::from_text("Simple plain document."));
+        let clean = s.run("file.compatibility", &json!({})).unwrap();
+        assert_eq!(clean["ok"], json!(true));
+        assert!(clean["issues"].as_array().unwrap().is_empty());
+
+        s.run("insert.shape", &json!({"kind": "rectangle", "width": 72.0, "height": 36.0})).unwrap();
+        s.run("review.trackChanges", &json!({"value": true})).unwrap();
+        let report = s.run("file.compatibility", &json!({})).unwrap();
+        assert_eq!(report["ok"], json!(false));
+        let issues = report["issues"].as_array().unwrap();
+        assert!(issues.len() >= 2, "expected shape and tracked-changes notices: {report}");
+        let items = report["items"].as_array().unwrap();
+        assert!(items.iter().any(|i| i["category"] == "Shapes & Drawing Objects"));
+        assert!(items.iter().any(|i| i["category"] == "Tracked Changes"));
+    }
+}

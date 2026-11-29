@@ -45,21 +45,21 @@ jobs:
             packages: -p wordcraft-ui-egui -p folio-cli -p folio
     steps:
       - name: Checkout Folio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Read craft-i18n revision
         id: i18n
         run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout craft-i18n
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: storytold/craft-i18n
           ref: ${{ steps.i18n.outputs.rev }}
           path: .ci/craft-i18n
 
       - name: Checkout craft-fonts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: storytold/craft-fonts
           ref: ${{ env.CRAFT_FONTS_REF }}

@@ -81,6 +81,7 @@ impl Session {
             user_dict_path: _,
             default_user_dict_path: _,
             versions_dir: _,
+            macros_path: _,
             dirty,
             clipboard: _,
             // Like the clipboard: what the next paste can make a move of.

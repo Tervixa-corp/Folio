@@ -2,8 +2,9 @@ name: CI & Windows Installer
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -24,21 +25,21 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout Folio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Read craft-i18n revision
         id: i18n
         run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout craft-i18n
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: storytold/craft-i18n
           ref: ${{ steps.i18n.outputs.rev }}
           path: .ci/craft-i18n
 
       - name: Checkout craft-fonts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: storytold/craft-fonts
           ref: ${{ env.CRAFT_FONTS_REF }}
@@ -149,7 +150,8 @@ jobs:
               cmd::review::tests::four_markup_modes_render_distinctly \
               cmd::review::tests::immersive_syllables_paints_dot_markers \
               cmd::review::tests::selection_pane_hides_inline_object_and_renames_it \
-              versions::tests ribbon::tests catalog::tests \
+              versions::tests macros_store::tests cmd::design::tests cmd::tools::inspect::tests \
+              ribbon::tests catalog::tests \
               dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests \
               cmd::insert::media::tests cmd::protect::tests::block_authors_locks_and_toggles_author_range &&
             cargo test -p wordcraft-pdf --lib -- metadata::tests
@@ -174,6 +176,7 @@ jobs:
           (
             cargo test -p wordcraft-ui-egui --lib -- \
               folio_theme os_window credits updates_ui::launcher_updates \
+              dialogs::dialogs_inspect::tests \
               panes::tests \
               app::command_board::tests \
               equation_tab::placeholder_tests \
@@ -244,7 +247,7 @@ jobs:
           }
 
       - name: Checkout Folio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Read craft-i18n revision
         id: i18n
@@ -254,14 +257,14 @@ jobs:
           "rev=$rev" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
       - name: Checkout craft-i18n
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: storytold/craft-i18n
           ref: ${{ steps.i18n.outputs.rev }}
           path: .ci/craft-i18n
 
       - name: Checkout craft-fonts
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: storytold/craft-fonts
           ref: ${{ env.CRAFT_FONTS_REF }}
@@ -395,7 +398,7 @@ jobs:
           cargo test --release --target x86_64-pc-windows-msvc -p wordcraft-control-key
 
       - name: Upload Windows Installer Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Folio-Windows-x64-Installers
           path: |

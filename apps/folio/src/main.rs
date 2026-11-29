@@ -781,6 +781,7 @@ fn main() -> eframe::Result {
                     log::warn!("local recovery unavailable: {e}");
                 }
                 app.session.set_versions_dir(dir.join("versions"));
+                app.session.set_macros_path(dir.join("macros.json"));
             }
             let mut control_server = None;
             if !nightly
