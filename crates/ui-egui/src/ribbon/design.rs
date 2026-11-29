@@ -76,12 +76,29 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     }
                 },
             );
-            stack_button(
-                Button::command(CommandRef::with_params("design.effects", json!({})))
-                    .label(crate::tl!("Effects"))
-                    .icon(IconId::new("effectsDesign")),
-            )
-            .show(ui);
+            let active_effect = app
+                .session
+                .doc
+                .settings
+                .theme_name
+                .split(" (")
+                .nth(1)
+                .and_then(|s| s.strip_suffix(')'))
+                .unwrap_or("None");
+            menu_button(
+                ui,
+                stack_button(Button::new(crate::tl!("Effects")).icon(IconId::new("effectsDesign")).tooltip(crate::tl!("Effects"))),
+                crate::tl!("Effects"),
+                Some("design.effects"),
+                |ui, _| {
+                    for (label, value) in wordcraft_engine::cmd::design::EFFECT_PRESETS {
+                        MenuItem::command(CommandRef::with_params("design.effects", json!({"name": value})))
+                            .label(crate::tl!(label))
+                            .radio_mark(active_effect.eq_ignore_ascii_case(value))
+                            .show(ui);
+                    }
+                },
+            );
             stack_button(
                 Button::command(CommandRef::with_params("design.setDefault", json!({})))
                     .label(crate::tl!("Set as Default"))

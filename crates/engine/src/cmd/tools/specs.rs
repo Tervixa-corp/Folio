@@ -4,10 +4,9 @@ use super::actions::{
 };
 use super::autocorrect::autocorrect_options;
 use super::compare::{COMPARE_PARAMS, compare};
-use super::inspect::{accessibility, inspect_doc};
+use super::inspect::{accessibility, compatibility, inspect_doc};
 use super::{
-    Block, CharProps, CmdError, CommandSpec, InlineObject, NumRef, Paragraph, Selection, StoryRef, Value, delete_selection, json, p, para_block,
-    sel_result,
+    Block, CharProps, CmdError, CommandSpec, InlineObject, NumRef, Paragraph, Selection, Value, delete_selection, json, p, para_block, sel_result,
 };
 use std::sync::Arc;
 
@@ -28,6 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
             Some((name, steps)) => {
                 let n = steps.len();
                 s.macros.insert(name.clone(), steps);
+                s.persist_macros();
                 Ok(json!({"recording": false, "saved": name, "steps": n}))
             }
             None => {
@@ -175,18 +175,9 @@ pub fn specs() -> Vec<CommandSpec> {
             Ok(json!({"value": s.autosave}))
         })
         .pure(),
-        CommandSpec::new("file.compatibility", "Check Compatibility", "File › Info", |s, _| {
-            let mut issues = Vec::new();
-            if s.doc
-                .para_paths(StoryRef::Body)
-                .iter()
-                .any(|p| s.doc.para(StoryRef::Body, p).is_some_and(|x| x.objects.iter().any(|o| matches!(o, InlineObject::Opaque { .. }))))
-            {
-                issues.push("Some embedded objects from the original file are shown as text only.");
-            }
-            Ok(json!({"issues": issues}))
-        })
-        .pure(),
+        CommandSpec::new("file.compatibility", "Check Compatibility", "File › Info", compatibility)
+            .params(r#"{} → {"ok": bool, "issues": [string], "items": [{"category", "count", "message"}]}"#)
+            .pure(),
         CommandSpec::new("file.share", "Share", "File", |s, _| {
             s.push_ui_request(json!({"open": "saveAs"}));
             Ok(json!({"hint": "Save or export a copy (PDF, Word document) to share it."}))
@@ -411,11 +402,8 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .key("F8")
         .pure(),
-        CommandSpec::new("design.effects", "Effects", "Design › Document Formatting", |s, v| {
-            s.doc.settings.theme_name =
-                format!("{} ({})", s.doc.settings.theme_name.split(" (").next().unwrap_or("Craft"), p::str(v, "name").unwrap_or("Subtle"));
-            sel_result(s)
-        }),
+        CommandSpec::new("design.effects", "Effects", "Design › Document Formatting", crate::cmd::design::effects)
+            .params(r#"{"name"?: "None|Subtle|Moderate|Intense|Glossy|Soft Edge"}"#),
         CommandSpec::new("view.immersive", "Immersive Reader", "View › Immersive", |s, v| {
             let on = p::bool(v, "value").unwrap_or(!s.view.immersive_reader);
             s.view.immersive_reader = on;

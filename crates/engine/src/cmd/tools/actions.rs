@@ -153,9 +153,11 @@ pub(super) fn macros(s: &mut Session, v: &Value) -> CmdResult {
             })
             .unwrap_or_default();
         s.macros.insert(name, steps);
+        s.persist_macros();
     }
     if let Some(n) = p::str(v, "delete") {
         s.macros.remove(n);
+        s.persist_macros();
     }
     if let Some(n) = p::str(v, "run") {
         let steps = s.macros.get(n).cloned().ok_or_else(|| CmdError::Params(format!("no macro `{n}`")))?;

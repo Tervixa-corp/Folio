@@ -73,6 +73,8 @@ pub struct Session {
     pub default_user_dict_path: Option<std::path::PathBuf>,
     /// Local folder where saved Version History snapshots persist across restarts (desktop host).
     pub versions_dir: Option<std::path::PathBuf>,
+    /// Local file where recorded/defined macros persist across restarts (desktop host).
+    pub macros_path: Option<std::path::PathBuf>,
     pub clipboard: Option<Fragment>,
     /// A tracked cut the next paste can turn into a move (see `cmd::moves`).
     pub pending_move: Option<crate::cmd::moves::PendingMove>,
@@ -298,6 +300,22 @@ impl Session {
     pub(crate) fn persist_versions(&self) {
         let (Some(dir), Some(path)) = (&self.versions_dir, &self.path) else { return };
         crate::versions::save_versions(dir, path, &self.versions);
+    }
+
+    /// Configures the local JSON file used to persist recorded and defined macros across restarts,
+    /// immediately hydrating any previously saved macros into this session.
+    pub fn set_macros_path(&mut self, path: std::path::PathBuf) {
+        let loaded = crate::macros_store::load_macros(&path);
+        for (name, steps) in loaded {
+            self.macros.entry(name).or_insert(steps);
+        }
+        self.macros_path = Some(path);
+    }
+
+    /// Persists the session's macros to disk when [`Self::macros_path`] is configured.
+    pub(crate) fn persist_macros(&self) {
+        let Some(path) = &self.macros_path else { return };
+        crate::macros_store::save_macros(path, &self.macros);
     }
 
     /// The user's keyboard shortcut changes.

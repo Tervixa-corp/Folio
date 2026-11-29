@@ -92,7 +92,7 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         | "tableOfFigures" | "sourceManager" | "editSource" | "createSource" => dialogs_refs::open(app, name, params, parent),
         "compare" | "combine" | "autoCorrect" => dialogs_review::open(app, name, params, parent),
         "translate" => dialogs_translate::open(app, name, params, parent),
-        "inspectDocument" => dialogs_inspect::open(app, name, params, parent),
+        "inspectDocument" | "compatibility" => dialogs_inspect::open(app, name, params, parent),
         "inkEquation" => dialogs_ink_equation::open(app, name, params, parent),
         "onlinePicture" | "model3d" | "onlineVideo" | "addins" => dialogs_media::open(app, name, params, parent),
         "noteOptions" => dialogs_notes::open(app, name, params, parent),

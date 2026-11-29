@@ -17,6 +17,7 @@ pub mod io;
 mod io_ext;
 pub mod keymap;
 pub(crate) mod locale;
+pub(crate) mod macros_store;
 pub mod math_gallery;
 pub mod packs;
 pub(crate) mod prefs;

@@ -295,3 +295,174 @@ fn page_borders(s: &mut Session, v: &Value) -> CmdResult {
     }
     sel_result(s)
 }
+
+/// Theme effect presets for Design › Document Formatting › Effects (`design.effects`).
+pub const EFFECT_PRESETS: &[(&str, &str)] = &[
+    ("None", "None"),
+    ("Subtle", "Subtle"),
+    ("Moderate", "Moderate"),
+    ("Intense", "Intense"),
+    ("Glossy", "Glossy"),
+    ("Soft Edge", "Soft Edge"),
+];
+
+fn theme_accent(theme_name: &str) -> Rgb {
+    let base = theme_name.split(" (").next().unwrap_or(theme_name).trim();
+    THEMES.iter().find(|t| t.0.eq_ignore_ascii_case(base)).or_else(|| THEMES.first()).map_or(Rgb(0x15, 0x60, 0x82), |t| t.3[0])
+}
+
+fn effect_for_preset(name: &str, accent: Rgb) -> (&'static str, wordcraft_doc::effects::ShapeEffects) {
+    use wordcraft_doc::effects::{Glow, Shadow, ShapeEffects};
+    match name.trim().to_ascii_lowercase().as_str() {
+        "none" | "clear" | "off" => ("None", ShapeEffects::default()),
+        "moderate" => (
+            "Moderate",
+            ShapeEffects {
+                shadow: Some(Shadow { color: Rgb::BLACK, transparency: 56.0, blur: 5.0, distance: 3.5, angle: 45.0, rot_with_shape: false }),
+                glow: None,
+                soft_edge: None,
+            },
+        ),
+        "intense" => (
+            "Intense",
+            ShapeEffects {
+                shadow: Some(Shadow { color: Rgb::BLACK, transparency: 42.0, blur: 8.0, distance: 5.0, angle: 45.0, rot_with_shape: false }),
+                glow: Some(Glow { color: accent, size: 4.0, transparency: 68.0 }),
+                soft_edge: None,
+            },
+        ),
+        "glossy" | "glow" => (
+            "Glossy",
+            ShapeEffects {
+                shadow: Some(Shadow { color: Rgb::BLACK, transparency: 65.0, blur: 4.0, distance: 2.0, angle: 90.0, rot_with_shape: false }),
+                glow: Some(Glow { color: accent, size: 6.0, transparency: 54.0 }),
+                soft_edge: None,
+            },
+        ),
+        "soft edge" | "softedge" | "soft" => (
+            "Soft Edge",
+            ShapeEffects {
+                shadow: Some(Shadow { color: Rgb::BLACK, transparency: 70.0, blur: 4.0, distance: 2.0, angle: 45.0, rot_with_shape: false }),
+                glow: None,
+                soft_edge: Some(3.0),
+            },
+        ),
+        _ => (
+            "Subtle",
+            ShapeEffects {
+                shadow: Some(Shadow { color: Rgb::BLACK, transparency: 72.0, blur: 3.0, distance: 2.0, angle: 45.0, rot_with_shape: false }),
+                glow: None,
+                soft_edge: None,
+            },
+        ),
+    }
+}
+
+fn apply_effect_to_obj(obj: &mut wordcraft_doc::para::InlineObject, fx: wordcraft_doc::effects::ShapeEffects, depth: usize) -> usize {
+    if depth > 16 {
+        return 0;
+    }
+    match obj {
+        wordcraft_doc::para::InlineObject::Shape { freeform, effects, .. } => {
+            // Never alter hand-drawn ink strokes.
+            if freeform.as_ref().is_some_and(|f| f.ink.is_some()) {
+                return 0;
+            }
+            *effects = fx;
+            1
+        }
+        wordcraft_doc::para::InlineObject::Group { children, .. } => {
+            let mut n = 0;
+            for child in children {
+                n += apply_effect_to_obj(&mut child.obj, fx, depth + 1);
+            }
+            n
+        }
+        _ => 0,
+    }
+}
+
+/// Design › Document Formatting › Effects (`design.effects`): stores the theme effect preset and
+/// applies matching shadow/glow/soft-edge visual styling to document shapes (excluding ink).
+pub(crate) fn effects(s: &mut Session, v: &Value) -> CmdResult {
+    let requested = p::str(v, "name").unwrap_or("Subtle");
+    let accent = theme_accent(&s.doc.settings.theme_name);
+    let (preset_name, fx) = effect_for_preset(requested, accent);
+    let base = s.doc.settings.theme_name.split(" (").next().unwrap_or("Craft").trim().to_string();
+    s.doc.settings.theme_name = if preset_name == "None" { base } else { format!("{base} ({preset_name})") };
+
+    let stories: Vec<wordcraft_doc::StoryRef> = std::iter::once(wordcraft_doc::StoryRef::Body)
+        .chain(s.doc.parts.keys().copied().map(wordcraft_doc::StoryRef::Part))
+        .collect();
+    let mut updated = 0usize;
+    for story in stories {
+        let paths = s.doc.para_paths(story);
+        for path in paths {
+            let Ok(para) = s.doc.para_mut(story, &path) else { continue };
+            let mut touched = false;
+            for obj in &mut para.objects {
+                let n = apply_effect_to_obj(obj, fx, 0);
+                if n > 0 {
+                    updated += n;
+                    touched = true;
+                }
+            }
+            if touched {
+                para.touch();
+            }
+        }
+    }
+    let mut out = sel_result(s)?;
+    if let Some(m) = out.as_object_mut() {
+        m.insert("effect".into(), json!(preset_name));
+        m.insert("shapesUpdated".into(), json!(updated));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+    use wordcraft_doc::Document;
+    use wordcraft_doc::para::InlineObject;
+
+    use crate::Session;
+
+    #[test]
+    fn design_effects_applies_presets_to_shapes_and_supports_undo() {
+        let mut s = Session::new(Document::new());
+        s.run("insert.shape", &json!({"kind": "rectangle", "width": 90.0, "height": 48.0})).unwrap();
+
+        let r = s.run("design.effects", &json!({"name": "Intense"})).unwrap();
+        assert_eq!(r["effect"], json!("Intense"));
+        assert_eq!(r["shapesUpdated"], json!(1));
+        assert!(s.doc.settings.theme_name.contains("Intense"));
+
+        let para = s.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let fx = match para.objects.first() {
+            Some(InlineObject::Shape { effects, .. }) => *effects,
+            other => panic!("expected shape, got {other:?}"),
+        };
+        assert!(fx.shadow.is_some(), "Intense preset should apply drop shadow");
+        assert!(fx.glow.is_some(), "Intense preset should apply theme-accent glow");
+
+        // Clearing via "None" removes effects.
+        let cleared = s.run("design.effects", &json!({"name": "None"})).unwrap();
+        assert_eq!(cleared["effect"], json!("None"));
+        let para_after = s.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let fx_after = match para_after.objects.first() {
+            Some(InlineObject::Shape { effects, .. }) => *effects,
+            other => panic!("expected shape, got {other:?}"),
+        };
+        assert!(fx_after.shadow.is_none() && fx_after.glow.is_none() && fx_after.soft_edge.is_none());
+
+        // Undo restores the Intense preset.
+        s.run("edit.undo", &json!({})).unwrap();
+        let para_undone = s.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let fx_undone = match para_undone.objects.first() {
+            Some(InlineObject::Shape { effects, .. }) => *effects,
+            other => panic!("expected shape, got {other:?}"),
+        };
+        assert!(fx_undone.shadow.is_some() && fx_undone.glow.is_some());
+    }
+}

@@ -255,6 +255,7 @@ impl Session {
             user_dict_path: _,
             default_user_dict_path: _,
             versions_dir: _,
+            macros_path: _,
             clipboard: _,
             clipboard_text: _,
             clipboard_html: _,

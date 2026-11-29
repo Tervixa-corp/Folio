@@ -200,6 +200,15 @@ fn protect(ui: &mut Ui, app: &mut WordApp, info: &serde_json::Value) {
             let _ = app.run("file.inspect", json!({}));
         }
         if clicked(
+            &Button::new(label("Check Compatibility…"))
+                .id_salt("info-compatibility")
+                .tooltip(tl!("Check for features that behave differently in older Word versions or other export formats.").to_owned())
+                .show(ui),
+        ) {
+            app.ui.backstage = false;
+            let _ = app.run("ui.dialog", json!({"name": "compatibility"}));
+        }
+        if clicked(
             &Button::new(Label::from(ver_label.clone()))
                 .id_salt("info-versions")
                 .tooltip(tl!("View, save, and restore document version snapshots.").to_owned())

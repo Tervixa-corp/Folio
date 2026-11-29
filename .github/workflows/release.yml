@@ -42,7 +42,7 @@ jobs:
             Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
           } catch {}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Read craft-i18n revision
         id: i18n
@@ -51,13 +51,13 @@ jobs:
           $rev = (Get-Content craft-i18n.rev -Raw).Trim()
           "rev=$rev" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: storytold/craft-i18n
           ref: ${{ steps.i18n.outputs.rev }}
           path: .ci/craft-i18n
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           repository: storytold/craft-fonts
           ref: ${{ env.CRAFT_FONTS_REF }}
@@ -96,7 +96,7 @@ jobs:
         run: |
           cargo run -p xtask -- verify-manifest "dist\folio-release-manifest-${{ matrix.arch }}.json" dist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: release-windows-${{ matrix.arch }}
           path: dist/*
@@ -107,7 +107,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: artifacts
           merge-multiple: true

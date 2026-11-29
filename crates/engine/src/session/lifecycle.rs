@@ -99,6 +99,7 @@ impl Session {
             user_dict_path: None,
             default_user_dict_path: None,
             versions_dir: None,
+            macros_path: None,
             dirty,
             clipboard: None,
             pending_move,
