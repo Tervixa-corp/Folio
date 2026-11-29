@@ -370,7 +370,7 @@ fn runtime_data_is_exempt_and_wording_is_not() {
         let drawn = wordcraft_engine::cmd::insert::format_date_at_in(picture, None, now, offset);
         assert!(exempt.allows(&app, &drawn), "{drawn:?} is the clock");
     }
-    assert!(exempt.allows(&app, "https://github.com/storytold/wordcraft/releases"));
+    assert!(exempt.allows(&app, "https://github.com/Tervixa-corp/Folio/releases"));
     assert!(!exempt.allows(&app, "Download the newest release"), "an unwrapped sentence is reported");
     assert!(!exempt.allows(&app, "See https://example.com now"), "a sentence with a link is not a link");
     assert!(!exempt.allows(&app, "11/22/1999 5:28:50 PM"), "a time before the audit began is not the preview");

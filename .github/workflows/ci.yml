@@ -173,7 +173,7 @@ jobs:
           set +e
           (
             cargo test -p wordcraft-ui-egui --lib -- \
-              folio_theme os_window credits \
+              folio_theme os_window credits updates_ui::launcher_updates \
               panes::tests \
               app::command_board::tests \
               equation_tab::placeholder_tests \
