@@ -201,9 +201,10 @@ mod tests {
     #[test]
     fn ink_equation_dialog_inserts_native_equation_on_confirm() {
         let mut app = WordApp::new(Session::new(Document::new()), Services::default());
+        app.ui.language = "en".into();
         let id = crate::dialogs::open(&mut app, "inkEquation", &json!({"linear": "a^2 + b^2 = c^2"})).expect("inkEquation dialog opens");
 
-        let mut h = crate::test_harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_ui_state(
+        let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
                 app.logic(&ctx);
@@ -211,10 +212,10 @@ mod tests {
             },
             app,
         );
-        h.run_steps(3);
+        crate::test_harness::frames(&mut h, 3);
         let ctx = h.ctx.clone();
         h.state_mut().dialog_host.confirm_by_id(&ctx, id);
-        h.run_steps(3);
+        crate::test_harness::frames(&mut h, 3);
 
         let has_eq = h
             .state()
