@@ -372,7 +372,14 @@ pub const SIMPLE_CHANGE_BAR: Rgb = Rgb(0xC0, 0x20, 0x20);
 
 /// Whether a laid-out line contains or touches a tracked change (including a deletion left out
 /// of the line's clusters in Simple Markup).
-fn line_has_change(pl: &ParaLayout, line: &crate::para::Line, para: Option<&wordcraft_doc::Paragraph>, text: bool, fmt: bool, simple: bool) -> bool {
+fn line_has_change(
+    pl: &crate::ParaLayout,
+    line: &crate::para::Line,
+    para: Option<&wordcraft_doc::Paragraph>,
+    text: bool,
+    fmt: bool,
+    simple: bool,
+) -> bool {
     let cluster_changed = (line.c0..line.c1)
         .filter_map(|k| pl.clusters.get(k).and_then(|c| pl.styles.get(c.style as usize)))
         .any(|st| (text && (st.rc.ins.is_some() || st.rc.del.is_some())) || (fmt && st.rc.fmt.is_some()));

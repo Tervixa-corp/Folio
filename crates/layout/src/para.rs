@@ -28,7 +28,7 @@ mod proof;
 mod tabs;
 
 pub use bidi::{bidi_levels, visual_order};
-pub(crate) use builder::{left_out, left_out_rev};
+pub(crate) use builder::left_out_rev;
 #[cfg(test)]
 use chars::{MISSING_ROMAN_FONT, lookup_family};
 pub(crate) use chars::{caps_char, push_caps};
