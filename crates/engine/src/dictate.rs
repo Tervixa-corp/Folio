@@ -150,8 +150,7 @@ fn spoken_punctuation(lower: &str) -> Option<&'static str> {
         "exclamation mark" | "exclamation point" => Some("!"),
         "colon" => Some(":"),
         "semicolon" => Some(";"),
-        "new line" => Some("\n"),
-        "new paragraph" => Some("\n"),
+        "new line" | "new paragraph" => Some("\n"),
         _ => None,
     }
 }
@@ -296,7 +295,8 @@ mod tests {
 
     #[test]
     fn hold_backend_toggles_and_queues_phrases_without_os_threads() {
-        let mut d = Dictation { backend: DictateBackend::Hold, ..Default::default() };
+        let mut d = Dictation::default();
+        d.backend = DictateBackend::Hold;
         assert!(!d.is_active());
         d.start(Some("en-GB"));
         assert!(d.is_active());

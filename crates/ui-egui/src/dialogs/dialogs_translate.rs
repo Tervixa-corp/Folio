@@ -73,8 +73,9 @@ fn settle_translate(app: &mut WordApp, _: &Context, id: DialogId) -> Settle {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum TranslateScope {
+    #[default]
     Selection,
     Document,
 }
@@ -93,6 +94,12 @@ struct TranslateState {
     scope: TranslateScope,
     lang_idx: usize,
     replace: bool,
+}
+
+impl Default for TranslateState {
+    fn default() -> Self {
+        Self { scope: TranslateScope::Selection, lang_idx: 0, replace: true }
+    }
 }
 
 impl TranslateState {
@@ -161,7 +168,7 @@ fn translate_body(ui: &mut Ui, state: &mut TranslateState, source: &str) {
     let current_scope = if state.scope == TranslateScope::Document { 1usize } else { 0usize };
     let scope_label = Label::from(tl!("Translate:").to_string());
     let picked_scope = Field::new(scope_label.clone())
-        .show(ui, |ui, _| Select::new(scope_label, Bind::given(current_scope), &scope_entries).show(ui).events.committed().copied())
+        .show(ui, |ui, _| Select::new(scope_label.clone(), Bind::given(current_scope), &scope_entries).show(ui).value().copied())
         .inner
         .flatten();
     if let Some(i) = picked_scope {
@@ -171,7 +178,7 @@ fn translate_body(ui: &mut Ui, state: &mut TranslateState, source: &str) {
     let lang_entries: Vec<Entry<usize>> = LANGUAGES.iter().enumerate().map(|(i, (_, name))| Entry::new(i, tl!(name).to_string())).collect();
     let lang_label = Label::from(tl!("To language:").to_string());
     let picked_lang = Field::new(lang_label.clone())
-        .show(ui, |ui, _| Select::new(lang_label, Bind::given(state.lang_idx), &lang_entries).show(ui).events.committed().copied())
+        .show(ui, |ui, _| Select::new(lang_label.clone(), Bind::given(state.lang_idx), &lang_entries).show(ui).value().copied())
         .inner
         .flatten();
     if let Some(i) = picked_lang {
