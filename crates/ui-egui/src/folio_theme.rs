@@ -23,21 +23,40 @@ pub fn modern_theme() -> Option<Arc<ThemeDef>> {
 }
 
 /// Folio's modern size and corner-radius overrides over the base size set: smooth rounded buttons,
-/// controls, elevated containers, side panels, and floating windows, plus the Backstage display title size.
+/// controls, elevated containers, side panels, and floating windows, plus balanced breathing room
+/// in compact mode across the top bar, ribbon tabs, settings, dialogs, and backstage pages.
 pub fn app_sizes() -> Arc<AppSizes> {
-    let all = [
+    let entries = |items: &[(&str, f32)]| {
+        items.iter().map(|&(path, value)| (path.to_owned(), SizeValue::Number(value))).collect()
+    };
+    let all = entries(&[
         ("typography.display.size", 26.0),
         ("typography.display.line_height", 32.0),
-        ("radius.button", 8.0),
-        ("radius.control", 8.0),
-        ("radius.surface", 12.0),
-        ("radius.panel", 12.0),
-        ("radius.window", 14.0),
-    ]
-    .into_iter()
-    .map(|(path, value)| (path.to_owned(), SizeValue::Number(value)))
-    .collect();
-    Arc::new(AppSizes { all, ..Default::default() })
+        ("radius.button", 7.0),
+        ("radius.control", 7.0),
+        ("radius.surface", 11.0),
+        ("radius.panel", 11.0),
+        ("radius.window", 13.0),
+    ]);
+    // Subtle, disciplined breathing room over the tight compact defaults without bloating the UI
+    // (comfortable mode keeps its own larger native metrics untouched).
+    let compact = entries(&[
+        ("size.bar.title", 36.0),
+        ("size.bar.tab", 29.0),
+        ("size.bar.status", 26.0),
+        ("size.button", 26.0),
+        ("size.control.md", 26.0),
+        ("size.dialog.button_height", 26.0),
+        ("size.page.action", 28.0),
+        ("size.panel_header", 32.0),
+        ("size.row.menu", 26.0),
+        ("space.gap.row", 6.0),
+        ("space.gap.stack", 8.0),
+        ("space.gap.section", 16.0),
+        ("space.pad.regular", 10.0),
+        ("space.pad.dialog", 10.0),
+    ]);
+    Arc::new(AppSizes { all, compact, ..Default::default() })
 }
 
 #[cfg(test)]
@@ -66,6 +85,9 @@ mod tests {
                 let resolved = resolve_sized(&theme, appearance, None, &sizes);
                 assert!(resolved.tokens.shape.radius.button >= 7.0);
                 assert!(resolved.tokens.shape.radius.window >= 12.0);
+                assert!(resolved.tokens.size.bar.title >= 35.0);
+                assert!(resolved.tokens.space.gap.stack >= 8.0);
+                assert!(resolved.tokens.space.pad.dialog <= 10.0);
             }
         }
     }

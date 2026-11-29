@@ -10,6 +10,7 @@ use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
 use craft::ui::display::{Divider, Shade, Text};
 use craft::ui::form::{SliderField, SliderFieldLayout};
+use craft::ui::layout::empty_cell;
 use craft::ui::layout_components::{Grid, Row};
 use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::runtime::env::{Label, UnitKind};
@@ -64,8 +65,8 @@ const ROWS: [(&str, &str); 6] = [
     ("Lines", "lines"),
 ];
 
-/// The Word Count table's columns: the labels, then the counts.
-const COUNT_COLUMNS: [ColumnWidth; 2] = [ColumnWidth::Content; 2];
+/// The Word Count table's columns: labels, a crisp column gutter, then aligned counts and insights.
+const COUNT_COLUMNS: [ColumnWidth; 3] = [ColumnWidth::Content, ColumnWidth::Fixed(24.0), ColumnWidth::Content];
 
 fn format_duration_row(stats: &Value, seconds_key: &str, minutes_key: &str) -> String {
     let secs = stats.get(seconds_key).and_then(Value::as_u64).unwrap_or(0);
@@ -136,17 +137,6 @@ impl StackDialog for WordCountDialog {
                 FooterButton::new(tl!("Cancel").to_string(), DialogRole::Cancel),
             ])
             .show(ui, |ui, _| {
-                // A plain two-column table, the label and its count, both at the start, as the old dialog showed them:
-                // its rows a control's height apart and the counts well clear of the labels.
-                Grid::new(&COUNT_COLUMNS).gap(Gap::Section).show(ui, |ui, _| {
-                    for (label, key) in ROWS {
-                        let text = stats.get(key).map(Value::to_string).unwrap_or_default();
-                        Text::new(Label::from(tl!(label).to_string())).show(ui);
-                        Text::new(Label::from(text)).show(ui);
-                    }
-                });
-                Divider::horizontal().show(ui);
-                Text::new(Label::from(tl!("Document Insights").to_string())).role(TypeRole::Label).shade(Shade::Muted).show(ui);
                 let sentences = stats.get("sentences").map(Value::to_string).unwrap_or_else(|| "0".to_string());
                 let insight_rows = [
                     (tl!("Sentences").to_string(), sentences),
@@ -155,12 +145,24 @@ impl StackDialog for WordCountDialog {
                     (tl!("Avg. words / sentence").to_string(), format_avg_words_row(&stats)),
                     (tl!("Readability").to_string(), format_readability_row(&stats)),
                 ];
-                Grid::new(&COUNT_COLUMNS).gap(Gap::Section).show(ui, |ui, _| {
+                // One unified table keeps base counts and Document Insights aligned on a single value column.
+                Grid::new(&COUNT_COLUMNS).gap(Gap::Stack).show(ui, |ui, _| {
+                    for (label, key) in ROWS {
+                        let text = stats.get(key).map(Value::to_string).unwrap_or_default();
+                        Text::new(Label::from(tl!(label).to_string())).show(ui);
+                        empty_cell(ui);
+                        Text::new(Label::from(text)).show(ui);
+                    }
+                    Text::new(Label::from(tl!("Document Insights").to_string())).role(TypeRole::Label).shade(Shade::Muted).show(ui);
+                    empty_cell(ui);
+                    empty_cell(ui);
                     for (label, value) in &insight_rows {
                         Text::new(Label::from(label.clone())).show(ui);
+                        empty_cell(ui);
                         Text::new(Label::from(value.clone())).show(ui);
                     }
                 });
+                Divider::horizontal().show(ui);
                 let toggled = Checkbox::new(Bind::given(*include))
                     .label(Label::from(tl!("Count words in text boxes and notes").to_string()))
                     .id_salt("includeTextBoxes")

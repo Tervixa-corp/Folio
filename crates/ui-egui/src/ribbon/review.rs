@@ -6,7 +6,7 @@ use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
 
-use super::common::menu_button;
+use super::common::{menu_button, stack_button};
 use super::language::language_menu;
 use super::{WordApp, json};
 
@@ -19,11 +19,16 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("review.thesaurus")).label(tl!("Thesaurus").to_string()).icon(crate::icons::spec("thesaurus")).show(ui);
-            Button::command(CommandRef::with_params("ui.dialog", json!({"name": "wordCount"})))
-                .label(tl!("Word Count").to_string())
-                .icon(crate::icons::spec("wordCount"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("review.thesaurus")).label(tl!("Thesaurus").to_string()).icon(crate::icons::spec("thesaurus")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("ui.dialog", json!({"name": "wordCount"})))
+                    .label(tl!("Word Count").to_string())
+                    .icon(crate::icons::spec("wordCount")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("review.speech", tl!("Speech").to_string(), crate::icons::spec("readAloud")), |ui| {
@@ -56,21 +61,27 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("review.deleteComment"))
-                .label(tl!("Delete").to_string())
-                .tooltip(tl!("Delete Comment").to_string())
-                .icon(IconId::new("deleteComment"))
-                .show(ui);
-            Button::command(CommandRef::new("review.previousComment"))
-                .label(tl!("Previous").to_string())
-                .tooltip(tl!("Previous Comment").to_string())
-                .icon(IconId::new("prevComment"))
-                .show(ui);
-            Button::command(CommandRef::new("review.nextComment"))
-                .label(tl!("Next").to_string())
-                .tooltip(tl!("Next Comment").to_string())
-                .icon(IconId::new("nextComment"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("review.deleteComment"))
+                    .label(tl!("Delete").to_string())
+                    .tooltip(tl!("Delete Comment").to_string())
+                    .icon(IconId::new("deleteComment")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("review.previousComment"))
+                    .label(tl!("Previous").to_string())
+                    .tooltip(tl!("Previous Comment").to_string())
+                    .icon(IconId::new("prevComment")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("review.nextComment"))
+                    .label(tl!("Next").to_string())
+                    .tooltip(tl!("Next Comment").to_string())
+                    .icon(IconId::new("nextComment")),
+            )
+            .show(ui);
         });
         let shown = app.session.view.comments_pane;
         Button::command(CommandRef::with_params("view.commentsPane", json!({"value": !shown})))
@@ -90,7 +101,9 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
             let all = app.session.view.show_markup;
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                let face = Button::new(if all { tl!("All Markup").to_string() } else { tl!("No Markup").to_string() }).icon(IconId::new("markup"));
+                let face = stack_button(
+                    Button::new(if all { tl!("All Markup").to_string() } else { tl!("No Markup").to_string() }).icon(IconId::new("markup")),
+                );
                 menu_button(ui, face, tl!("Display for Review").to_string(), Some("review.markup"), |ui, _| {
                     MenuItem::command(CommandRef::with_params("review.markup", json!({"value": "all"})))
                         .label(tl!("All Markup").to_string())
@@ -101,10 +114,12 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         .radio_mark(!all)
                         .show(ui);
                 });
-                Button::command(CommandRef::new("review.changes"))
-                    .label(tl!("Reviewing Pane").to_string())
-                    .icon(IconId::new("reviewingPane"))
-                    .show(ui);
+                stack_button(
+                    Button::command(CommandRef::new("review.changes"))
+                        .label(tl!("Reviewing Pane").to_string())
+                        .icon(IconId::new("reviewingPane")),
+                )
+                .show(ui);
             });
         },
     );
@@ -144,16 +159,20 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         .arrangement(Arrangement::Stacked)
         .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("review.previousChange"))
-                .label(tl!("Previous").to_string())
-                .tooltip(tl!("Previous Change").to_string())
-                .icon(IconId::new("prevChange"))
-                .show(ui);
-            Button::command(CommandRef::new("review.nextChange"))
-                .label(tl!("Next").to_string())
-                .tooltip(tl!("Next Change").to_string())
-                .icon(IconId::new("nextChange"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("review.previousChange"))
+                    .label(tl!("Previous").to_string())
+                    .tooltip(tl!("Previous Change").to_string())
+                    .icon(IconId::new("prevChange")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("review.nextChange"))
+                    .label(tl!("Next").to_string())
+                    .tooltip(tl!("Next Change").to_string())
+                    .icon(IconId::new("nextChange")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("review.compare", tl!("Compare").to_string(), IconId::new("compare").into()), |ui| {
@@ -210,7 +229,8 @@ pub(super) fn developer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .icon(IconId::new("designMode"))
                 .selected(design)
                 .show(ui);
-            Button::command(CommandRef::new("developer.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")).show(ui);
+            stack_button(Button::command(CommandRef::new("developer.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")))
+                .show(ui);
         });
     });
 }

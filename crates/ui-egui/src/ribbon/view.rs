@@ -129,7 +129,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("wordcraft.more").into()), |ui| {
+    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), crate::icons::spec("newWindow")), |ui| {
         Button::command(CommandRef::new("view.newWindow"))
             .label(tl!("New\nWindow").to_string())
             .icon(IconId::new("newWindow"))

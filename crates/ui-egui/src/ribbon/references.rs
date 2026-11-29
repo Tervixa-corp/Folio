@@ -1,4 +1,4 @@
-use super::common::menu_button;
+use super::common::{menu_button, stack_button};
 use super::{WordApp, json};
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
@@ -36,7 +36,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Add Text")).icon(IconId::new("addText")).tooltip(crate::tl!("Add Text")),
+                stack_button(Button::new(crate::tl!("Add Text")).icon(IconId::new("addText")).tooltip(crate::tl!("Add Text"))),
                 crate::tl!("Add Text"),
                 Some("references.addText"),
                 |ui, _| {
@@ -51,10 +51,12 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     }
                 },
             );
-            Button::command(CommandRef::with_params("references.updateToc", json!({})))
-                .label(crate::tl!("Update Table"))
-                .icon(IconId::new("updateTable"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("references.updateToc", json!({})))
+                    .label(crate::tl!("Update Table"))
+                    .icon(IconId::new("updateTable")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Footnotes", crate::tl!("Footnotes"), crate::icons::spec("footnote")).launcher("references.noteOptions"), |ui| {
@@ -69,7 +71,8 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 ("nextFootnote", "Next Footnote", "references.nextFootnote"),
                 ("showNotes", "Show Notes", "references.notes"),
             ] {
-                Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
+                stack_button(Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)))
+                    .show(ui);
             }
         });
     });
@@ -105,14 +108,16 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         let current = app.session.bib_style.clone();
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::with_params("references.sources", json!({})))
-                .label(crate::tl!("Manage Sources"))
-                .icon(IconId::new("sources"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("references.sources", json!({})))
+                    .label(crate::tl!("Manage Sources"))
+                    .icon(IconId::new("sources")),
+            )
+            .show(ui);
             let label = crate::i18n::fmt(crate::tl!("Style: {style}"), &[("style", &current)]);
             menu_button(
                 ui,
-                Button::new(label).icon(crate::icons::spec("styles")).tooltip(crate::tl!("Citation Style")),
+                stack_button(Button::new(label).icon(crate::icons::spec("styles")).tooltip(crate::tl!("Citation Style"))),
                 crate::tl!("Citation Style"),
                 Some("references.citationStyle"),
                 |ui, _| {
@@ -124,10 +129,12 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     }
                 },
             );
-            Button::command(CommandRef::with_params("references.bibliography", json!({})))
-                .label(crate::tl!("Bibliography"))
-                .icon(IconId::new("bibliography"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("references.bibliography", json!({})))
+                    .label(crate::tl!("Bibliography"))
+                    .icon(IconId::new("bibliography")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Captions", crate::tl!("Captions"), IconId::new("caption").into()), |ui| {
@@ -142,11 +149,13 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 ("update", "Update Table", "Update Table of Figures", "references.updateFigures"),
                 ("crossRef", "Cross-reference", "Cross-reference", "insert.crossReference"),
             ] {
-                Button::command(CommandRef::with_params(id, json!({})))
-                    .label(crate::tl!(label))
-                    .icon(crate::icons::spec(key))
-                    .tooltip(crate::tl!(tip))
-                    .show(ui);
+                stack_button(
+                    Button::command(CommandRef::with_params(id, json!({})))
+                        .label(crate::tl!(label))
+                        .icon(crate::icons::spec(key))
+                        .tooltip(crate::tl!(tip)),
+                )
+                .show(ui);
             }
         });
     });
@@ -158,7 +167,8 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, id) in [("index", "Insert Index", "references.index"), ("update", "Update Index", "references.updateIndex")] {
-                Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
+                stack_button(Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)))
+                    .show(ui);
             }
         });
     });
@@ -173,7 +183,8 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 ("tableOfAuthorities", "Insert Table of Authorities", "references.tableOfAuthorities"),
                 ("update", "Update Table", "references.updateAuthorities"),
             ] {
-                Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
+                stack_button(Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)))
+                    .show(ui);
             }
         });
     });

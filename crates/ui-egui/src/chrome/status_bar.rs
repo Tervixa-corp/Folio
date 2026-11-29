@@ -60,7 +60,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
 
 /// The room the status bar keeps beside the page and the controls: its pads at both ends and the gaps before and
 /// after its end region.
-const STATUS_FIT_GAP: f32 = 32.0;
+const STATUS_FIT_GAP: f32 = 38.0;
 
 /// A status item: a ghost button of `text`, with an optional tooltip.
 fn item(ui: &mut Ui, text: String, tip: Option<String>) -> ButtonOutput {

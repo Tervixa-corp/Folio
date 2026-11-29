@@ -12,7 +12,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::text::NumberField;
 
 use super::arrange::{align_menu, group_menu, rotate_menu, wrap_menu};
-use super::common::{menu_button, size_menu};
+use super::common::{menu_button, size_menu, stack_button};
 use super::{Ui, WordApp, json};
 use crate::undo_marks::apply_edits;
 
@@ -70,7 +70,7 @@ pub(super) fn columns_items(ui: &mut Ui, app: &mut WordApp) {
 /// Fills the Layout ribbon tab (Page Setup, Paragraph, Arrange).
 pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(
-        RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("layout.pageSetup")),
+        RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), crate::icons::spec("margins")).launcher(CommandRef::new("layout.pageSetup")),
         |ui| {
             // Text Direction works on what the caret is in: table cells, a text box, else the section.
             let dir = wordcraft_engine::cmd::page::text_direction_at(&app.session);
@@ -96,7 +96,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             menu_button(ui, stacked("Size", "size"), tl!("Size"), Some("layout.size"), |ui, _| size_menu(ui, app));
             menu_button(ui, stacked("Columns", "columns"), tl!("Columns"), Some("layout.columns"), |ui, _| columns_items(ui, app));
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                let inline = |label: &'static str, icon: &'static str| Button::new(tl!(label)).icon(crate::icons::spec(icon));
+                let inline = |label: &'static str, icon: &'static str| stack_button(Button::new(tl!(label)).icon(crate::icons::spec(icon)));
                 menu_button(ui, inline("Breaks", "breaks"), tl!("Breaks"), Some("layout.break"), |ui, _| {
                     MenuItem::heading(tl!("Page Breaks")).show(ui);
                     for (l, k) in [("Page", "page"), ("Column", "column"), ("Text Wrapping", "textWrapping")] {
@@ -204,13 +204,13 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         },
     );
-    row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), IconId::new("wordcraft.more").into()), |ui| {
+    row.group(RibbonGroup::new("layout.arrange", tl!("Arrange"), crate::icons::spec("wrapText")), |ui| {
         Button::command(CommandRef::new("arrange.position")).icon(IconId::new("position")).arrangement(Arrangement::Stacked).show(ui);
         wrap_menu(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("arrange.bringForward")).icon(IconId::new("bringForward")).show(ui);
-            Button::command(CommandRef::new("arrange.sendBackward")).icon(IconId::new("sendBackward")).show(ui);
-            Button::command(CommandRef::new("arrange.selectionPane")).icon(IconId::new("selectionPane")).show(ui);
+            stack_button(Button::command(CommandRef::new("arrange.bringForward")).icon(IconId::new("bringForward"))).show(ui);
+            stack_button(Button::command(CommandRef::new("arrange.sendBackward")).icon(IconId::new("sendBackward"))).show(ui);
+            stack_button(Button::command(CommandRef::new("arrange.selectionPane")).icon(IconId::new("selectionPane"))).show(ui);
         });
         // Align, Group and Rotate show their icons alone, as the old ribbon showed them.
         super::common::icon_only(ui, |ui| {

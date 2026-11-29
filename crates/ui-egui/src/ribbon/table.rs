@@ -12,7 +12,7 @@ use craft::ui::menu::MenuItem;
 use craft::ui::style::TypeRole;
 use craft::ui::text::NumberField;
 
-use super::common::menu_button;
+use super::common::{menu_button, stack_button};
 use super::{Ui, WordApp, json};
 use crate::colors::{Remember, Target};
 use crate::table_pen::TableTool;
@@ -191,7 +191,8 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .icon(IconId::new("gridlines"))
                 .selected(app.session.view.table_gridlines)
                 .show(ui);
-            Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")).show(ui);
+            stack_button(Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")))
+                .show(ui);
         });
     });
     row.group(RibbonGroup::new("draw", tl!("Draw").to_string(), IconId::new("drawTable").into()), |ui| {
@@ -226,19 +227,25 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.insertRowBelow")).label(tl!("Insert Below").to_string()).icon(IconId::new("insertBelow")).show(ui);
-            Button::command(CommandRef::new("table.insertColumnLeft")).label(tl!("Insert Left").to_string()).icon(IconId::new("insertLeft")).show(ui);
-            Button::command(CommandRef::new("table.insertColumnRight"))
-                .label(tl!("Insert Right").to_string())
-                .icon(IconId::new("insertRight"))
+            stack_button(Button::command(CommandRef::new("table.insertRowBelow")).label(tl!("Insert Below").to_string()).icon(IconId::new("insertBelow")))
                 .show(ui);
+            stack_button(Button::command(CommandRef::new("table.insertColumnLeft")).label(tl!("Insert Left").to_string()).icon(IconId::new("insertLeft")))
+                .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("table.insertColumnRight"))
+                    .label(tl!("Insert Right").to_string())
+                    .icon(IconId::new("insertRight")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("merge", tl!("Merge").to_string(), IconId::new("merge").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.merge")).label(tl!("Merge Cells").to_string()).icon(IconId::new("merge")).show(ui);
-            Button::command(CommandRef::new("table.split")).label(tl!("Split Cells").to_string()).icon(IconId::new("splitCells")).show(ui);
-            Button::command(CommandRef::new("table.splitTable")).label(tl!("Split Table").to_string()).icon(IconId::new("splitTable")).show(ui);
+            stack_button(Button::command(CommandRef::new("table.merge")).label(tl!("Merge Cells").to_string()).icon(IconId::new("merge"))).show(ui);
+            stack_button(Button::command(CommandRef::new("table.split")).label(tl!("Split Cells").to_string()).icon(IconId::new("splitCells")))
+                .show(ui);
+            stack_button(Button::command(CommandRef::new("table.splitTable")).label(tl!("Split Table").to_string()).icon(IconId::new("splitTable")))
+                .show(ui);
         });
     });
     row.group(RibbonGroup::new("cellSize", tl!("Cell Size").to_string(), IconId::new("autofit").into()), |ui| {
@@ -250,14 +257,18 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         cell_size_boxes(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.distributeRows"))
-                .label(tl!("Distribute Rows").to_string())
-                .icon(IconId::new("distributeRows"))
-                .show(ui);
-            Button::command(CommandRef::new("table.distributeColumns"))
-                .label(tl!("Distribute Columns").to_string())
-                .icon(IconId::new("distributeCols"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("table.distributeRows"))
+                    .label(tl!("Distribute Rows").to_string())
+                    .icon(IconId::new("distributeRows")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::new("table.distributeColumns"))
+                    .label(tl!("Distribute Columns").to_string())
+                    .icon(IconId::new("distributeCols")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("alignment", tl!("Alignment").to_string(), IconId::new("cellAlign").into()), |ui| {
@@ -295,12 +306,16 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.repeatHeader"))
-                .label(tl!("Repeat Header Rows").to_string())
-                .icon(IconId::new("repeatHeader"))
+            stack_button(
+                Button::command(CommandRef::new("table.repeatHeader"))
+                    .label(tl!("Repeat Header Rows").to_string())
+                    .icon(IconId::new("repeatHeader")),
+            )
+            .show(ui);
+            stack_button(Button::command(CommandRef::new("table.toText")).label(tl!("Convert to Text").to_string()).icon(IconId::new("toText")))
                 .show(ui);
-            Button::command(CommandRef::new("table.toText")).label(tl!("Convert to Text").to_string()).icon(IconId::new("toText")).show(ui);
-            Button::command(CommandRef::new("table.formula")).label(tl!("Formula").to_string()).icon(crate::icons::spec("formula")).show(ui);
+            stack_button(Button::command(CommandRef::new("table.formula")).label(tl!("Formula").to_string()).icon(crate::icons::spec("formula")))
+                .show(ui);
         });
     });
 }

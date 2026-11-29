@@ -1,4 +1,4 @@
-use super::common::menu_button;
+use super::common::{menu_button, stack_button};
 use super::{WordApp, json};
 use craft::behavior::{DisplayOrder, IconId, ItemSource, SizeHint};
 use craft::keymap::CommandRef;
@@ -45,21 +45,25 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Cover Page")).icon(IconId::new("coverPage")).tooltip(crate::tl!("Cover Page")),
+                stack_button(Button::new(crate::tl!("Cover Page")).icon(IconId::new("coverPage")).tooltip(crate::tl!("Cover Page"))),
                 crate::tl!("Cover Page"),
                 Some("insert.coverPage"),
                 |ui, _| {
                     MenuItem::command(CommandRef::with_params("insert.coverPage", json!({}))).label(crate::tl!("Studio cover")).show(ui);
                 },
             );
-            Button::command(CommandRef::with_params("insert.blankPage", json!({})))
-                .label(crate::tl!("Blank Page"))
-                .icon(IconId::new("blankPage"))
-                .show(ui);
-            Button::command(CommandRef::with_params("insert.pageBreak", json!({})))
-                .label(crate::tl!("Page Break"))
-                .icon(IconId::new("pageBreak"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("insert.blankPage", json!({})))
+                    .label(crate::tl!("Blank Page"))
+                    .icon(IconId::new("blankPage")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("insert.pageBreak", json!({})))
+                    .label(crate::tl!("Page Break"))
+                    .icon(IconId::new("pageBreak")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Tables", crate::tl!("Tables"), IconId::new("table").into()), |ui| {
@@ -135,24 +139,31 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             for (key, label, id) in
                 [("icons", "Icons", "insert.icon"), ("smartArt", "Diagram", "insert.smartArt"), ("chart", "Chart", "insert.chart")]
             {
-                Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
+                stack_button(Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)))
+                    .show(ui);
             }
         });
     });
     row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::with_params("ui.dialog", json!({"name": "link"})))
-                .label(crate::tl!("Link"))
-                .icon(IconId::new("wordcraft.link"))
-                .show(ui);
-            Button::command(CommandRef::with_params("ui.dialog", json!({"name": "bookmark"})))
-                .label(crate::tl!("Bookmark"))
-                .icon(IconId::new("wordcraft.bookmark"))
-                .show(ui);
-            Button::command(CommandRef::with_params("insert.crossReference", json!({})))
-                .label(crate::tl!("Cross-reference"))
-                .icon(IconId::new("crossRef"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("ui.dialog", json!({"name": "link"})))
+                    .label(crate::tl!("Link"))
+                    .icon(IconId::new("wordcraft.link")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("ui.dialog", json!({"name": "bookmark"})))
+                    .label(crate::tl!("Bookmark"))
+                    .icon(IconId::new("wordcraft.bookmark")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("insert.crossReference", json!({})))
+                    .label(crate::tl!("Cross-reference"))
+                    .icon(IconId::new("crossRef")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Comments", crate::tl!("Comments"), IconId::new("newComment").into()), |ui| {
@@ -225,7 +236,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Quick Parts")).icon(IconId::new("quickParts")).tooltip(crate::tl!("Quick Parts")),
+                stack_button(Button::new(crate::tl!("Quick Parts")).icon(IconId::new("quickParts")).tooltip(crate::tl!("Quick Parts"))),
                 crate::tl!("Quick Parts"),
                 Some("insert.quickParts"),
                 |ui, _| {
@@ -242,7 +253,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             menu_button(
                 ui,
-                Button::new(crate::tl!("Decorative Text")).icon(crate::icons::spec("wordArt")).tooltip(crate::tl!("Decorative Text")),
+                stack_button(Button::new(crate::tl!("Decorative Text")).icon(crate::icons::spec("wordArt")).tooltip(crate::tl!("Decorative Text"))),
                 crate::tl!("Decorative Text"),
                 Some("insert.wordArt"),
                 |ui, cx| {
@@ -251,7 +262,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             menu_button(
                 ui,
-                Button::new(crate::tl!("Drop Cap")).icon(crate::icons::spec("dropCap")).tooltip(crate::tl!("Drop Cap")),
+                stack_button(Button::new(crate::tl!("Drop Cap")).icon(crate::icons::spec("dropCap")).tooltip(crate::tl!("Drop Cap"))),
                 crate::tl!("Drop Cap"),
                 Some("insert.dropCap"),
                 |ui, _| drop_cap_items(ui, app),
