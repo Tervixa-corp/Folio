@@ -330,7 +330,7 @@ const CONTROL_INSERTS: [&str; 9] = [
 /// checked like any other, so the protection holds for it too: the privacy options and the
 /// properties are document settings, and the inspector removes content (#1327 follow-up).
 fn always_allowed(id: &str, params: &Value) -> bool {
-    if id == "review.restrict" || id == "edit.undo" || id == "edit.redo" {
+    if id == "review.restrict" || id == "file.markFinal" || id == "edit.undo" || id == "edit.redo" {
         return true;
     }
     if !id.starts_with("file.") {

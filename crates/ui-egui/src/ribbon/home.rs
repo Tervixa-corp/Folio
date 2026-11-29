@@ -485,9 +485,20 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
             let face = stack_button(Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string()));
             menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
-                for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
+                for (label, id) in [
+                    ("Select All", "select.all"),
+                    ("Select Objects", "select.objects"),
+                    ("Select Text with Similar Formatting", "select.similar"),
+                    ("Select Paragraph", "select.paragraph"),
+                    ("Select Sentence", "select.sentence"),
+                ] {
                     MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
                 }
+                Divider::horizontal().show(ui);
+                MenuItem::command(CommandRef::new("view.selectionPane"))
+                    .label(tl!("Selection Pane…").to_string())
+                    .check(app.session.view.selection_pane)
+                    .show(ui);
             });
         });
     });

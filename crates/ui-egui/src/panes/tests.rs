@@ -60,6 +60,12 @@ fn pane_bodies_fit_the_narrowest_pane() {
         Pane::FormatShape,
         Pane::RestrictEditing,
         Pane::Comments,
+        Pane::Selection,
+        Pane::Reviewing,
+        Pane::Thesaurus,
+        Pane::RevealFormatting,
+        Pane::Translator,
+        Pane::VersionHistory,
     ];
 
     let widths = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));

@@ -74,6 +74,8 @@ pub(crate) enum AfterPick {
     /// document through Manage Sources (#2640).
     #[cfg(not(target_arch = "wasm32"))]
     Sources,
+    /// Insert the text and content of the picked document at the caret (`Insert › Text from File`).
+    TextFromFile,
 }
 
 /// What to do once Save As has written the document.
@@ -298,6 +300,10 @@ impl WordApp {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
                 self.load_recipients(json!({"path": path}))
             }
+            AfterPick::TextFromFile => {
+                let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
+                self.run("insert.textFromFile", json!({"path": path}))
+            }
             AfterPick::Export { ext } => {
                 let Some(mut path) = picked else {
                     // Cancelled: an earlier refusal is not news any more.
@@ -512,6 +518,11 @@ impl WordApp {
     pub(crate) fn pick_picture(&mut self) {
         let req = with_open_filters(PickRequest::open("picture"), "picture");
         let _ = self.ask_file(req, AfterPick::Picture);
+    }
+
+    pub(crate) fn pick_text_from_file(&mut self) {
+        let req = with_open_filters(PickRequest::open("document"), "document");
+        let _ = self.ask_file(req, AfterPick::TextFromFile);
     }
 
     /// Pick one or more font files to add (Add Font…).

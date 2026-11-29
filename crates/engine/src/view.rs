@@ -46,6 +46,30 @@ pub struct ViewState {
     /// selected shapes' fill.
     #[serde(default)]
     pub format_shape_pane: bool,
+    /// The Selection Pane (Layout › Arrange › Selection Pane): list, select, reorder and hide objects.
+    #[serde(default)]
+    pub selection_pane: bool,
+    /// The Thesaurus pane (Review › Proofing › Thesaurus): synonyms and antonyms lookup.
+    #[serde(default)]
+    pub thesaurus_pane: bool,
+    /// The Reveal Formatting pane (Style Inspector › Reveal Formatting): detailed formatting breakdown.
+    #[serde(default)]
+    pub reveal_formatting_pane: bool,
+    /// The Translator task pane (Review › Language › Translate): non-blocking translation sidebar.
+    #[serde(default)]
+    pub translate_pane: bool,
+    /// The Version History pane (File › Info › Version History): browse and restore saved checkpoints.
+    #[serde(default)]
+    pub versions_pane: bool,
+    /// Immersive Reader toolbar active over Read Mode.
+    #[serde(skip)]
+    pub immersive_reader: bool,
+    /// Immersive Reader Line Focus window (0 = off, 1 = 1 line, 3 = 3 lines, 5 = 5 lines).
+    #[serde(skip)]
+    pub immersive_line_focus: u8,
+    /// Immersive Reader Syllables highlight toggle.
+    #[serde(skip)]
+    pub immersive_syllables: bool,
     pub multi_page: bool,
     /// One Page or Page Width was chosen last: keep one page per row when a typed or wheel zoom replaces the fit mode.
     #[serde(default)]
@@ -77,6 +101,9 @@ pub struct ViewState {
     pub read_layout: crate::cmd::view::ReadLayout,
     pub dark_mode: bool,
     pub show_markup: bool,
+    /// Review › Tracking › Display for Review mode (`all`, `simple`, `noMarkup`, `original`).
+    #[serde(default)]
+    pub markup_mode: MarkupMode,
     pub track_changes_pane: bool,
     /// Check spelling and grammar as you type.
     pub proofing: bool,
@@ -107,6 +134,39 @@ pub struct ViewState {
     /// carries it to the window.
     #[serde(default)]
     pub full_screen: bool,
+}
+
+/// Display for Review mode (Review › Tracking › Display for Review).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MarkupMode {
+    #[default]
+    All,
+    Simple,
+    NoMarkup,
+    Original,
+}
+
+impl MarkupMode {
+    /// Parses `"all"`, `"simple"`, `"noMarkup"`, or `"original"`.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "all" => Some(Self::All),
+            "simple" => Some(Self::Simple),
+            "noMarkup" => Some(Self::NoMarkup),
+            "original" => Some(Self::Original),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::All => "all",
+            Self::Simple => "simple",
+            Self::NoMarkup => "noMarkup",
+            Self::Original => "original",
+        }
+    }
 }
 
 /// Where the Styles pane sits (`view.stylesPaneDock`, #1756).
@@ -197,6 +257,14 @@ impl Default for ViewState {
             accessibility_pane: false,
             alt_text_pane: false,
             format_shape_pane: false,
+            selection_pane: false,
+            thesaurus_pane: false,
+            reveal_formatting_pane: false,
+            translate_pane: false,
+            versions_pane: false,
+            immersive_reader: false,
+            immersive_line_focus: 0,
+            immersive_syllables: false,
             multi_page: false,
             single_column: false,
             fit: String::new(),
@@ -210,6 +278,7 @@ impl Default for ViewState {
             read_layout: Default::default(),
             dark_mode: false,
             show_markup: true,
+            markup_mode: MarkupMode::All,
             track_changes_pane: false,
             proofing: true,
             numeral: NumeralMode::default(),

@@ -292,41 +292,10 @@ pub(super) fn suggestions(s: &mut Session, v: &Value) -> CmdResult {
     }
 }
 
-/// A tiny built-in thesaurus of common words (our own list).
+/// Built-in offline English thesaurus with bidirectional synonyms, antonyms, and stem fallback.
 pub(super) fn thesaurus(s: &mut Session, v: &Value) -> CmdResult {
-    const T: &[(&str, &[&str])] = &[
-        ("good", &["fine", "excellent", "decent", "solid", "worthy"]),
-        ("bad", &["poor", "inferior", "faulty", "unpleasant"]),
-        ("big", &["large", "huge", "sizable", "vast", "major"]),
-        ("small", &["little", "tiny", "compact", "minor", "modest"]),
-        ("fast", &["quick", "rapid", "swift", "speedy"]),
-        ("slow", &["unhurried", "gradual", "leisurely", "sluggish"]),
-        ("happy", &["glad", "cheerful", "content", "joyful", "pleased"]),
-        ("sad", &["unhappy", "sorrowful", "downcast", "gloomy"]),
-        ("important", &["significant", "key", "vital", "essential", "major"]),
-        ("show", &["display", "reveal", "present", "demonstrate"]),
-        ("make", &["create", "build", "produce", "craft", "form"]),
-        ("use", &["employ", "apply", "utilize", "operate"]),
-        ("help", &["assist", "aid", "support", "serve"]),
-        ("start", &["begin", "launch", "open", "initiate"]),
-        ("end", &["finish", "close", "conclude", "stop"]),
-        ("say", &["state", "tell", "remark", "mention"]),
-        ("think", &["believe", "consider", "reckon", "suppose"]),
-        ("new", &["fresh", "novel", "recent", "modern"]),
-        ("old", &["aged", "former", "ancient", "vintage"]),
-        ("beautiful", &["lovely", "attractive", "gorgeous", "stunning"]),
-        ("easy", &["simple", "effortless", "straightforward"]),
-        ("hard", &["difficult", "tough", "demanding", "firm"]),
-        ("work", &["labor", "effort", "job", "task", "operate"]),
-        ("idea", &["concept", "notion", "thought", "plan"]),
-        ("change", &["alter", "modify", "adjust", "shift"]),
-        ("great", &["excellent", "superb", "terrific", "considerable"]),
-        ("very", &["extremely", "highly", "truly", "really"]),
-        ("shared", &["common", "joint", "communal", "mutual"]),
-        ("community", &["group", "society", "collective", "circle"]),
-    ];
     let word = match p::str(v, "word") {
-        Some(w) => w.to_lowercase(),
+        Some(w) => w.trim().to_lowercase(),
         None => {
             let f = s.sel.focus.clone();
             let p = s.doc.para_at(&f).ok_or_else(|| CmdError::Failed("no word".into()))?;
@@ -334,8 +303,8 @@ pub(super) fn thesaurus(s: &mut Session, v: &Value) -> CmdResult {
             p.text.get(a..b).unwrap_or("").trim().to_lowercase()
         }
     };
-    let syn = T.iter().find(|(w, _)| *w == word).map(|(_, l)| l.to_vec()).unwrap_or_default();
-    Ok(json!({"word": word, "synonyms": syn}))
+    let (syn, ant) = super::thesaurus_data::lookup(&word);
+    Ok(json!({"word": word, "synonyms": syn, "antonyms": ant}))
 }
 
 #[cfg(test)]

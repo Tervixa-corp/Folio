@@ -12,11 +12,14 @@ use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
 mod changes;
 mod comments;
 mod proofing;
+mod thesaurus_data;
 
 pub(crate) use changes::StyleTarget;
 pub use changes::{
-    DELETION_TEXT_CHARS, DeletionBalloon, deletion_balloons, format_changes, has_deletions, has_format_changes, move_changes, tracking_json,
+    DELETION_TEXT_CHARS, DeletionBalloon, change_items, deletion_balloons, format_changes, has_deletions, has_format_changes, move_changes,
+    tracking_json,
 };
+pub use thesaurus_data::lookup as thesaurus_lookup;
 use changes::{list_changes, nav_change, resolve_all_then, resolve_sel_then, tracking_options};
 use comments::{
     comment_at_caret, comments_change, delete_comment, edit_comment, list_comments, nav_comment, new_comment, reply, validate_comment_id,
@@ -63,10 +66,25 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("review.nextChange", "Next Change", "Review › Changes", |s, _| nav_change(s, 1)).pure(),
         CommandSpec::new("review.previousChange", "Previous Change", "Review › Changes", |s, _| nav_change(s, -1)).pure(),
         CommandSpec::new("review.markup", "Display for Review", "Review › Tracking", |s, v| {
-            s.view.show_markup = p::str(v, "value").map(|m| m != "noMarkup" && m != "original").unwrap_or(!s.view.show_markup);
+            let mode = match p::str(v, "value") {
+                Some(raw) => crate::MarkupMode::parse(raw).unwrap_or(if s.view.show_markup {
+                    crate::MarkupMode::All
+                } else {
+                    crate::MarkupMode::NoMarkup
+                }),
+                None => {
+                    if s.view.show_markup {
+                        crate::MarkupMode::NoMarkup
+                    } else {
+                        crate::MarkupMode::All
+                    }
+                }
+            };
+            s.view.markup_mode = mode;
+            s.view.show_markup = matches!(mode, crate::MarkupMode::All | crate::MarkupMode::Simple);
             // Without markup, deletions leave the layout.
             s.relayout();
-            Ok(json!({"showMarkup": s.view.show_markup}))
+            Ok(json!({"showMarkup": s.view.show_markup, "mode": mode.code()}))
         })
         .pure(),
         CommandSpec::new("review.trackingOptions", "Track Changes Options", "Review › Tracking", tracking_options)

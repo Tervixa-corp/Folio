@@ -58,6 +58,12 @@ pub fn open(app: &WordApp) -> Vec<Pane> {
         (Pane::RestrictEditing, app.restrict.open),
         (Pane::Proofing, app.spelling_review.is_some()),
         (Pane::Comments, v.comments_pane),
+        (Pane::Selection, v.selection_pane),
+        (Pane::Reviewing, v.track_changes_pane),
+        (Pane::Thesaurus, v.thesaurus_pane),
+        (Pane::RevealFormatting, v.reveal_formatting_pane),
+        (Pane::Translator, v.translate_pane),
+        (Pane::VersionHistory, v.versions_pane),
     ]
     .into_iter()
     .filter_map(|(pane, shown)| shown.then_some(pane))

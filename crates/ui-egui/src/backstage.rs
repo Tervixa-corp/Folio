@@ -30,7 +30,7 @@ use crate::WordApp;
 pub(crate) use thumbs::TemplateThumbs;
 
 /// The side menu: page id, label and icon (#1714).
-const PAGES: [(&str, &str, &str); 11] = [
+const PAGES: [(&str, &str, &str); 12] = [
     ("home", "Home", "homeFolder"),
     ("new", "New", "blankPage"),
     ("open", "Open", "open"),
@@ -41,12 +41,13 @@ const PAGES: [(&str, &str, &str); 11] = [
     ("print", "Print", "print"),
     ("export", "Export", "export"),
     ("close", "Close", "close"),
+    ("account", "Account", "user"),
     ("options", "Options", "options"),
 ];
 
 /// The Backstage pages' keytips, as Word's (#4960): Alt, F, then a letter. One badge per page: Word's
 /// older Print Preview key (V) is not shown.
-pub(crate) const KEYTIPS: [(&str, &str); 10] = [
+pub(crate) const KEYTIPS: [(&str, &str); 11] = [
     ("home", "H"),
     ("new", "N"),
     ("open", "O"),
@@ -56,6 +57,7 @@ pub(crate) const KEYTIPS: [(&str, &str); 10] = [
     ("print", "P"),
     ("export", "E"),
     ("close", "C"),
+    ("account", "D"),
     ("options", "T"),
 ];
 
@@ -234,6 +236,7 @@ fn page_body(ui: &mut Ui, app: &mut WordApp, page: &str) {
         "info" => pages::info(ui, app),
         "recover" => pages::recovery(ui, app),
         "print" | "export" => pages::export(ui, app),
+        "account" => pages::account(ui, app),
         "options" => crate::options::page(app, ui),
         _ => home::home(ui, app),
     }
@@ -359,7 +362,7 @@ pub(crate) fn go_to_page(app: &mut WordApp, id: &str) {
 
 /// The Backstage pages that work while no document is open (#1129).
 fn works_without_document(page: &str) -> bool {
-    matches!(page, "home" | "new" | "open" | "options")
+    matches!(page, "home" | "new" | "open" | "account" | "options")
 }
 
 /// The built-in templates in gallery order: display label and the `file.new` template id.

@@ -142,6 +142,50 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params(r#"{"value"?: bool}"#)
         .pure(),
+        CommandSpec::new("view.selectionPane", "Selection Pane", "Layout › Arrange", |s, v| toggle(s, v, |x| &mut x.selection_pane))
+            .params(r#"{"value"?: bool}"#)
+            .pure(),
+        CommandSpec::new("view.reviewingPane", "Reviewing Pane", "Review › Tracking", |s, v| toggle(s, v, |x| &mut x.track_changes_pane))
+            .params(r#"{"value"?: bool}"#)
+            .pure(),
+        CommandSpec::new("view.thesaurusPane", "Thesaurus Pane", "Review › Proofing", |s, v| toggle(s, v, |x| &mut x.thesaurus_pane))
+            .params(r#"{"value"?: bool}"#)
+            .pure(),
+        CommandSpec::new("view.revealFormatting", "Reveal Formatting", "Home › Styles", |s, v| {
+            toggle(s, v, |x| &mut x.reveal_formatting_pane)
+        })
+        .params(r#"{"value"?: bool}"#)
+        .pure(),
+        CommandSpec::new("view.translatePane", "Translator Pane", "Review › Language", |s, v| toggle(s, v, |x| &mut x.translate_pane))
+            .params(r#"{"value"?: bool}"#)
+            .pure(),
+        CommandSpec::new("view.versionsPane", "Version History Pane", "File › Info", |s, v| toggle(s, v, |x| &mut x.versions_pane))
+            .params(r#"{"value"?: bool}"#)
+            .pure(),
+        CommandSpec::new("view.immersiveLineFocus", "Line Focus", "Immersive Reader › Immersive", |s, v| {
+            let lines = p::u64(v, "lines").unwrap_or(0);
+            let clamped = match lines {
+                1 | 3 | 5 => lines as u8,
+                _ => 0,
+            };
+            s.view.immersive_line_focus = clamped;
+            Ok(json!({"lines": clamped}))
+        })
+        .params(r#"{"lines": 0 | 1 | 3 | 5}"#)
+        .pure(),
+        CommandSpec::new("view.immersiveSyllables", "Syllables", "Immersive Reader › Immersive", |s, v| {
+            toggle(s, v, |x| &mut x.immersive_syllables)
+        })
+        .params(r#"{"value"?: bool}"#)
+        .pure(),
+        CommandSpec::new("view.immersiveTextSpacing", "Text Spacing", "Immersive Reader › Immersive", |s, v| {
+            let wide = p::bool(v, "value").unwrap_or(s.view.read_line_spacing.is_none());
+            s.view.read_line_spacing = wide.then_some(1.5);
+            s.relayout();
+            Ok(json!({"value": wide}))
+        })
+        .params(r#"{"value"?: bool}"#)
+        .pure(),
         CommandSpec::new("view.newWindow", "New Window", "View › Window", |s, _| {
             s.push_ui_request(json!({"open": "newWindow"}));
             sel_result(s)
@@ -304,6 +348,10 @@ fn mode(s: &mut Session, m: ViewMode, read: bool) -> CmdResult {
     }
     s.view.mode = m;
     s.view.read_mode = read;
+    if !read {
+        s.view.immersive_reader = false;
+        s.view.immersive_line_focus = 0;
+    }
     s.relayout();
     Ok(json!({"mode": m, "readMode": read}))
 }

@@ -3,8 +3,10 @@ use craft::keymap::CommandRef;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow}; // PLAN: assumed ribbon-w8 adds the craft-menu dependency and passes the `RibbonRow`
 use craft::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu, ToggleButton};
 use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
+use craft::ui::display::Divider;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
+use wordcraft_engine::MarkupMode;
 
 use super::common::{menu_button, stack_button};
 use super::language::language_menu;
@@ -99,27 +101,42 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .arrangement(Arrangement::Stacked)
                 .selected(app.session.doc.settings.track_changes)
                 .show(ui);
-            let all = app.session.view.show_markup;
+            let markup = app.session.view.markup_mode;
+            let show_markup = app.session.view.show_markup;
+            let markup_label = match markup {
+                MarkupMode::Simple => tl!("Simple Markup"),
+                MarkupMode::All => tl!("All Markup"),
+                MarkupMode::None => tl!("No Markup"),
+                MarkupMode::Original => tl!("Original"),
+            };
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                let face = stack_button(
-                    Button::new(if all { tl!("All Markup").to_string() } else { tl!("No Markup").to_string() }).icon(IconId::new("markup")),
-                );
+                let face = stack_button(Button::new(markup_label.to_string()).icon(IconId::new("markup")));
                 menu_button(ui, face, tl!("Display for Review").to_string(), Some("review.markup"), |ui, _| {
-                    MenuItem::command(CommandRef::with_params("review.markup", json!({"value": "all"})))
-                        .label(tl!("All Markup").to_string())
-                        .radio_mark(all)
+                    for (mode, label, val) in [
+                        (MarkupMode::Simple, "Simple Markup", "simple"),
+                        (MarkupMode::All, "All Markup", "all"),
+                        (MarkupMode::None, "No Markup", "noMarkup"),
+                        (MarkupMode::Original, "Original", "original"),
+                    ] {
+                        MenuItem::command(CommandRef::with_params("review.markup", json!({"value": val})))
+                            .label(tl!(label).to_string())
+                            .radio_mark(markup == mode)
+                            .show(ui);
+                    }
+                    Divider::horizontal().show(ui);
+                    MenuItem::command(CommandRef::new("review.showMarkup"))
+                        .label(tl!("Show Markup").to_string())
+                        .check(show_markup)
                         .show(ui);
-                    MenuItem::command(CommandRef::with_params("review.markup", json!({"value": "noMarkup"})))
-                        .label(tl!("No Markup").to_string())
-                        .radio_mark(!all)
+                    MenuItem::command(CommandRef::new("review.trackingOptions"))
+                        .label(tl!("Tracking Options…").to_string())
                         .show(ui);
                 });
-                stack_button(
-                    Button::command(CommandRef::new("review.changes"))
-                        .label(tl!("Reviewing Pane").to_string())
-                        .icon(IconId::new("reviewingPane")),
-                )
-                .show(ui);
+                ToggleButton::command(CommandRef::new("review.changes"))
+                    .label(tl!("Reviewing Pane").to_string())
+                    .icon(IconId::new("reviewingPane"))
+                    .selected(app.session.view.track_changes_pane)
+                    .show(ui);
             });
         },
     );

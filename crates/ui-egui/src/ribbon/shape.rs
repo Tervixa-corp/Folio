@@ -78,6 +78,30 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         _ => (None, None),
     };
     let theme = app.session.doc.settings.theme_colors.clone();
+    row.group(RibbonGroup::new("shape.insert", tl!("Insert Shapes"), IconId::new("shapes").into()), |ui| {
+        let change = Button::new(tl!("Change\nShape"))
+            .icon(IconId::new("shapes"))
+            .tooltip(tl!("Convert the selected shape to a different geometry"))
+            .arrangement(Arrangement::Stacked);
+        menu_button(ui, change, tl!("Change Shape"), Some("shape.change"), |ui, _| {
+            for (label, kind) in [
+                ("Rectangle", "rectangle"),
+                ("Rounded Rectangle", "roundedRectangle"),
+                ("Oval", "ellipse"),
+                ("Triangle", "triangle"),
+                ("Right Triangle", "rightTriangle"),
+                ("Diamond", "diamond"),
+                ("Right Arrow", "arrow"),
+                ("Left Arrow", "arrowLeft"),
+                ("Up Arrow", "arrowUp"),
+                ("Down Arrow", "arrowDown"),
+                ("Star", "star"),
+                ("Heart", "heart"),
+            ] {
+                MenuItem::command(CommandRef::with_params("shape.change", json!({"kind": kind}))).label(tl!(label)).show(ui);
+            }
+        });
+    });
     row.group(RibbonGroup::new("shape.styles", tl!("Shape Styles"), crate::icons::spec("shapeEffects")), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(ui, stack_button(Button::new(tl!("Shape Fill")).icon(IconId::new("shading"))), tl!("Shape Fill"), Some("shape.fill"), |ui, _| {
@@ -154,6 +178,11 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             rotate_menu(ui);
             align_menu(ui);
+            ToggleButton::command(CommandRef::new("view.selectionPane"))
+                .label(tl!("Selection Pane"))
+                .icon(IconId::new("selectionPane"))
+                .selected(app.session.view.selection_pane)
+                .show(ui);
         });
     });
     row.group(RibbonGroup::new("shape.size", tl!("Size"), crate::icons::spec("size")), |ui| {

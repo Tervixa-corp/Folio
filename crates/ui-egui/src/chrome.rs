@@ -5,6 +5,7 @@
 
 use crate::{StatusCount, StatusCounts, WordApp};
 
+pub(crate) mod dictate_bar;
 pub(crate) mod floating_dock;
 pub(crate) mod screen_bar;
 pub(crate) mod search;

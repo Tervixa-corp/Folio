@@ -76,6 +76,10 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
+            show_check(ui, app, "Selection Pane", "view.selectionPane", v.selection_pane);
+            show_check(ui, app, "Reveal Formatting", "view.revealFormatting", v.reveal_formatting_pane);
+        });
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             show_check(ui, app, "Quick Dock", "ui.floatingDock", app.ui.floating_dock);
         });
     });
@@ -140,10 +144,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("arrangeAll"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
-        Button::command(CommandRef::new("view.split"))
-            .label(tl!("Split").to_string())
+        ToggleButton::command(CommandRef::new("view.split"))
+            .label(if app.canvas.split_view { tl!("Remove\nSplit").to_string() } else { tl!("Split").to_string() })
             .icon(IconId::new("wordcraft.split"))
             .arrangement(Arrangement::Stacked)
+            .selected(app.canvas.split_view)
             .show(ui);
         // Across the app's windows (#322; `windows`), read in this pass.
         let w = app.session.windows.clone();

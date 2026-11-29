@@ -20,7 +20,9 @@ mod context_menu;
 mod design;
 mod draw;
 mod galleries;
+mod header_footer;
 mod home;
+mod immersive;
 mod insert;
 mod language;
 mod layout;
@@ -41,7 +43,9 @@ pub(crate) use common::weight_menu;
 pub(crate) use context_menu::command_menu;
 use design::design;
 use draw::draw;
+use header_footer::header_footer;
 use home::home;
+use immersive::immersive_reader;
 use insert::insert;
 #[cfg(test)]
 pub(crate) use language::PROOFING_LANGUAGES;
@@ -79,36 +83,35 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
 /// the body stands on its own lighter fill, ruled above and below.
 const RIBBON_LOOK: RibbonLook = RibbonLook::new(32, 17).arrow(10).row(22).tabs(3).body();
 
-/// Draws the Read toolbar or the full ribbon, switching to and from the contextual Equation and
-/// Outlining tabs and showing the available tab strip. The output carries the record of the ribbon's
-/// controls for the keytips.
+/// Automatically switches to a contextual tab when entering an equation, header/footer,
+/// Immersive Reader, or Outline view, and restores the prior tab on exit.
+fn sync_contextual_tab(app: &mut WordApp) {
+    let mut toggle = |active: bool, tab: &str, prev: &mut Option<String>, current: &mut String| {
+        if active {
+            if prev.is_none() {
+                *prev = Some(current.clone());
+                *current = tab.into();
+            }
+        } else if let Some(p) = prev.take()
+            && current == tab
+        {
+            *current = p;
+        }
+    };
+    toggle(app.session.math.is_some(), "Equation", &mut app.equation_prev_tab, &mut app.ui.tab);
+    toggle(app.session.in_header_footer(), "Header & Footer", &mut app.canvas.hf_prev_tab, &mut app.ui.tab);
+    toggle(app.session.view.immersive_reader, "Immersive Reader", &mut app.canvas.immersive_prev_tab, &mut app.ui.tab);
+    toggle(app.session.view.mode == wordcraft_layout::ViewMode::Outline, "Outlining", &mut app.outline_prev_tab, &mut app.ui.tab);
+}
+
+/// Draws the Read toolbar or the full ribbon, switching to and from contextual tabs and showing
+/// the available tab strip. The output carries the record of the ribbon's controls for keytips.
 pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
-    if app.session.view.read_mode {
+    if app.session.view.read_mode && !app.session.view.immersive_reader {
         reading_toolbar(app, ui);
         return no_ribbon();
     }
-    // Editing an equation brings up the Equation tab; leaving it goes back.
-    if app.session.math.is_some() {
-        if app.equation_prev_tab.is_none() {
-            app.equation_prev_tab = Some(app.ui.tab.clone());
-            app.ui.tab = "Equation".into();
-        }
-    } else if let Some(prev) = app.equation_prev_tab.take()
-        && app.ui.tab == "Equation"
-    {
-        app.ui.tab = prev;
-    }
-    // Outline view brings up the Outlining tab; closing it goes back.
-    if app.session.view.mode == wordcraft_layout::ViewMode::Outline {
-        if app.outline_prev_tab.is_none() {
-            app.outline_prev_tab = Some(app.ui.tab.clone());
-            app.ui.tab = "Outlining".into();
-        }
-    } else if let Some(prev) = app.outline_prev_tab.take()
-        && app.ui.tab == "Outlining"
-    {
-        app.ui.tab = prev;
-    }
+    sync_contextual_tab(app);
     // The tabs shown: File, the user's tabs in their order (Customize Ribbon, #379), then the
     // contextual ones (the Outlining tab right after File). A contextual tab (Table, Picture
     // Format) may be stored while the selection moved away, and a tab may have been hidden.
@@ -228,6 +231,8 @@ fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
         "Table Design" => table_design(row, app),
         "Table Layout" => table_layout(row, app),
         "Equation" if app.session.math.is_some() => crate::equation_tab::show(row, app),
+        "Header & Footer" => header_footer(row, app),
+        "Immersive Reader" => immersive_reader(row, app),
         "Picture Format" => picture_format(row, app),
         "Shape Format" => shape_format(row, app),
         "SmartArt Design" => smart_art_design(row, app),

@@ -7,6 +7,7 @@ use craft::ui::contract::{Bind, Gap, LeastWidth, Props as _, Show as _, ShowCont
 use craft::ui::display::Text;
 use craft::ui::form::{Field, FieldGroup};
 use craft::ui::layout_components::{Row, Stack};
+use craft::ui::runtime::env::Label;
 use craft::ui::text::TextField;
 use egui::Ui;
 use serde_json::json;
@@ -150,18 +151,21 @@ fn properties(ui: &mut Ui, app: &mut WordApp, _info: &serde_json::Value) {
     }
 }
 
-/// Protect Document › Encrypt with Password (#55): whether a password guards the document, and the buttons that set
-/// or remove it.
+/// Protect Document, Inspect Document, and Version History controls on File › Info.
 fn protect(ui: &mut Ui, app: &mut WordApp, info: &serde_json::Value) {
     subheading(ui, "Protect Document");
     let encrypted = info.get("encrypted").and_then(|v| v.as_bool()).unwrap_or(false);
+    let is_final = app.session.doc.settings.protection.as_deref() == Some("readOnly")
+        && app.session.doc.settings.protect_hash.is_empty();
     let _ = Text::new(if encrypted {
         label("A password is required to open this document.")
+    } else if is_final {
+        label("This document is marked as final (read-only). Click below to resume editing.")
     } else {
-        label("Anyone can open this document. Encrypt it with a password to keep it private.")
+        label("Anyone can open this document. Encrypt it, mark it as final, or restrict editing.")
     })
     .show(ui);
-    let _ = Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+    let _ = Row::new().wrap(true).gap(Gap::Tight).show(ui, |ui, _| {
         let name = if encrypted { label("Change Password…") } else { label("Encrypt with Password…") };
         if clicked(&Button::new(name).id_salt("info-encrypt").show(ui)) {
             let _ = app.run("file.encrypt", json!({}));
@@ -169,6 +173,102 @@ fn protect(ui: &mut Ui, app: &mut WordApp, info: &serde_json::Value) {
         if encrypted && clicked(&Button::new(label("Remove Password")).id_salt("info-unencrypt").show(ui)) {
             let _ = app.run("file.encrypt", json!({"password": null}));
         }
+        let final_label = if is_final { label("Edit Anyway (Unmark Final)") } else { label("Mark as Final") };
+        if clicked(&Button::new(final_label).id_salt("info-mark-final").show(ui)) {
+            let _ = app.run("file.markFinal", json!({"value": !is_final}));
+        }
+        if clicked(&Button::new(label("Restrict Editing…")).id_salt("info-restrict").show(ui)) {
+            app.ui.backstage = false;
+            let _ = app.run("ui.dialog", json!({"name": "restrictEditing"}));
+        }
+    });
+
+    subheading(ui, "Inspect & Manage Document");
+    let ver_count = app.session.versions.len();
+    let ver_label = if ver_count == 0 {
+        tl!("Version History…").to_owned()
+    } else {
+        format!("{} ({ver_count})", tl!("Version History…"))
+    };
+    let _ = Row::new().wrap(true).gap(Gap::Tight).show(ui, |ui, _| {
+        if clicked(
+            &Button::new(label("Inspect Document…"))
+                .id_salt("info-inspect")
+                .tooltip(tl!("Check the document for hidden metadata, comments, revisions, and personal information.").to_owned())
+                .show(ui),
+        ) {
+            let _ = app.run("file.inspect", json!({}));
+        }
+        if clicked(
+            &Button::new(Label::from(ver_label))
+                .id_salt("info-versions")
+                .tooltip(tl!("View, save, and restore document version snapshots.").to_owned())
+                .show(ui),
+        ) {
+            let _ = app.run("file.versions", json!({}));
+        }
+    });
+}
+
+/// Account / Folio page: product edition, author profile, theme preference, and update actions.
+pub(super) fn account(ui: &mut Ui, app: &mut WordApp) {
+    heading(ui, "Account");
+    let _ = Row::new().fill_width().gap(Gap::Section).show(ui, |ui, _| {
+        let _ = Stack::new().fill_width().gap(Gap::Section).show(ui, |ui, _| {
+            let _ = Stack::new().fill_width().gap(Gap::Tight).show(ui, |ui, _| {
+                subheading(ui, "Author Profile");
+                let mut name = app.session.author.clone();
+                let mut initials = app.session.initials.clone();
+                let name_edited = Field::new(label("User name"))
+                    .show(ui, |ui, _| TextField::new(label("User name"), Bind::bound(&mut name)).show(ui).value().is_some())
+                    .inner
+                    .unwrap_or(false);
+                if name_edited {
+                    let _ = app.run("file.setAuthor", json!({"author": name}));
+                }
+                let initials_edited = Field::new(label("Initials"))
+                    .show(ui, |ui, _| TextField::new(label("Initials"), Bind::bound(&mut initials)).show(ui).value().is_some())
+                    .inner
+                    .unwrap_or(false);
+                if initials_edited {
+                    let _ = app.run("file.options", json!({"initials": initials}));
+                }
+            });
+
+            let _ = Stack::new().fill_width().gap(Gap::Tight).show(ui, |ui, _| {
+                subheading(ui, "Folio Theme");
+                let _ = Row::new().wrap(true).gap(Gap::Tight).show(ui, |ui, _| {
+                    for appearance in crate::theme::Appearance::ALL {
+                        if clicked(
+                            &Button::new(label(appearance.label()))
+                                .id_salt(("account-theme", appearance.code()))
+                                .selected(app.ui.theme == appearance)
+                                .show(ui),
+                        ) {
+                            let _ = app.run("view.interfaceTheme", json!({"value": appearance.code()}));
+                        }
+                    }
+                });
+            });
+        });
+
+        let _ = Stack::new().fill_width().gap(Gap::Tight).show(ui, |ui, _| {
+            subheading(ui, "Product Information");
+            let _ = Text::new(format!("Folio {}", env!("CARGO_PKG_VERSION"))).show(ui);
+            let _ = Text::new(label("By Tervixa Corp (https://tervixa.in)")).show(ui);
+            let _ = Text::new(label("Standalone privacy-first word processor with full OOXML, ODF, PDF, and Markdown support.")).show(ui);
+            let _ = Row::new().wrap(true).gap(Gap::Tight).show(ui, |ui, _| {
+                if clicked(&Button::new(label("Check for Updates…")).id_salt("account-updates").show(ui)) {
+                    let _ = app.run("ui.checkForUpdates", json!({}));
+                }
+                if clicked(&Button::new(label("About Folio")).id_salt("account-about").show(ui)) {
+                    let _ = app.run("ui.dialog", json!({"name": "about"}));
+                }
+                if clicked(&Button::new(label("Options…")).id_salt("account-options").show(ui)) {
+                    app.ui.backstage_page = "options".into();
+                }
+            });
+        });
     });
 }
 
