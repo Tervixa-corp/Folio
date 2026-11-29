@@ -424,17 +424,26 @@ mod tests {
     }
 
     /// #7310: unimplemented Word feature catalog commands publish a disabled state so ribbon
-    /// buttons and keytips bound to them resolve disabled instead of falling back to enabled.
+    /// buttons and keytips bound to them resolve disabled instead of falling back to enabled,
+    /// while implemented platform commands (Dictate, Ink to Math, Translate) publish enabled.
     #[test]
     fn unimplemented_catalog_commands_publish_disabled_state() {
         let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
         let _ = app.command_input();
-        for id in ["tools.dictate", "draw.inkToMath", "review.translate", "review.blockAuthors"] {
+        for id in ["review.blockAuthors"] {
             assert!(app.session.registry.get(id).is_none(), "{id} is still an unimplemented stub");
             let state = app.command_states.get(&CommandRef::new(id));
             assert!(
                 state.is_some_and(|s| !s.is_enabled()),
                 "unimplemented catalog command {id} must publish an explicit disabled state, got {state:?}"
+            );
+        }
+        for id in ["tools.dictate", "draw.inkToMath", "review.translate"] {
+            assert!(app.session.registry.get(id).is_some(), "{id} should be registered in the engine");
+            let state = app.command_states.get(&CommandRef::new(id));
+            assert!(
+                state.is_some_and(|s| s.is_enabled()),
+                "implemented platform command {id} must publish an enabled state, got {state:?}"
             );
         }
     }

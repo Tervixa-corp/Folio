@@ -9,7 +9,7 @@ use craft::ui::menu::MenuItem;
 use craft::ui::primitives::FacePaint;
 use craft::ui::tile_grid::{CaptionPlace, Tile};
 
-use super::common::{menu_button, size_field};
+use super::common::{menu_button, size_field, stack_button};
 use super::{WordApp, json};
 use crate::equation_tab::pick_tile;
 
@@ -44,11 +44,10 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let idx = current.map_or(json!({}), |i| json!({"index": i}));
-            Button::command(CommandRef::with_params("smartArt.promote", idx.clone()))
-                .label(tl!("Promote").to_string())
-                .icon(IconId::new("promote"))
+            stack_button(Button::command(CommandRef::with_params("smartArt.promote", idx.clone())).label(tl!("Promote").to_string()).icon(IconId::new("promote")))
                 .show(ui);
-            Button::command(CommandRef::with_params("smartArt.demote", idx)).label(tl!("Demote").to_string()).icon(IconId::new("demote")).show(ui);
+            stack_button(Button::command(CommandRef::with_params("smartArt.demote", idx)).label(tl!("Demote").to_string()).icon(IconId::new("demote")))
+                .show(ui);
             ToggleButton::command(CommandRef::new("smartArt.textPane"))
                 .label(tl!("Text Pane").to_string())
                 .icon(IconId::new("textPane"))

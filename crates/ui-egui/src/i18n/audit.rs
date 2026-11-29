@@ -159,6 +159,7 @@ fn fresh_app(ctx: &egui::Context) -> WordApp {
     // Read Aloud holds each sentence instead of starting the system's speech engine: no sound on
     // machines that have one, and no worker thread failing at its own pace on machines that don't.
     app.session.read_aloud.backend = wordcraft_engine::speech::Backend::Hold;
+    app.session.dictation.backend = wordcraft_engine::dictate::DictateBackend::Hold;
     // Help › Check for Updates answers "up to date" instead of asking GitHub, whose rate limit
     // would otherwise put the updater's error text on screen.
     #[cfg(not(target_arch = "wasm32"))]

@@ -1,9 +1,9 @@
 use craft::behavior::{Mixed, Selection, SelectionChange, keyed};
 use craft::ui::buttons::Button;
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
+use craft::ui::contract::{Bind, CollectionEvent, Entry, Gap, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
 use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
+use craft::ui::display::{Divider, Text};
 use craft::ui::form::Field;
 use craft::ui::layout_components::Row;
 use craft::ui::list::{List, ListRow};
@@ -173,8 +173,10 @@ impl WordForm for TocForm {
         if let Some(Some(n)) = levels {
             self.levels = n.round().clamp(1.0, 9.0) as u8;
         }
-        // Options… and Modify… side by side, as in the old dialog.
+        // Options… and Modify… side by side, separated from the fields above.
+        Divider::horizontal().show(ui);
         let (options, modify) = Row::new()
+            .gap(Gap::Inline)
             .show(ui, |ui, _| {
                 let options = Button::new(Label::from(tl!("Options…").to_string())).show(ui).clicked();
                 let modify = Button::new(Label::from(tl!("Modify…").to_string())).show(ui).clicked();

@@ -1,0 +1,105 @@
+name: Full Workspace Test Gate
+
+on:
+  schedule:
+    # Nightly full workspace verification at 04:00 UTC
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      test_filter:
+        description: "Optional cargo test filter (blank runs all tests)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: folio-full-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  full-suite:
+    name: Full Tests — ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: Core Crates (geom, doc, docx, pdf, formats, proof, validate, mcp, xtask)
+            packages: >-
+              -p wordcraft-geom -p wordcraft-doc -p wordcraft-docx
+              -p wordcraft-pdf -p wordcraft-formats -p wordcraft-proof
+              -p wordcraft-validate -p wordcraft-control-key
+              -p wordcraft-mcp -p xtask
+          - suite: Engine (wordcraft-engine)
+            packages: -p wordcraft-engine
+          - suite: Layout (wordcraft-layout)
+            packages: -p wordcraft-layout
+          - suite: UI & Apps (wordcraft-ui-egui, folio-cli, folio)
+            packages: -p wordcraft-ui-egui -p folio-cli -p folio
+    steps:
+      - name: Checkout Folio
+        uses: actions/checkout@v4
+
+      - name: Read craft-i18n revision
+        id: i18n
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout craft-i18n
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: .ci/craft-i18n
+
+      - name: Checkout craft-fonts
+        uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: .ci/craft-fonts
+
+      - name: Install Linux graphics & font libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev \
+            libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers
+
+      - name: Install Rust 1.95
+        uses: dtolnay/rust-toolchain@1.95
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          save-if: "true"
+
+      - name: Run full crate test suite
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+          TEST_FILTER: ${{ inputs.test_filter }}
+        run: |
+          set +e
+          if [ -n "$TEST_FILTER" ]; then
+            cargo test ${{ matrix.packages }} -- "$TEST_FILTER" 2>&1 | tee /tmp/full-test.log
+          else
+            cargo test ${{ matrix.packages }} 2>&1 | tee /tmp/full-test.log
+          fi
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/full-test.log | tail -n 15 | while IFS= read -r line; do
+              echo "::error title=full-test::$line"
+            done
+            exit "$rc"
+          fi

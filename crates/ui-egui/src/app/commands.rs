@@ -1188,6 +1188,7 @@ fn input_dialog_other(id: &str, params: &Value) -> Option<&'static str> {
         "review.combine" if !has_value(params, "path") && !has_value(params, "text") => Some("combine"),
         "review.wordCount" if no_settings(params) => Some("wordCount"),
         "review.language" if no_settings(params) => Some("language"),
+        "review.translate" if !has_value(params, "to") && !has_value(params, "text") => Some("translate"),
         "tools.autocorrect" if no_settings(params) => Some("autoCorrect"),
         "tools.templates" => Some("templates"),
         // Macros without a name to run, define or delete shows its dialog (#4327); scripts get the list.

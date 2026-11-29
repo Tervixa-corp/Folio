@@ -10,6 +10,10 @@ on:
         description: "Release version (e.g. 3.0.0)"
         required: true
         default: "3.0.0"
+      channel:
+        description: "Release channel (stable or beta)"
+        required: false
+        default: "stable"
 
 permissions:
   contents: write
@@ -71,7 +75,7 @@ jobs:
           dotnet tool install --global wix --version 5.*
           wix extension add -g WixToolset.UI.wixext/5.0.2
 
-      - name: Build & Package Windows Release
+      - name: Build, Sign (optional) & Package Windows Release
         shell: pwsh
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
@@ -80,7 +84,17 @@ jobs:
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: "1"
           FOLIO_BUILD_SHA: ${{ github.sha }}
-        run: .\packaging\windows\package.ps1 -Arch ${{ matrix.arch }}
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+        run: |
+          $channel = if ("${{ inputs.channel }}") { "${{ inputs.channel }}" } else { "stable" }
+          .\packaging\windows\package.ps1 -Arch ${{ matrix.arch }} -Channel $channel
+
+      - name: Verify Release Manifest & SHA-256 Digests
+        shell: pwsh
+        run: |
+          cargo run -p xtask -- verify-manifest "dist\folio-release-manifest-${{ matrix.arch }}.json" dist
 
       - uses: actions/upload-artifact@v4
         with:
@@ -88,7 +102,7 @@ jobs:
           path: dist/*
 
   publish-release:
-    name: Publish GitHub Release
+    name: Verify Integrity & Publish GitHub Release
     needs: [build-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -97,6 +111,55 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: Verify Checksums & Assemble Combined Update Feed
+        run: |
+          cd artifacts
+          for f in SHA256SUMS-*.txt; do
+            echo "Verifying $f"
+            sha256sum -c "$f"
+          done
+          python3 - <<'PY'
+          import glob, hashlib, json, os
+
+          manifests = sorted(glob.glob("folio-release-manifest-*.json"))
+          assert manifests, "no folio-release-manifest-*.json files found"
+
+          combined = {
+              "schemaVersion": 1,
+              "product": "Folio",
+              "publisher": "Tervixa Corp",
+              "platforms": {},
+          }
+          for path in manifests:
+              with open(path, "r", encoding="utf-8") as fh:
+                  m = json.load(fh)
+              assert m["product"] == "Folio", f"unexpected product in {path}"
+              combined["version"] = m["version"]
+              combined["channel"] = m["channel"]
+              combined["publishedAt"] = m["publishedAt"]
+              combined["sha"] = m.get("sha", "")
+              for art in m["artifacts"]:
+                  name = art["name"]
+                  assert os.path.isfile(name), f"missing artifact {name}"
+                  actual_size = os.path.getsize(name)
+                  assert actual_size == art["sizeBytes"], f"{name}: size mismatch"
+                  h = hashlib.sha256()
+                  with open(name, "rb") as af:
+                      for chunk in iter(lambda: af.read(65536), b""):
+                          h.update(chunk)
+                  assert h.hexdigest() == art["sha256"], f"{name}: sha256 mismatch"
+              key = f'{m["platform"]}-{m["arch"]}'
+              combined["platforms"][key] = {
+                  "signed": m["signed"],
+                  "artifacts": m["artifacts"],
+              }
+
+          with open("folio-update-feed.json", "w", encoding="utf-8") as out:
+              json.dump(combined, out, indent=2)
+              out.write("\n")
+          print(f"Verified {len(manifests)} platform manifests and generated folio-update-feed.json")
+          PY
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

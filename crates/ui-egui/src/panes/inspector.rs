@@ -3,6 +3,7 @@ use craft::ui::contract::{Props, Show, ShowContainer};
 use craft::ui::display::{Shade, Text};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::sections::GroupBox;
+use craft::ui::style::TypeRole;
 use egui::Ui;
 use serde_json::{Value, json};
 
@@ -74,7 +75,7 @@ pub(super) fn inspector(app: &mut WordApp, ui: &mut Ui) {
 fn level_row(ui: &mut Ui, caption: &str, value: &str, none: bool, tip: &str, nothing_to_clear: bool) -> bool {
     let mut clicked = false;
     Stack::new().fill_width().show(ui, |ui, _| {
-        Text::new(tl!(caption).to_owned()).shade(Shade::Muted).show(ui);
+        Text::new(tl!(caption).to_owned()).role(TypeRole::Caption).shade(Shade::Muted).show(ui);
         Row::new().show(ui, |ui, _| {
             Text::new(value.to_owned()).shade(if none { Shade::Faint } else { Shade::Normal }).show(ui);
             let clear = IconButton::new(crate::icons::spec("clear")).label(tl!(tip).to_owned()).enabled(!nothing_to_clear).show(ui);

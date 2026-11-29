@@ -134,7 +134,7 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Test Folio Engine Insights, Templates, Ribbon, Catalog & PDF Metadata
+      - name: Test Folio Engine Insights, Templates, Ribbon, Catalog, Platform & PDF Metadata
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -144,7 +144,9 @@ jobs:
         run: |
           set +e
           (
-            cargo test -p wordcraft-engine --lib -- sample::tests cmd::review::proofing::tests ribbon::tests catalog::tests &&
+            cargo test -p wordcraft-engine --lib -- \
+              sample::tests cmd::review::proofing::tests ribbon::tests catalog::tests \
+              dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests &&
             cargo test -p wordcraft-pdf --lib -- metadata::tests
           ) 2>&1 | tee /tmp/test-engine.log
           rc=${PIPESTATUS[0]}
@@ -155,7 +157,7 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Test Folio UI (theme, alignment, spacing, ribbon, chrome, backstage, options & dialogs)
+      - name: Test Folio UI (theme, alignment, spacing, panes, ribbon, chrome, backstage, options & dialogs)
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -167,6 +169,9 @@ jobs:
           (
             cargo test -p wordcraft-ui-egui --lib -- \
               folio_theme os_window credits \
+              panes::tests \
+              app::command_board::tests \
+              equation_tab::placeholder_tests \
               chrome::tests::title_bar_export_pill \
               chrome::tests::title_bar_controls_never_overlap \
               chrome::tests::status_bar_texts_stop_before_the_controls \
@@ -179,11 +184,14 @@ jobs:
               ribbon::tests::picture_width_typed_in_pixels \
               ribbon::tests::shape_size_fields_use_the_interface_unit \
               ribbon::tests::bullets_dropdown_renders_compact_bullet_tiles \
+              ribbon::tests::unimplemented_stub_ribbon_buttons_are_disabled \
+              ribbon::tests::live_platform_ribbon_buttons_are_enabled \
               dialogs::tests::word_count_shows_label \
               dialogs::tests::the_title_bar_close_box_is_the_whole_corner \
               dialogs::tests::smartart_layout_cells_keep_productions_size \
               dialogs::tests::insert_chart_tiles_render_within_compact_bounds \
               dialogs::dialogs_ribbon::tests \
+              dialogs::dialogs_translate::tests \
               backstage::tests::info_properties_show_their_names_beside_the_fields \
               backstage::tests::print_preview_fills_the_page_beside_the_settings \
               backstage::tests::about_stays_at_the_bottom_of_a_side_menu_that_fits \
@@ -356,7 +364,7 @@ jobs:
           $parityOut | Select-Object -First 15
 
           # Verify all packaged Windows artifacts exist and are non-empty
-          foreach ($pat in @("dist\Folio-*-x64.msi", "dist\Folio-*-x64-Setup.exe", "dist\Folio-*-x64-portable.zip", "dist\SHA256SUMS-x64.txt")) {
+          foreach ($pat in @("dist\Folio-*-x64.msi", "dist\Folio-*-x64-Setup.exe", "dist\Folio-*-x64-portable.zip", "dist\SHA256SUMS-x64.txt", "dist\folio-release-manifest-x64.json")) {
             $f = Get-Item $pat -ErrorAction SilentlyContinue
             if (-not $f -or $f.Length -eq 0) {
               Write-Host "::error title=win-smoke::Missing or empty artifact matching $pat"
@@ -364,6 +372,10 @@ jobs:
             }
             Write-Host ("Artifact OK: {0} ({1:N0} bytes)" -f $f.Name, $f.Length)
           }
+
+          # Validate release manifest schema, file sizes, and SHA-256 digests with xtask
+          cargo run -p xtask -- verify-manifest dist\folio-release-manifest-x64.json dist
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::xtask verify-manifest failed ($LASTEXITCODE)"; exit 1 }
 
       - name: Run Windows control-key tests (release)
         shell: pwsh
@@ -384,4 +396,5 @@ jobs:
             dist/Folio-*-x64-Setup.exe
             dist/Folio-*-x64-portable.zip
             dist/SHA256SUMS-x64.txt
+            dist/folio-release-manifest-x64.json
           if-no-files-found: error

@@ -221,6 +221,13 @@ fn insert(s: &mut Session, v: &Value) -> CmdResult {
     insert_nodes_as_equation(s, nodes, v)
 }
 
+/// Inserts an equation parsed from `v` (`linear`, `latex`, `id` or `builtin`) for callers such as
+/// Draw › Ink to Math.
+pub(crate) fn insert_equation_from(s: &mut Session, v: &Value) -> CmdResult {
+    let nodes = nodes_from(v).ok_or_else(|| CmdError::Params("equation requires `linear` or `latex`".into()))?;
+    insert_nodes_as_equation(s, nodes, v)
+}
+
 /// Clears any editing session, deletes the selection, creates an equation object (display on an
 /// empty line unless the request overrides it), optionally opens editing at the first
 /// placeholder, and reports a content change.
