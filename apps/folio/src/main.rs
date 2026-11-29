@@ -323,7 +323,7 @@ fn text_args(arguments: Vec<std::ffi::OsString>) -> (Vec<String>, Vec<std::path:
             Err(a) if args.last().is_some_and(|p| matches!(p.as_str(), "--control" | "--control-token" | "--control-token-file")) => {
                 // Unlike `eprintln!`, never panics.
                 let (n, lossy) = (i + 1, a.to_string_lossy());
-                let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("wordcraft: argument {n} is not valid Unicode: {lossy}\n"));
+                let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("folio: argument {n} is not valid Unicode: {lossy}\n"));
                 std::process::exit(2);
             }
             Err(a) => files.push(a.into()),

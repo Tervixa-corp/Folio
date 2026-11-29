@@ -48,7 +48,8 @@ try {
 
     if (-not $SkipBuild) {
         $env:FOLIO_REQUIRE_WINRES = "1"
-        $env:RUSTFLAGS = "$env:RUSTFLAGS -C target-feature=+crt-static".Trim()
+        $FlagVar = "CARGO_TARGET_" + ($Target.ToUpper() -replace "-", "_") + "_RUSTFLAGS"
+        [Environment]::SetEnvironmentVariable($FlagVar, "-C target-feature=+crt-static")
         & cargo build --release --target $Target -p folio -p folio-cli
         if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
     }
@@ -86,14 +87,18 @@ try {
     }
 
     # 2. Inno Setup 6 EXE Setup Wizard (x64)
-    $Iscc = Get-Command iscc -ErrorAction SilentlyContinue
-    if (-not $Iscc) {
+    $IsccPath = $null
+    $IsccCmd = Get-Command iscc -ErrorAction SilentlyContinue
+    if ($IsccCmd) {
+        $IsccPath = $IsccCmd.Source
+    } else {
         $DefaultIscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-        if (Test-Path $DefaultIscc) { $Iscc = Get-Item $DefaultIscc }
+        if (Test-Path $DefaultIscc) { $IsccPath = $DefaultIscc }
     }
-    if ($Iscc -and $Arch -eq "x64") {
+    if ($IsccPath -and $Arch -eq "x64") {
         Write-Host "==> Building Inno Setup EXE installer..." -ForegroundColor Cyan
-        & $Iscc.FullName `
+        & $IsccPath `
+            "/Qp" `
             "/DVersion=$Version" `
             "/DBinDir=$BinDir" `
             "/DOutDir=$DistDir" `

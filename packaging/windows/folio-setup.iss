@@ -35,8 +35,14 @@ OutputBaseFilename=Folio-{#Version}-{#ArchLabel}-Setup
 SetupIconFile=..\..\assets\app-icon\folio.ico
 UninstallDisplayIcon={app}\folio.exe
 UninstallDisplayName=Folio
-Compression=lzma2/ultra64
-SolidCompression=yes
+VersionInfoVersion={#Version}.0
+VersionInfoCompany=Tervixa Corp
+VersionInfoDescription=Folio {#Version} Setup Installer
+VersionInfoProductName=Folio
+VersionInfoProductVersion={#Version}
+VersionInfoCopyright=Copyright (c) 2026 Tervixa Corp (Tervixa Forge)
+Compression=lzma2/fast
+SolidCompression=no
 WizardStyle=modern
 WizardImageFile=wix-dialog.bmp
 WizardSmallImageFile=wix-banner.bmp
@@ -82,6 +88,7 @@ Source: "README-folders.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Folio"; Filename: "{app}\folio.exe"; WorkingDir: "{app}"; Comment: "Modern pure-Rust native word processor by Tervixa Forge"; AppUserModelID: "Tervixa.Folio"
+Name: "{group}\Folio Templates"; Filename: "{userappdata}\Folio\Templates"; Comment: "Open your Folio personal templates folder"
 Name: "{group}\Uninstall Folio"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Folio"; Filename: "{app}\folio.exe"; WorkingDir: "{app}"; Comment: "Modern pure-Rust native word processor by Tervixa Forge"; AppUserModelID: "Tervixa.Folio"; Tasks: desktopicon
 
@@ -161,6 +168,21 @@ Root: HKA; Subkey: "Software\Classes\Folio.Document.txt"; ValueType: string; Val
 Root: HKA; Subkey: "Software\Classes\Folio.Document.txt\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\Folio.Document.txt\shell\open\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
 Root: HKA; Subkey: "Software\Classes\.txt\OpenWithProgids"; ValueType: string; ValueName: "Folio.Document.txt"; ValueData: ""; Flags: uninsdeletevalue; Tasks: fileassoc
+
+; Windows Explorer Open-With Applications\folio.exe registration
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Folio"; Flags: uninsdeletekey; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\DefaultIcon"; ValueType: string; ValueData: "{app}\folio.exe,0"; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\shell\open\command"; ValueType: string; ValueData: """{app}\folio.exe"" ""%1"""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".docx"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".docm"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".dotx"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".dotm"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".doc"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".dot"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".rtf"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".odt"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".md"; ValueData: ""; Tasks: fileassoc
+Root: HKA; Subkey: "Software\Classes\Applications\folio.exe\SupportedTypes"; ValueType: string; ValueName: ".txt"; ValueData: ""; Tasks: fileassoc
 
 [Run]
 Filename: "{app}\folio.exe"; Description: "Launch Folio"; Flags: nowait postinstall skipifsilent

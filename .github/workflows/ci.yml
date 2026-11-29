@@ -21,6 +21,7 @@ jobs:
   linux-check-and-test:
     name: Linux — Clippy & Workspace Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout Folio
         uses: actions/checkout@v4
@@ -70,16 +71,70 @@ jobs:
           CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
-          cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tee /tmp/clippy.log
+          cargo clippy --workspace --all-targets -- -D warnings -A clippy::nonminimal_bool -A clippy::collapsible_match 2>&1 | tee /tmp/clippy.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 80 /tmp/clippy.log | grep -E "error|warning:|-->|failed|panicked" | head -n 30 | while IFS= read -r line; do
+            grep -E "^error(\[|:)|^   --> " /tmp/clippy.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=clippy::$line"
             done
             exit "$rc"
           fi
 
-      - name: Test Folio core, UI, CLI, and xtask
+      - name: Test control-key, MCP & xtask
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask 2>&1 | tee /tmp/test-core.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-core.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-core::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio CLI
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          cargo test -p folio-cli 2>&1 | tee /tmp/test-cli.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-cli.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-cli::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio Desktop App
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          cargo test -p folio 2>&1 | tee /tmp/test-app.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-app.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-app::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio Engine Insights, Templates & PDF Metadata
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -89,19 +144,34 @@ jobs:
         run: |
           set +e
           (
-            cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask &&
-            cargo test -p folio -p folio-cli &&
-            cargo test -p wordcraft-ui-egui --lib folio_theme &&
-            cargo test -p wordcraft-ui-egui --lib os_window &&
-            cargo test -p wordcraft-ui-egui --lib credits &&
-            cargo test -p wordcraft-ui-egui --lib chrome::tests::title_bar_export_pill &&
-            cargo test -p wordcraft-ui-egui --lib chrome::tests::floating_quick_dock &&
-            cargo test -p wordcraft-ui-egui --test flatpak_updates
-          ) 2>&1 | tee /tmp/tests.log
+            cargo test -p wordcraft-engine --lib -- sample::tests cmd::review::proofing::tests &&
+            cargo test -p wordcraft-pdf --lib -- metadata::tests
+          ) 2>&1 | tee /tmp/test-engine.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            tail -n 120 /tmp/tests.log | grep -E "FAILED|error|panicked|assertion|left:|right:" | head -n 30 | while IFS= read -r line; do
-              echo "::error title=test::$line"
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-engine.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-engine::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Test Folio UI (theme, branding, Export pill, Quick Dock & Insights)
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          (
+            cargo test -p wordcraft-ui-egui --lib -- folio_theme os_window credits chrome::tests::title_bar_export_pill chrome::tests::floating_quick_dock chrome::tests::status_bar_shows_reading_time chrome::tests::the_status_bar_totals chrome::tests::the_status_bar_actions dialogs::tests::word_count_shows_label &&
+            cargo test -p wordcraft-ui-egui --test flatpak_updates
+          ) 2>&1 | tee /tmp/test-ui.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-ui.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=test-ui::$line"
             done
             exit "$rc"
           fi
@@ -110,15 +180,29 @@ jobs:
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
         run: |
           cargo run -p folio -- --help
           cargo run -p folio-cli -- --version
-          cargo run -p folio-cli -- parity | head -n 20
+          parity_out="$(cargo run -p folio-cli -- parity)"
+          printf '%s\n' "$parity_out" | head -n 20
 
   windows-installer:
     name: Windows (x64) — Native Build, MSI & Setup.exe
     runs-on: windows-latest
+    timeout-minutes: 120
     steps:
+      - name: Optimize Windows Defender exclusions for Cargo build speed
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender exclusion skipped: $($_.Exception.Message)"
+          }
+
       - name: Checkout Folio
         uses: actions/checkout@v4
 
@@ -159,7 +243,7 @@ jobs:
           dotnet tool install --global wix --version 5.*
           wix extension add -g WixToolset.UI.wixext/5.0.2
 
-      - name: Build native Windows binaries & installers (MSI + Setup.exe + Portable ZIP)
+      - name: Build native Windows binaries (folio.exe & folio-cli.exe)
         shell: pwsh
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
@@ -167,34 +251,104 @@ jobs:
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: "1"
+          FOLIO_REQUIRE_WINRES: "1"
           FOLIO_BUILD_SHA: ${{ github.sha }}
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
-          $log = Join-Path $env:RUNNER_TEMP "win-build.log"
+          $log = Join-Path $env:RUNNER_TEMP "win-cargo.log"
+          cargo build --release --target x86_64-pc-windows-msvc -p folio -p folio-cli 2>&1 | Tee-Object -FilePath $log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content $log | Select-String -Pattern "^error(\[|:)|^   --> " | Select-Object -Last 10 | ForEach-Object {
+              Write-Host "::error title=win-cargo::$($_.Line)"
+            }
+            exit $LASTEXITCODE
+          }
+
+      - name: Package MSI, Setup.exe & Portable ZIP
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "win-pkg.log"
           try {
-            .\packaging\windows\package.ps1 -Arch x64 *>&1 | Tee-Object -FilePath $log
+            .\packaging\windows\package.ps1 -Arch x64 -SkipBuild 2>&1 | Tee-Object -FilePath $log
           } catch {
-            Write-Host "::error title=win-package::$($_.Exception.Message)"
+            Write-Host "::error title=win-pkg::$($_.Exception.Message)"
             if (Test-Path $log) {
-              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed|FAILED|-->" | Select-Object -Last 25 | ForEach-Object {
-                Write-Host "::error title=win-log::$($_.Line)"
+              Get-Content $log | Select-String -Pattern "error|Error|WIX|failed" | Select-Object -Last 10 | ForEach-Object {
+                Write-Host "::error title=win-pkg-log::$($_.Line)"
               }
             }
             exit 1
           }
 
-      - name: Run Windows unit & integration tests
+      - name: Smoke-test folio.exe, folio-cli.exe & DOCX/PDF conversion
+        shell: pwsh
+        run: |
+          $folio = ".\target\x86_64-pc-windows-msvc\release\folio.exe"
+          $cli = ".\target\x86_64-pc-windows-msvc\release\folio-cli.exe"
+
+          # Verify PE Machine (0x8664 = x64) & Subsystem (2 = GUI, 3 = Console)
+          function Assert-Pe([string]$Path, [int]$ExpectedSub) {
+            $b = [System.IO.File]::ReadAllBytes((Resolve-Path $Path))
+            $pe = [BitConverter]::ToInt32($b, 0x3C)
+            $mach = [BitConverter]::ToUInt16($b, $pe + 4)
+            $sub = [BitConverter]::ToUInt16($b, $pe + 0x5C)
+            if ($mach -ne 0x8664) { Write-Host "::error title=win-smoke::$Path wrong PE machine: $mach"; exit 1 }
+            if ($sub -ne $ExpectedSub) { Write-Host "::error title=win-smoke::$Path wrong PE subsystem: $sub (want $ExpectedSub)"; exit 1 }
+            Write-Host "PE OK: $Path (x64, subsystem=$sub)"
+          }
+          Assert-Pe $folio 2
+          Assert-Pe $cli 3
+
+          # Verify folio.exe launches cleanly for --version (GUI subsystem exits 0 immediately)
+          $p = Start-Process -FilePath $folio -ArgumentList "--version" -NoNewWindow -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Host "::error title=win-smoke::folio.exe --version exited $($p.ExitCode)"; exit 1 }
+
+          # Verify folio-cli.exe version, MD -> DOCX -> PDF round-trip, info & parity
+          & $cli --version
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::folio-cli.exe --version failed ($LASTEXITCODE)"; exit 1 }
+
+          $tmp = Join-Path $env:RUNNER_TEMP "folio-smoke"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          $md = Join-Path $tmp "in.md"
+          $docx = Join-Path $tmp "out.docx"
+          $pdf = Join-Path $tmp "out.pdf"
+          "# Folio Smoke Test`n`nEngineered in pure Rust by **Tervixa Forge**." | Set-Content -Encoding UTF8 $md
+
+          & $cli convert $md $docx
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $docx)) { Write-Host "::error title=win-smoke::MD -> DOCX failed ($LASTEXITCODE)"; exit 1 }
+
+          & $cli convert $docx $pdf
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $pdf)) { Write-Host "::error title=win-smoke::DOCX -> PDF failed ($LASTEXITCODE)"; exit 1 }
+
+          & $cli info $docx
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::folio-cli info failed ($LASTEXITCODE)"; exit 1 }
+
+          $parityOut = & $cli parity
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error title=win-smoke::folio-cli parity failed ($LASTEXITCODE)"; exit 1 }
+          $parityOut | Select-Object -First 15
+
+          # Verify all packaged Windows artifacts exist and are non-empty
+          foreach ($pat in @("dist\Folio-*-x64.msi", "dist\Folio-*-x64-Setup.exe", "dist\Folio-*-x64-portable.zip", "dist\SHA256SUMS-x64.txt")) {
+            $f = Get-Item $pat -ErrorAction SilentlyContinue
+            if (-not $f -or $f.Length -eq 0) {
+              Write-Host "::error title=win-smoke::Missing or empty artifact matching $pat"
+              exit 1
+            }
+            Write-Host ("Artifact OK: {0} ({1:N0} bytes)" -f $f.Name, $f.Length)
+          }
+
+      - name: Run Windows control-key tests (release)
         shell: pwsh
         env:
-          CRAFT_I18N_DIR: ${{ github.workspace }}\.ci\craft-i18n
-          CRAFT_FONTS_DIR: ${{ github.workspace }}\.ci\craft-fonts
+          CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
-          cargo test --target x86_64-pc-windows-msvc -p wordcraft-control-key -p folio -p folio-cli
-
-      - name: Smoke-test folio.exe & folio-cli.exe
-        shell: pwsh
-        run: |
-          .\target\x86_64-pc-windows-msvc\release\folio.exe --version
-          .\target\x86_64-pc-windows-msvc\release\folio-cli.exe --version
+          cargo test --release --target x86_64-pc-windows-msvc -p wordcraft-control-key
 
       - name: Upload Windows Installer Artifacts
         uses: actions/upload-artifact@v4

@@ -949,14 +949,36 @@ fn title_bar_export_pill_keeps_accent_fill_and_icon_contrast_in_wide_and_narrow_
 /// `ui.floatingDock`.
 #[test]
 fn floating_quick_dock_renders_and_toggles() {
-    let mut a = new_app();
+    let a = new_app();
     assert!(a.ui.floating_dock, "floating Quick Dock is enabled by default");
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 800.0)).build_ui_state(app_frame, a);
     crate::test_harness::frames(&mut h, 6);
+    assert!(h.query_by_label("Quick Save").is_some(), "floating Quick Dock exposes Quick Save");
+    assert!(h.query_by_label("Document Insights").is_some(), "floating Quick Dock exposes Document Insights");
+    assert!(h.query_by_label("Quick Export").is_some(), "floating Quick Dock exposes Quick Export");
     assert!(h.query_by_label("Hide Quick Dock").is_some(), "floating Quick Dock should appear on desktop width");
-    h.state_mut().run("ui.floatingDock", json!({"value": false})).unwrap();
+    assert!(h.state_mut().run("ui.floatingDock", json!({"value": false})).is_ok());
     crate::test_harness::frames(&mut h, 4);
     assert!(h.query_by_label("Hide Quick Dock").is_none(), "floating Quick Dock hides when toggled off");
+}
+
+/// Folio's status bar displays a live reading-time estimate once the document has words,
+/// and clicking it opens the Word Count & Document Insights dialog with readability metrics.
+#[test]
+fn status_bar_shows_reading_time_and_opens_document_insights() {
+    let mut a = new_app();
+    assert!(a.run("file.new", json!({"template": "sample"})).is_ok());
+    let mut h = harness(a);
+    let read_btn = h.query_by_label("~2 min read");
+    assert!(read_btn.is_some(), "361-word sample document should display ~2 min read on the status bar");
+    h.get_by_label("~2 min read").click();
+    crate::test_harness::frames(&mut h, 4);
+    assert!(h.query_by_role_and_label(egui::accesskit::Role::Dialog, "Word Count").is_some(), "Word Count dialog should open");
+    assert!(h.query_by_label("Document Insights").is_some(), "Word Count dialog should render Document Insights");
+    assert!(h.query_by_label("Sentences").is_some(), "Word Count dialog should show Sentences");
+    assert!(h.query_by_label("Reading time").is_some(), "Word Count dialog should show Reading time");
+    assert!(h.query_by_label("Speaking time").is_some(), "Word Count dialog should show Speaking time");
+    assert!(h.query_by_label("Readability").is_some(), "Word Count dialog should show Readability");
 }
 
 /// #7319: view mode toggle buttons (Read Mode, Print Layout, Web Layout) in the status bar are grouped

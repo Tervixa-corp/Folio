@@ -31,7 +31,7 @@ fn italic() -> CharProps {
 pub fn sample_document() -> Document {
     let mut d = Document::new();
     d.core.title = "The Open Studio Handbook".into();
-    d.core.creator = "WordCraft".into();
+    d.core.creator = "Folio".into();
     let mut b: Vec<Block> = Vec::new();
     b.push(Block::Para(styled("The Open Studio Handbook", "Title")));
     b.push(Block::Para(styled("How a small community of makers shares space, tools and time", "Subtitle")));
@@ -138,9 +138,100 @@ pub fn sample_document() -> Document {
     d
 }
 
+fn styled_table<const COLS: usize>(rows: &[[&str; COLS]]) -> Table {
+    let mut t = Table::new(rows.len(), COLS, 468.0);
+    t.props.style = Some("GridTable4AccentBlue".into());
+    for (r, row) in rows.iter().enumerate() {
+        for (c, txt) in row.iter().enumerate() {
+            if let Some(cell) = t.rows.get_mut(r).and_then(|x| x.cells.get_mut(c)) {
+                cell.blocks = vec![para_block(para(txt))];
+            }
+        }
+    }
+    if let Some(r) = t.rows.first_mut() {
+        r.props.header = true;
+    }
+    t
+}
+
+/// A structured meeting notes template with agenda bullets and an action-items table.
+pub fn meeting_notes() -> Document {
+    let mut d = Document::new();
+    d.core.title = "Meeting Notes".into();
+    d.core.creator = "Folio".into();
+    let mut num = (*d.numbering).clone();
+    let bullets = num.add_list(ListKind::Bullet);
+    d.numbering = Arc::new(num);
+
+    let mut b: Vec<Block> = Vec::new();
+    b.push(Block::Para(styled("Meeting Notes", "Title")));
+    let date = crate::cmd::insert::format_date("MMMM d, yyyy");
+    b.push(Block::Para(styled(&format!("{date} · Facilitator: Your Name · Attendees: Team"), "Subtitle")));
+
+    b.push(Block::Para(styled("Agenda", "Heading1")));
+    for item in [
+        "Review progress against current milestones and open blockers.",
+        "Confirm scope, ownership, and delivery dates for the next sprint.",
+        "Capture key decisions and follow-up action items.",
+    ] {
+        let mut p = para(item).styled("ListParagraph");
+        p.props.numbering = Some(NumRef { num: bullets, level: 0 });
+        b.push(Block::Para(p));
+    }
+
+    b.push(Block::Para(styled("Discussion & Decisions", "Heading1")));
+    b.push(Block::Para(para("Summarize key discussion points, trade-offs, and agreements reached during the session.")));
+
+    b.push(Block::Para(styled("Action Items", "Heading1")));
+    let actions = [
+        ["Owner", "Action Item", "Due Date", "Status"],
+        ["Alex", "Finalize release checklist and test plan", "Friday", "In progress"],
+        ["Priya", "Share updated architecture notes with the team", "Tuesday", "Open"],
+        ["Sam", "Schedule customer feedback walkthrough", "Next week", "Open"],
+    ];
+    b.push(Block::Table(styled_table(&actions)));
+    d.body = b.into_iter().map(Arc::new).collect();
+    d
+}
+
+/// A structured project proposal template with executive summary, solution, and milestones table.
+pub fn project_proposal() -> Document {
+    let mut d = Document::new();
+    d.core.title = "Project Proposal".into();
+    d.core.creator = "Folio".into();
+
+    let mut b: Vec<Block> = vec![
+        Block::Para(styled("Project Proposal", "Title")),
+        Block::Para(styled("Prepared by Your Team · Version 1.0", "Subtitle")),
+        Block::Para(styled("Executive Summary", "Heading1")),
+        Block::Para(para(
+            "State the core objective, expected impact, and target timeline in three concise sentences so stakeholders can evaluate the proposal at a glance.",
+        )),
+        Block::Para(styled("Problem Statement", "Heading1")),
+        Block::Para(para("Describe the current bottleneck, who is affected, and the measurable cost of leaving it unresolved.")),
+        Block::Para(styled("Proposed Solution", "Heading1")),
+        Block::Para(para("Outline the recommended approach, key deliverables, and why this design outperforms the alternatives.")),
+        Block::Para(styled("Milestones & Schedule", "Heading1")),
+    ];
+    let schedule = [
+        ["Phase", "Deliverable", "Target", "Owner"],
+        ["1. Discovery", "Requirements specification and design review", "Week 2", "Product"],
+        ["2. Implementation", "Core build, unit coverage, and internal beta", "Week 6", "Engineering"],
+        ["3. Launch", "Documentation, rollout, and post-launch review", "Week 8", "Operations"],
+    ];
+    b.push(Block::Table(styled_table(&schedule)));
+    b.push(Block::Para(styled("Budget & Resources", "Heading1")));
+    b.push(Block::Para(para("List estimated tooling, staffing, and infrastructure needs together with key assumptions.")));
+    b.push(Block::Para(styled("Next Steps", "Heading1")));
+    b.push(Block::Para(para("Confirm approval, assign milestone owners, and kick off Phase 1.")));
+    d.body = b.into_iter().map(Arc::new).collect();
+    d
+}
+
 /// A block-style letter.
 pub fn letter() -> Document {
     let mut d = Document::new();
+    d.core.creator = "Folio".into();
     let lines: Vec<Paragraph> = vec![
         styled("Your Name", "Title"),
         para("123 Your Street · City, ST 00000 · you@example.com"),
@@ -167,6 +258,7 @@ pub fn letter() -> Document {
 /// A one-page résumé.
 pub fn resume() -> Document {
     let mut d = Document::new();
+    d.core.creator = "Folio".into();
     let mut b: Vec<Block> =
         vec![Block::Para(styled("Alex Rivera", "Title")), Block::Para(para("Illustrator · alex@example.com · portfolio.example.com"))];
     for (head, items) in [
@@ -191,6 +283,7 @@ pub fn resume() -> Document {
 /// A report with a cover heading and sections.
 pub fn report() -> Document {
     let mut d = Document::new();
+    d.core.creator = "Folio".into();
     let b: Vec<Block> = vec![
         Block::Para(styled("Report Title", "Title")),
         Block::Para(styled("Subtitle or date", "Subtitle")),
@@ -210,12 +303,13 @@ pub fn report() -> Document {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{letter, meeting_notes, project_proposal, report, resume, sample_document};
 
     #[test]
     fn samples_are_valid() {
         assert_eq!(sample_document().word_count(), 361);
-        for d in [sample_document(), letter(), resume(), report()] {
+        for d in [sample_document(), meeting_notes(), project_proposal(), letter(), resume(), report()] {
+            assert_eq!(d.core.creator, "Folio");
             assert!(d.word_count() > 5);
             let l = wordcraft_layout::layout(&d, &mut wordcraft_layout::LayoutCache::new(), &Default::default());
             assert!(!l.pages.is_empty());

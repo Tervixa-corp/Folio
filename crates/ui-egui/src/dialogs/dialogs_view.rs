@@ -8,12 +8,13 @@ use craft::ui::buttons::Button;
 use craft::ui::choice::{Checkbox, Radio, RadioGroup};
 use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::Text;
+use craft::ui::display::{Divider, Shade, Text};
 use craft::ui::form::{SliderField, SliderFieldLayout};
 use craft::ui::layout_components::{Grid, Row};
 use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::runtime::env::{Label, UnitKind};
 use craft::ui::sections::{DialogRole, FooterButton};
+use craft::ui::style::TypeRole;
 use craft::ui::value_drag::SliderScale;
 
 use super::host::{DialogHooks, Settle, open_with};
@@ -66,7 +67,41 @@ const ROWS: [(&str, &str); 6] = [
 /// The Word Count table's columns: the labels, then the counts.
 const COUNT_COLUMNS: [ColumnWidth; 2] = [ColumnWidth::Content; 2];
 
-/// The Word Count dialog.
+fn format_duration_row(stats: &Value, seconds_key: &str, minutes_key: &str) -> String {
+    let secs = stats.get(seconds_key).and_then(Value::as_u64).unwrap_or(0);
+    if secs == 0 {
+        return tl!("0 min").to_string();
+    }
+    if secs < 60 {
+        return tl!("< 1 min").to_string();
+    }
+    let mins = stats.get(minutes_key).and_then(Value::as_u64).unwrap_or(1);
+    format!("~{mins} min")
+}
+
+fn format_readability_row(stats: &Value) -> String {
+    let Some(ease) = stats.get("fleschReadingEase").and_then(Value::as_f64) else {
+        return "—".to_string();
+    };
+    let level = stats.get("readingLevel").and_then(Value::as_str).unwrap_or("");
+    let grade = stats.get("fleschKincaidGrade").and_then(Value::as_f64);
+    match (level.is_empty(), grade) {
+        (false, Some(g)) => format!("{ease:.1} — {level} (Grade {g:.1})"),
+        (false, None) => format!("{ease:.1} — {level}"),
+        (true, _) => format!("{ease:.1}"),
+    }
+}
+
+fn format_avg_words_row(stats: &Value) -> String {
+    let sentences = stats.get("sentences").and_then(Value::as_u64).unwrap_or(0);
+    if sentences == 0 {
+        return "—".to_string();
+    }
+    let avg = stats.get("avgWordsPerSentence").and_then(Value::as_f64).unwrap_or(0.0);
+    format!("{avg:.1}")
+}
+
+/// The Word Count & Document Insights dialog.
 pub(crate) struct WordCountDialog {
     /// The counts of the last `prepare`.
     stats: Option<Value>,
@@ -108,6 +143,22 @@ impl StackDialog for WordCountDialog {
                         let text = stats.get(key).map(Value::to_string).unwrap_or_default();
                         Text::new(Label::from(tl!(label).to_string())).show(ui);
                         Text::new(Label::from(text)).show(ui);
+                    }
+                });
+                Divider::horizontal().show(ui);
+                Text::new(Label::from(tl!("Document Insights").to_string())).role(TypeRole::Label).shade(Shade::Muted).show(ui);
+                let sentences = stats.get("sentences").map(Value::to_string).unwrap_or_else(|| "0".to_string());
+                let insight_rows = [
+                    (tl!("Sentences").to_string(), sentences),
+                    (tl!("Reading time").to_string(), format_duration_row(&stats, "readingTimeSeconds", "readingTimeMinutes")),
+                    (tl!("Speaking time").to_string(), format_duration_row(&stats, "speakingTimeSeconds", "speakingTimeMinutes")),
+                    (tl!("Avg. words / sentence").to_string(), format_avg_words_row(&stats)),
+                    (tl!("Readability").to_string(), format_readability_row(&stats)),
+                ];
+                Grid::new(&COUNT_COLUMNS).gap(Gap::Section).show(ui, |ui, _| {
+                    for (label, value) in &insight_rows {
+                        Text::new(Label::from(label.clone())).show(ui);
+                        Text::new(Label::from(value.clone())).show(ui);
                     }
                 });
                 let toggled = Checkbox::new(Bind::given(*include))
