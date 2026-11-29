@@ -254,6 +254,7 @@ impl Session {
             review_style: _,
             user_dict_path: _,
             default_user_dict_path: _,
+            versions_dir: _,
             clipboard: _,
             clipboard_text: _,
             clipboard_html: _,

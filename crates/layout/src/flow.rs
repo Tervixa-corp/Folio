@@ -1186,6 +1186,7 @@ fn next_first_line(ctx: &mut Ctx, block: usize, width: f32, depth: usize, new_pa
                         show_hidden: ctx.opts.show_hidden,
                         field_codes: ctx.opts.field_codes,
                         hide_deleted: ctx.opts.hides_deleted(StoryRef::Body),
+                        hide_inserted: ctx.opts.hide_inserted,
                         table: None,
                         proofing: None,
                         typing_word: None,

@@ -23,8 +23,13 @@ impl Session {
         let spacing = if self.view.read_mode { self.view.read_line_spacing.map(f32::to_bits) } else { None };
         // Deletions in balloons depend on the view (the Comments pane, Read Mode, side by side), so
         // a view change that moves them in or out of the text lays it out again.
-        let hide_deleted = !self.view.show_markup;
-        let deleted = (hide_deleted, self.prefs.markup.hidden_deletions(), self.revisions_in_balloons());
+        let hide_deleted = match self.view.markup_mode {
+            crate::MarkupMode::Simple | crate::MarkupMode::NoMarkup => true,
+            crate::MarkupMode::Original => false,
+            crate::MarkupMode::All => !self.view.show_markup,
+        };
+        let hide_inserted = self.view.markup_mode == crate::MarkupMode::Original;
+        let deleted = (hide_deleted, hide_inserted, self.prefs.markup.hidden_deletions(), self.revisions_in_balloons());
         let outline = (mode == ViewMode::Outline).then(|| self.view.outline.view());
         let shown = (self.view.marks || self.prefs.marks.hidden, self.view.field_codes);
         // A dictionary or Language pack installed, removed or edited (in this document's window or
@@ -63,8 +68,9 @@ impl Session {
             read_line_spacing: spacing.map(f32::from_bits),
             show_hidden: shown.0,
             hide_deleted,
-            hide_marked: deleted.1,
-            deletions_in_balloons: deleted.2,
+            hide_inserted,
+            hide_marked: deleted.2,
+            deletions_in_balloons: deleted.3,
             proofing: self.view.proofing,
             numeral: self.view.numeral.resolve(SYSTEM_LOCALE.get().map(String::as_str)),
             comment_balloons: false,

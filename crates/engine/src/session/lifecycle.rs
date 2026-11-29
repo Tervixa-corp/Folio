@@ -98,6 +98,7 @@ impl Session {
             file_name,
             user_dict_path: None,
             default_user_dict_path: None,
+            versions_dir: None,
             dirty,
             clipboard: None,
             pending_move,

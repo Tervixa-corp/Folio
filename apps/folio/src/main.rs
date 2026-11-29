@@ -372,7 +372,7 @@ fn open_non_unicode(app: &mut WordApp, path: &std::path::Path) {
 
 /// Writes `message` and a newline to standard error. Unlike `eprintln!`, never panics.
 fn complain(message: std::fmt::Arguments<'_>) {
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("wordcraft: {message}\n"));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("folio: {message}\n"));
 }
 
 fn initialize_nightly_process_identity() -> Result<(), process_identity::IdentityError> {
@@ -579,7 +579,7 @@ fn main() -> eframe::Result {
     // Nightly runs the Launcher's documents only: no control server, token file or automation
     // switch, and none inherited from a stable launch's environment.
     if launch_profile::current().is_nightly() && (control.port.is_some() || control.token.is_some() || control.token_file.is_some()) {
-        complain(format_args!("a WordCraft Nightly window does not start a control server; open documents through ArtCraft Launcher"));
+        complain(format_args!("a Folio Nightly window does not start a control server"));
         std::process::exit(2);
     }
     let nightly = launch_profile::current().is_nightly();
@@ -687,7 +687,7 @@ fn main() -> eframe::Result {
         }
     };
     let session_health_warning: Option<String> = health_unavailable.then(|| {
-        "WordCraft Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+        "Folio Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
             .to_string()
     });
     let previous_nightly_unclean = nightly_record.as_ref().is_some_and(nightly_session::Session::previous_unclean);
@@ -780,6 +780,7 @@ fn main() -> eframe::Result {
                 if let Err(e) = app.session.enable_recovery(dir.join("recovery"), Arc::new(move || ctx.request_repaint())) {
                     log::warn!("local recovery unavailable: {e}");
                 }
+                app.session.set_versions_dir(dir.join("versions"));
             }
             let mut control_server = None;
             if !nightly
@@ -812,7 +813,7 @@ fn main() -> eframe::Result {
             }
             if previous_nightly_unclean {
                 app.status_long(
-                    "The previous WordCraft Nightly session did not finish normally. You can report a problem from Help › About. No diagnostics have been sent.",
+                    "The previous Folio Nightly session did not finish normally. You can report a problem from Help › About. No diagnostics have been sent.",
                 );
                 noticed_in_window.store(true, std::sync::atomic::Ordering::Relaxed);
             }

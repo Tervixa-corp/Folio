@@ -145,7 +145,11 @@ jobs:
           set +e
           (
             cargo test -p wordcraft-engine --lib -- \
-              sample::tests cmd::review::proofing::tests ribbon::tests catalog::tests \
+              sample::tests cmd::review::proofing::tests cmd::review::thesaurus_data::tests \
+              cmd::review::tests::four_markup_modes_render_distinctly \
+              cmd::review::tests::immersive_syllables_paints_dot_markers \
+              cmd::review::tests::selection_pane_hides_inline_object_and_renames_it \
+              versions::tests ribbon::tests catalog::tests \
               dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests \
               cmd::insert::media::tests cmd::protect::tests::block_authors_locks_and_toggles_author_range &&
             cargo test -p wordcraft-pdf --lib -- metadata::tests

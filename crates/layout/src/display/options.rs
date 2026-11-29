@@ -40,6 +40,12 @@ pub struct DisplayOptions {
     pub dim_body: bool,
     /// Show tracked changes as markup (coloured, underlined/struck).
     pub markup: bool,
+    /// Simple Markup mode: hide deletions and inline redlines, keeping red margin change bars.
+    pub simple_markup: bool,
+    /// Original mode: hide tracked insertions and show deletions as plain pre-edit text.
+    pub original_markup: bool,
+    /// Immersive Reader syllable breaks: paint subtle middle-dots between syllables.
+    pub syllables: bool,
     /// Show on-screen-only marks: equation placeholders and prompts (never in print or PDF).
     pub placeholders: bool,
     /// Review › Hide Ink: leave ink strokes out (they stay in the document).
@@ -59,6 +65,9 @@ impl Default for DisplayOptions {
             dim_header: true,
             dim_body: false,
             markup: true,
+            simple_markup: false,
+            original_markup: false,
+            syllables: false,
             placeholders: false,
             hide_ink: false,
             revisions: MarkupOptions::default(),

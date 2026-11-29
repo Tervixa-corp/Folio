@@ -102,11 +102,33 @@ pub fn specs() -> Vec<CommandSpec> {
             } else {
                 None
             };
+            let delete = if v.get("delete").is_some_and(|x| !x.is_null()) {
+                let i = p::u64(v, "delete").ok_or_else(|| CmdError::Params("delete (non-negative integer) is required".into()))?;
+                let i = usize::try_from(i).map_err(|_| CmdError::Params("no such version".into()))?;
+                if i >= s.versions.len() {
+                    return Err(CmdError::Params("no such version".into()));
+                }
+                crate::cmd::protect::check_version_restore(s)?;
+                Some(i)
+            } else {
+                None
+            };
+            let mut mutated = false;
             if let Some(label) = p::str(v, "save") {
                 s.versions.push((label.to_string(), crate::cmd::now_iso(), s.doc.clone()));
                 if s.versions.len() > 50 {
                     s.versions.remove(0);
                 }
+                mutated = true;
+            }
+            if let Some(idx) = delete
+                && idx < s.versions.len()
+            {
+                s.versions.remove(idx);
+                mutated = true;
+            }
+            if mutated {
+                s.persist_versions();
             }
             if let Some((_, _, d)) = restore {
                 s.checkpoint("Restore Version");
@@ -129,7 +151,7 @@ pub fn specs() -> Vec<CommandSpec> {
             }
             Ok(Value::Array(s.versions.iter().enumerate().map(|(i, (l, d, _))| json!({"index": i, "label": l, "date": d})).collect()))
         })
-        .params(r#"{"save"?: label, "restore"?: index}"#)
+        .params(r#"{"save"?: label, "restore"?: index, "delete"?: index}"#)
         .pure(),
         CommandSpec::new("file.recover", "Recover Unsaved Documents", "File › Info", |s, v| s.recover(v))
         .params(r#"{"restore"?: recoveryId, "discard"?: recoveryId, "refresh"?: true}; desktop only; returns {enabled,busy,documents,error}; restore loads asynchronously without a file path"#)
@@ -358,8 +380,17 @@ pub fn specs() -> Vec<CommandSpec> {
             .pure(),
         CommandSpec::new("review.showMarkup", "Show Markup", "Review › Tracking", |s, v| {
             s.view.show_markup = p::bool(v, "value").unwrap_or(!s.view.show_markup);
+            s.view.markup_mode = if s.view.show_markup {
+                if matches!(s.view.markup_mode, crate::MarkupMode::NoMarkup | crate::MarkupMode::Original) {
+                    crate::MarkupMode::All
+                } else {
+                    s.view.markup_mode
+                }
+            } else {
+                crate::MarkupMode::NoMarkup
+            };
             s.relayout();
-            Ok(json!({"value": s.view.show_markup}))
+            Ok(json!({"value": s.view.show_markup, "mode": s.view.markup_mode.code()}))
         })
         .pure(),
         CommandSpec::new("review.editor", "Editor", "Home › Editor", |s, v| s.run("review.spelling", v)).pure(),

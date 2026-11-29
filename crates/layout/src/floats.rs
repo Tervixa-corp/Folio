@@ -19,13 +19,24 @@ pub(crate) fn left_out_objects(
     show_hidden: bool,
     hide_deleted: HideDeleted,
 ) -> impl Fn(usize) -> bool {
+    left_out_objects_rev(doc, p, table_chr, show_hidden, hide_deleted, false)
+}
+
+pub(crate) fn left_out_objects_rev(
+    doc: &Document,
+    p: &Paragraph,
+    table_chr: Option<&CharProps>,
+    show_hidden: bool,
+    hide_deleted: HideDeleted,
+    hide_inserted: bool,
+) -> impl Fn(usize) -> bool {
     let mut left = Vec::new();
     // No text left out with hidden text shown and markup on (hidden drawings still are, below).
-    if (hide_deleted.any() || !show_hidden) && !p.objects.is_empty() {
+    if (hide_deleted.any() || hide_inserted || !show_hidden) && !p.objects.is_empty() {
         let style = p.props.style.as_deref();
         let is_left = |c: &CharProps| {
             let rc = doc.styles.resolve_char_in(style, table_chr, c);
-            para::left_out(doc, &rc, show_hidden, hide_deleted)
+            para::left_out_rev(doc, &rc, show_hidden, hide_deleted, hide_inserted)
         };
         // Runs and objects are both in order: one walk finds each object's run (past the last run,
         // the paragraph mark, as `props_of_char` gives), resolving a run's formatting only once.
@@ -358,7 +369,7 @@ pub(crate) fn anchor_floats(
         pb.early.get(&page).map(|v| v.iter().take(pb.seeded).filter(|(b, ..)| *b == block).map(|(_, k, _)| *k).collect()).unwrap_or_default();
     let (bottom, more, col_top) = (pb.bottom, pb.cols.len().saturating_sub(pb.col + 1), pb.top);
     let fit = |pl: &ParaLayout| fitting(pl, 0, y0 + pl.lines.first().map_or(0.0, |l| l.top.max(0.0)), bottom, (more, col_top));
-    let left_out = left_out_objects(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted);
+    let left_out = left_out_objects_rev(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted, ctx.opts.hide_inserted);
     let mut late: Vec<usize> =
         late_floats(p, &pl, fit(&pl)).into_iter().chain(force.iter().copied()).filter(|oi| !left_out(*oi) && !seeded.contains(oi)).collect();
     late.sort_unstable();
@@ -488,7 +499,7 @@ fn anchor_floats_but(
         let frame = PageFrame { sect: pb.sect, margin_top: None, origin: (0.0, 0.0), number: pb.number, mirror: ctx.mirror };
         // An object left out of the layout (hidden, or deleted in the final text) is not placed, so
         // it takes no room either.
-        let left_out = left_out_objects(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted);
+        let left_out = left_out_objects_rev(ctx.doc, p, None, ctx.opts.show_hidden, ctx.hide_deleted, ctx.opts.hide_inserted);
         for (oi, o) in p.objects.iter().enumerate() {
             let Some((w, h, float)) = floating(o) else { continue };
             if left_out(oi) {
@@ -712,7 +723,7 @@ pub(crate) fn place_objects(ctx: &mut Ctx, req: &ObjectPlacement) -> (Vec<Placed
     let mut z_top = 0u32;
     let Some(fl) = pl.lines.get(l0) else { return (Vec::new(), Vec::new()) };
     // Objects left out of the layout (hidden, or deleted in the final text) aren't placed.
-    let left_out = left_out_objects(ctx.doc, p, at.table_chr, ctx.opts.show_hidden, ctx.hide_deleted);
+    let left_out = left_out_objects_rev(ctx.doc, p, at.table_chr, ctx.opts.show_hidden, ctx.hide_deleted, ctx.opts.hide_inserted);
     // The paragraph's first piece draws its floating objects, whichever of its lines holds the
     // anchor, except those anchored on a later page (`at.late`): the piece there draws them
     // (#4250). Inline objects go with their own line.

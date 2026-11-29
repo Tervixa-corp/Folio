@@ -137,7 +137,7 @@ pub struct ViewState {
 }
 
 /// Display for Review mode (Review › Tracking › Display for Review).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MarkupMode {
     #[default]

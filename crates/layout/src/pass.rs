@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use super::cache::{LayoutCache, Totals, env_hash, hash_of};
 use super::ctx::{Ctx, Pass, with_pct_base};
 use super::fields::{BOOKMARK_NOT_DEFINED, BookmarkPages};
-use super::floats::{EarlyFloats, WrapArea, early_covered, left_out_objects};
+use super::floats::{EarlyFloats, WrapArea, early_covered, left_out_objects_rev};
 use super::flow::{OutlinePass, place_outline_para, place_para};
 use super::headers::{
     HfLinks, bookmark_names, bookmark_pages, headers_footers, headers_footers_refer_to_pages, marks_key, mirror_even_pages, section_side,
@@ -153,7 +153,7 @@ fn section_marks(doc: &Document, opts: &LayoutOptions, sections: &[(usize, &Sect
 /// the paragraph mark is hidden (#5288). Not one the layout leaves out (a hidden drawing, or one
 /// in hidden or deleted text).
 fn has_inline_content(doc: &Document, opts: &LayoutOptions, p: &Paragraph) -> bool {
-    let left_out = left_out_objects(doc, p, None, opts.show_hidden, opts.hides_deleted(StoryRef::Body));
+    let left_out = left_out_objects_rev(doc, p, None, opts.show_hidden, opts.hides_deleted(StoryRef::Body), opts.hide_inserted);
     // As the paragraph layout shows a field: its code, a legacy check box, a drop-down's entry.
     let shown_field = |o: &InlineObject| match o {
         InlineObject::Field { code, .. } => {

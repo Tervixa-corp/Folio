@@ -80,6 +80,7 @@ impl Session {
             // The custom dictionary file, like the file path: host wiring, not an edit.
             user_dict_path: _,
             default_user_dict_path: _,
+            versions_dir: _,
             dirty,
             clipboard: _,
             // Like the clipboard: what the next paste can make a move of.

@@ -378,6 +378,8 @@ pub struct ParaEnv<'a> {
     /// Which tracked deletions to leave out, like hidden text (all of them in the final, "No
     /// Markup" text).
     pub hide_deleted: crate::HideDeleted,
+    /// Whether tracked insertions are left out ("Original" markup view).
+    pub hide_inserted: bool,
     /// The table style's formatting for text in this paragraph's cell (`None` outside tables).
     pub table: Option<&'a CellText>,
     /// Check spelling (and grammar, as the options say) for squiggles; `None` = no squiggles.

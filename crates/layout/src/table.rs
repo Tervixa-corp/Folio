@@ -222,6 +222,7 @@ pub fn measure_table_columns(doc: &wordcraft_doc::Document, t: &Table) -> Vec<(f
                 show_hidden: false,
                 field_codes: false,
                 hide_deleted: Default::default(),
+                hide_inserted: false,
                 table: text.as_ref(),
                 proofing: None,
                 typing_word: None,
