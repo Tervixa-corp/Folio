@@ -139,7 +139,12 @@ fn ink_equation_body(ui: &mut Ui, state: &mut InkEquationState, strokes: &mut Ve
 
 fn draw_ink_pad(ui: &mut Ui, strokes: &mut Vec<Vec<[f32; 2]>>, active_stroke: &mut Vec<[f32; 2]>) -> bool {
     let desired = vec2(ui.available_width().clamp(280.0, 460.0), 164.0);
-    let (rect, response) = ui.allocate_exact_size(desired, Sense::click_and_drag());
+    if ui.is_sizing_pass() {
+        let _ = ui.allocate_space(desired);
+        return false;
+    }
+    let (_, rect) = ui.allocate_space(desired);
+    let response = ui.interact(rect, ui.make_persistent_id("folio_ink_equation_pad"), Sense::click_and_drag());
     let painter = ui.painter_at(rect);
 
     let dark = ui.visuals().dark_mode;
