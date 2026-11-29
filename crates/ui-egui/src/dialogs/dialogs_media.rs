@@ -7,12 +7,11 @@ use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog
 use craft::ui::display::{Divider, Shade, Text};
 use craft::ui::form::Field;
 use craft::ui::layout_components::{Row, Stack};
-use craft::ui::number::NumberField;
 use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::pickers::Select;
 use craft::ui::runtime::env::Label;
 use craft::ui::style::TypeRole;
-use craft::ui::text::TextField;
+use craft::ui::text::{NumberField, TextField};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
 use wordcraft_engine::cmd::insert::media::{ADDINS, MODELS_3D, STOCK_PICTURES};

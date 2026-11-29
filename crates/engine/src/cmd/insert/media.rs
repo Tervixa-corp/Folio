@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 
 use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
 use serde_json::{Value, json};
-use wordcraft_doc::{OBJ, Pos};
+use wordcraft_doc::{Pos, para::OBJ};
 
 use super::objects::{base64_decode, place_picture};
 use crate::{CmdError, CmdResult, Session, p};
