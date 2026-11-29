@@ -1095,3 +1095,22 @@ fn typing_boundary_keeps_duplicate_ids_across_stories_and_start_precedence() {
     // A start to the right wins over an end to the left.
     assert_eq!(typing_pos(&s, &Pos::body(0, 3)), Pos::body(0, 6));
 }
+
+#[test]
+fn block_authors_locks_and_toggles_author_range() {
+    let mut s = Session::new(Document::from_text("Draft section.\nShared section."));
+    s.author = "Alice".into();
+    select(&mut s, "Draft section.");
+    let locked = s.run("review.blockAuthors", &json!({})).unwrap();
+    assert_eq!(locked["blocked"], true);
+    assert_eq!(locked["owner"], "Alice");
+    assert_eq!(locked["blockedRanges"], 1);
+
+    let listed = s.run("review.blockAuthors", &json!({"action": "list"})).unwrap();
+    assert_eq!(listed["blockedRanges"], 1);
+
+    // Toggling again on the same range unblocks it cleanly.
+    let unlocked = s.run("review.blockAuthors", &json!({"action": "toggle"})).unwrap();
+    assert_eq!(unlocked["blocked"], false);
+    assert_eq!(unlocked["blockedRanges"], 0);
+}

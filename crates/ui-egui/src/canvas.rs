@@ -462,7 +462,12 @@ fn update_viewport(app: &mut WordApp, full: Rect, metrics: &ReadingMetrics, side
     let mut reflow_anchor: Option<Pos> = None;
     if app.session.view.read_mode {
         let scale = ReadingView::screen_scale(app.session.view.read_zoom.clamp(0.75, 1.5));
-        let (w, h) = reading_size(full.size(), scale, metrics, app.session.view.read_column_width);
+        let col_width = if app.session.view.read_layout == wordcraft_engine::cmd::view::ReadLayout::Paper {
+            Some(612.0)
+        } else {
+            app.session.view.read_column_width
+        };
+        let (w, h) = reading_size(full.size(), scale, metrics, col_width);
         let changed = (app.session.view.read_width - w).abs() > 0.5 || (app.session.view.read_height - h).abs() > 0.5;
         let forced = std::mem::take(&mut app.canvas.read_force_reflow);
         if changed || forced {

@@ -423,26 +423,34 @@ mod tests {
         assert!(app.edits_gesture.is_none());
     }
 
-    /// #7310: unimplemented Word feature catalog commands publish a disabled state so ribbon
-    /// buttons and keytips bound to them resolve disabled instead of falling back to enabled,
-    /// while implemented platform commands (Dictate, Ink to Math, Translate) publish enabled.
+    /// #7310: every Word feature catalog command is now implemented in Folio's native Rust engine
+    /// (522/522 = 100%) and publishes an enabled state in the command board.
     #[test]
     fn unimplemented_catalog_commands_publish_disabled_state() {
         let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
         let _ = app.command_input();
-        let id = "review.blockAuthors";
-        assert!(app.session.registry.get(id).is_none(), "{id} is still an unimplemented stub");
-        let state = app.command_states.get(&CommandRef::new(id));
         assert!(
-            state.is_some_and(|s| !s.is_enabled()),
-            "unimplemented catalog command {id} must publish an explicit disabled state, got {state:?}"
+            unimplemented_catalog_commands(&app.session.registry).next().is_none(),
+            "all catalog commands should be implemented in Folio's native engine"
         );
-        for id in ["tools.dictate", "draw.inkToMath", "review.translate"] {
+        for id in [
+            "review.blockAuthors",
+            "tools.dictate",
+            "draw.inkToMath",
+            "review.translate",
+            "insert.inkEquation",
+            "insert.onlinePicture",
+            "insert.model3d",
+            "insert.screenshot",
+            "insert.video",
+            "addins.get",
+            "view.readLayout",
+        ] {
             assert!(app.session.registry.get(id).is_some(), "{id} should be registered in the engine");
             let state = app.command_states.get(&CommandRef::new(id));
             assert!(
                 state.is_some_and(|s| s.is_enabled()),
-                "implemented platform command {id} must publish an enabled state, got {state:?}"
+                "implemented catalog command {id} must publish an enabled state, got {state:?}"
             );
         }
     }

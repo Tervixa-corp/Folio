@@ -19,7 +19,17 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("draw.inkToMath", "Ink to Math", "Draw › Convert", ink_to_math).params(
             r#"{"linear"?: string, "latex"?: string, "strokes"?: [[[x, y], …]], "replace"?: bool (default true), "display"?: bool, "edit"?: bool}"#,
         ),
+        CommandSpec::new("insert.inkEquation", "Ink Equation", "Insert › Symbols", ink_equation)
+            .params(r#"{"linear"?: string, "latex"?: string, "strokes"?: [[[x, y], …]], "display"?: bool, "edit"?: bool}"#),
     ]
+}
+
+fn ink_equation(s: &mut Session, v: &Value) -> CmdResult {
+    if p::str(v, "linear").is_some() || p::str(v, "latex").is_some() || v.get("strokes").is_some() {
+        return ink_to_math(s, v);
+    }
+    s.push_ui_request(json!({"open": "inkEquation"}));
+    Ok(json!({"opened": "inkEquation"}))
 }
 
 fn ink_to_math(s: &mut Session, v: &Value) -> CmdResult {
@@ -197,7 +207,7 @@ impl StrokeInfo {
 
     fn is_closed_loop(&self) -> bool {
         let aspect = self.width() / self.height();
-        self.gap <= 0.42 * self.diag() && self.length >= 2.2 * self.diag() && (0.35..=2.2).contains(&aspect)
+        self.gap <= 0.42 * self.diag() && self.length >= 1.85 * self.diag() && (0.35..=2.2).contains(&aspect)
     }
 }
 
@@ -595,5 +605,31 @@ mod tests {
             .flat_map(|p| p.objects.iter())
             .any(|o| matches!(o, InlineObject::Equation { .. }));
         assert!(has_eq, "draw.inkToMath should insert an InlineObject::Equation");
+    }
+
+    #[test]
+    fn insert_ink_equation_supports_strokes_linear_and_dialog_request() {
+        let mut s = Session::new(Document::new());
+        let opened = s.run("insert.inkEquation", &json!({})).unwrap();
+        assert_eq!(opened["opened"], "inkEquation");
+
+        let from_strokes = s
+            .run(
+                "insert.inkEquation",
+                &json!({
+                    "strokes": [
+                        [[10.0, 10.0], [10.0, 40.0]],
+                        [[25.0, 25.0], [45.0, 25.0]],
+                        [[35.0, 15.0], [35.0, 35.0]],
+                        [[60.0, 10.0], [60.0, 40.0]]
+                    ],
+                    "edit": false
+                }),
+            )
+            .unwrap();
+        assert_eq!(from_strokes["recognized"], "1 + 1");
+
+        let from_linear = s.run("insert.inkEquation", &json!({"linear": "x^2 + y^2", "edit": false})).unwrap();
+        assert_eq!(from_linear["source"], "explicit");
     }
 }

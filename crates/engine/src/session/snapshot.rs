@@ -150,6 +150,7 @@ impl Session {
             ime_origin: _,
             read_aloud: _,
             dictation: _,
+            disabled_addins: _,
             // The other windows, like `view`: not part of the document or its history.
             windows: _,
             prefs: _,

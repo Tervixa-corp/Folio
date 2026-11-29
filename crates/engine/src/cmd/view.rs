@@ -43,6 +43,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("view.readPageColor", "Reading Page Color", "Reading › Layout", read_page_color)
             .params(r#"{"value": "none" | "sepia" | "inverse"}"#)
             .pure(),
+        CommandSpec::new("view.readLayout", "Reading Layout", "Read Mode › View", read_layout)
+            .params(r#"{"value"?: "column" | "paper" | "toggle"}"#)
+            .pure(),
         CommandSpec::new("view.paperColor", "Screen Paper Color", "View › Display", |s, v| {
             let color: PaperColor = serde_json::from_value(v.get("value").cloned().unwrap_or(Value::Null))
                 .map_err(|_| CmdError::Params("screen paper color must be document, green, cream, or gray".into()))?;
@@ -292,10 +295,11 @@ fn full_screen_available(_: &Session) -> Option<&'static str> {
 
 fn mode(s: &mut Session, m: ViewMode, read: bool) -> CmdResult {
     if read && !s.view.read_mode {
-        // Width, size and spacing reset on each entry. Page Color follows the saved preference.
+        // Width, size, spacing and layout reset on each entry. Page Color follows the saved preference.
         s.view.read_column_width = None;
         s.view.read_zoom = 1.0;
         s.view.read_line_spacing = None;
+        s.view.read_layout = ReadLayout::Column;
         s.view.read_page_color = s.prefs.read_page_color;
     }
     s.view.mode = m;
@@ -395,6 +399,32 @@ pub enum ReadPageColor {
     Sepia,
     /// A dark page with light text, as View › Switch Modes draws it.
     Inverse,
+}
+
+/// Read Mode › View › Layout: responsive Column Layout vs. Paper Layout (full printed page).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ReadLayout {
+    /// Reflowed columns tuned for comfortable on-screen reading.
+    #[default]
+    Column,
+    /// Full printed-page layout inside Read Mode.
+    Paper,
+}
+
+fn read_layout(s: &mut Session, v: &Value) -> CmdResult {
+    let layout = match v.get("value").and_then(Value::as_str) {
+        Some("column") => ReadLayout::Column,
+        Some("paper") => ReadLayout::Paper,
+        Some("toggle") | None => match s.view.read_layout {
+            ReadLayout::Column => ReadLayout::Paper,
+            ReadLayout::Paper => ReadLayout::Column,
+        },
+        _ => return Err(CmdError::Params("reading layout must be column, paper, or toggle".into())),
+    };
+    s.view.read_layout = layout;
+    s.relayout();
+    Ok(json!({"layout": layout}))
 }
 
 fn read_page_color(s: &mut Session, v: &Value) -> CmdResult {

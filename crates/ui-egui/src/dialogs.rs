@@ -85,6 +85,8 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         | "tableOfFigures" | "sourceManager" | "editSource" | "createSource" => dialogs_refs::open(app, name, params, parent),
         "compare" | "combine" | "autoCorrect" => dialogs_review::open(app, name, params, parent),
         "translate" => dialogs_translate::open(app, name, params, parent),
+        "inkEquation" => dialogs_ink_equation::open(app, name, params, parent),
+        "onlinePicture" | "model3d" | "onlineVideo" | "addins" => dialogs_media::open(app, name, params, parent),
         "noteOptions" => dialogs_notes::open(app, name, params, parent),
         "customizeKeyboard" => customize_keyboard::open(app, name, params, parent),
         "customizeRibbon" | "customizeQuickAccess" => dialogs_ribbon::open(app, name, params, parent),
@@ -119,6 +121,8 @@ pub mod dialogs_ribbon;
 pub mod dialogs_smart_art;
 pub mod dialogs_table_style;
 pub mod dialogs_templates;
+mod dialogs_ink_equation;
+mod dialogs_media;
 mod dialogs_translate;
 mod dialogs_view;
 #[cfg(test)]

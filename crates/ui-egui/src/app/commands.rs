@@ -386,7 +386,7 @@ impl WordApp {
         if id == "view.outline" {
             self.ui.nav_tab = "headings".into();
         }
-        if matches!(id, "view.readColumnWidth" | "view.readTextSize" | "view.readLineSpacing") {
+        if matches!(id, "view.readColumnWidth" | "view.readTextSize" | "view.readLineSpacing" | "view.readLayout") {
             self.canvas.read_force_reflow = true;
         }
         if id == "view.readMode" {
@@ -1189,6 +1189,28 @@ fn input_dialog_other(id: &str, params: &Value) -> Option<&'static str> {
         "review.wordCount" if no_settings(params) => Some("wordCount"),
         "review.language" if no_settings(params) => Some("language"),
         "review.translate" if !has_value(params, "to") && !has_value(params, "text") => Some("translate"),
+        "insert.inkEquation" if !has_value(params, "strokes") && !has_value(params, "linear") && !has_value(params, "latex") => Some("inkEquation"),
+        "insert.onlinePicture"
+            if !has_value(params, "id")
+                && !has_value(params, "path")
+                && !has_value(params, "data")
+                && !has_value(params, "url")
+                && !has_value(params, "query")
+                && params.get("list").is_none() =>
+        {
+            Some("onlinePicture")
+        }
+        "insert.model3d"
+            if !has_value(params, "model")
+                && !has_value(params, "id")
+                && !has_value(params, "path")
+                && !has_value(params, "obj")
+                && params.get("list").is_none() =>
+        {
+            Some("model3d")
+        }
+        "insert.video" if !has_value(params, "url") => Some("onlineVideo"),
+        "addins.get" if !has_value(params, "action") && !has_value(params, "id") => Some("addins"),
         "tools.autocorrect" if no_settings(params) => Some("autoCorrect"),
         "tools.templates" => Some("templates"),
         // Macros without a name to run, define or delete shows its dialog (#4327); scripts get the list.

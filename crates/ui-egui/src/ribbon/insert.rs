@@ -143,6 +143,29 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
             }
         });
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            for (key, label, id) in [
+                ("onlinePicture", "Online Pictures", "insert.onlinePicture"),
+                ("models3d", "3D Models", "insert.model3d"),
+                ("screenshot", "Screenshot", "insert.screenshot"),
+            ] {
+                stack_button(Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(IconId::new(key))).show(ui);
+            }
+        });
+    });
+    row.group(RibbonGroup::new("Add-ins", crate::tl!("Add-ins"), IconId::new("addins").into()), |ui| {
+        Button::command(CommandRef::with_params("addins.get", json!({})))
+            .label(crate::tl!("Get\nAdd-ins"))
+            .icon(IconId::new("addins"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
+    });
+    row.group(RibbonGroup::new("Media", crate::tl!("Media"), IconId::new("video").into()), |ui| {
+        Button::command(CommandRef::with_params("insert.video", json!({})))
+            .label(crate::tl!("Online\nVideo"))
+            .icon(IconId::new("video"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
     });
     row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {

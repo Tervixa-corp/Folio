@@ -209,6 +209,8 @@ pub struct Session {
     pub read_aloud: crate::speech::ReadAloud,
     /// Voice Dictation controller (Home › Voice › Dictate).
     pub dictation: crate::dictate::Dictation,
+    /// Insert › Add-ins: IDs of built-in Folio add-ins explicitly disabled by the user.
+    pub disabled_addins: std::collections::BTreeSet<String>,
     /// Preferences the front end saves between runs.
     pub prefs: Prefs,
     /// The system region (#838): the paper a new blank document starts on, the default

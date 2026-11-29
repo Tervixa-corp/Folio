@@ -539,16 +539,8 @@ Tools|Views|Full Screen View|view.fullScreenView
 /// be an engine command, isn't one yet). `yes` is never written here: a feature is `yes` only when
 /// its id is in the engine registry that `wordcraft-cli` and the MCP server load, and a mark on such
 /// an id is stale (`headless_errors`). A missing feature with no mark is `unknown`.
-pub const HEADLESS: &str = "\
-insert.onlinePicture|no|os|online image search service
-insert.model3d|no|engine-gap|3-D model files could be inserted by a command
-insert.screenshot|no|os|screen capture of other windows
-addins.get|no|os|add-in store service
-insert.video|no|os|online video service
-insert.inkEquation|no|window|drawn with a pen or pointer
-review.blockAuthors|no|os|co-authoring service
-view.readLayout|no|window|Read Mode window layout
-";
+/// Every Microsoft Word catalog feature is implemented in Folio's native Rust engine (522/522 = 100%).
+pub const HEADLESS: &str = "";
 
 /// One feature's RFC-0052 `headless:` value and, for `no`/`partial`, its `reach:` and reason.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -688,8 +680,8 @@ mod tests {
         let reg = crate::cmd::registry();
         let p = parity(&reg);
         let pct = p["percent"].as_f64().unwrap();
-        // The floor only ever rises.
-        assert!(pct >= 90.4, "parity {pct}%");
+        // Every cataloged Word feature is implemented in Folio's native engine.
+        assert!(pct >= 100.0, "parity {pct}%");
     }
 
     #[test]
@@ -741,5 +733,6 @@ mod tests {
         let reg = crate::cmd::registry();
         assert!(reg.get("view.readColumnWidth").is_some(), "Column Width counts as live");
         assert!(reg.get("view.readPageColor").is_some(), "Page Color counts as live");
+        assert!(reg.get("view.readLayout").is_some(), "Layout counts as live");
     }
 }

@@ -64,7 +64,7 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
     let spacing_text = spacing.map_or_else(|| tl!("Document").to_owned(), |v| format!("{v}×"));
     let spacing_label = format!("{}: {}", tl!("Line spacing"), spacing_text);
 
-    use wordcraft_engine::cmd::view::ReadPageColor;
+    use wordcraft_engine::cmd::view::{ReadLayout, ReadPageColor};
     let current = view.read_page_color;
     let color_names = [
         (ReadPageColor::None, tl!("None"), "none"),
@@ -75,6 +75,13 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
     let colors: Vec<Entry<CommandRef>> =
         color_names.iter().map(|(color, name, value)| choice("view.readPageColor", json!(value), name.to_string(), current == *color)).collect();
     let color_label = format!("{}: {}", tl!("Page color"), color_name);
+
+    let current_layout = view.read_layout;
+    let layout_names = [(ReadLayout::Column, tl!("Column Layout"), "column"), (ReadLayout::Paper, tl!("Paper Layout"), "paper")];
+    let layout_name = layout_names.iter().find(|l| l.0 == current_layout).map_or_else(|| tl!("Column Layout"), |l| l.1);
+    let layouts: Vec<Entry<CommandRef>> =
+        layout_names.iter().map(|(lay, name, value)| choice("view.readLayout", json!(value), name.to_string(), current_layout == *lay)).collect();
+    let layout_label = format!("{}: {}", tl!("Layout"), layout_name);
 
     // The bar's closures only record what was picked: the commands run after the bar, which holds no `app`.
     let mut picked: Vec<CommandRef> = Vec::new();
@@ -95,6 +102,8 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
             picked.extend(picker(ui, spacing_label.clone(), &spacings));
             Divider::vertical().show(ui);
             picked.extend(picker(ui, color_label.clone(), &colors));
+            Divider::vertical().show(ui);
+            picked.extend(picker(ui, layout_label.clone(), &layouts));
             Divider::vertical().show(ui);
             // Headings to jump to, in the Navigation pane beside the columns (Outline view
             // is an editing layout, so it isn't offered here).

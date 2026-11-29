@@ -146,7 +146,8 @@ jobs:
           (
             cargo test -p wordcraft-engine --lib -- \
               sample::tests cmd::review::proofing::tests ribbon::tests catalog::tests \
-              dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests &&
+              dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests \
+              cmd::insert::media::tests cmd::protect::tests::block_authors_locks_and_toggles_author_range &&
             cargo test -p wordcraft-pdf --lib -- metadata::tests
           ) 2>&1 | tee /tmp/test-engine.log
           rc=${PIPESTATUS[0]}
@@ -184,14 +185,16 @@ jobs:
               ribbon::tests::picture_width_typed_in_pixels \
               ribbon::tests::shape_size_fields_use_the_interface_unit \
               ribbon::tests::bullets_dropdown_renders_compact_bullet_tiles \
-              ribbon::tests::unimplemented_stub_ribbon_buttons_are_disabled \
               ribbon::tests::live_platform_ribbon_buttons_are_enabled \
+              icons::tests \
               dialogs::tests::word_count_shows_label \
               dialogs::tests::the_title_bar_close_box_is_the_whole_corner \
               dialogs::tests::smartart_layout_cells_keep_productions_size \
               dialogs::tests::insert_chart_tiles_render_within_compact_bounds \
               dialogs::dialogs_ribbon::tests \
               dialogs::dialogs_translate::tests \
+              dialogs::dialogs_ink_equation::tests \
+              dialogs::dialogs_media::tests \
               backstage::tests::info_properties_show_their_names_beside_the_fields \
               backstage::tests::print_preview_fills_the_page_beside_the_settings \
               backstage::tests::about_stays_at_the_bottom_of_a_side_menu_that_fits \
