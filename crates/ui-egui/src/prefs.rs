@@ -23,6 +23,37 @@ impl PartialEq for Shortcuts {
     }
 }
 
+/// Visibility toggles for individual Status Bar items (right-click the status bar to customize).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct StatusBarPrefs {
+    pub page_number: bool,
+    pub word_count: bool,
+    pub reading_time: bool,
+    pub language: bool,
+    pub track_changes: bool,
+    pub overtype: bool,
+    pub dictation: bool,
+    pub view_shortcuts: bool,
+    pub zoom_slider: bool,
+}
+
+impl Default for StatusBarPrefs {
+    fn default() -> Self {
+        Self {
+            page_number: true,
+            word_count: true,
+            reading_time: true,
+            language: true,
+            track_changes: true,
+            overtype: true,
+            dictation: true,
+            view_shortcuts: true,
+            zoom_slider: true,
+        }
+    }
+}
+
 /// UI state that persists between runs (and that agents can read and set).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -166,6 +197,9 @@ pub struct Prefs {
     /// How far a mouse-wheel notch scrolls (#6146).
     #[serde(default, alias = "scrollSpeed")]
     pub scroll_speed: ScrollSpeed,
+    /// Which Status Bar items are visible (right-click Status Bar to toggle).
+    #[serde(default)]
+    pub status_bar: StatusBarPrefs,
     /// How far a touchpad swipe the system reports in points (Wayland, macOS) scrolls (#6146).
     #[serde(default, alias = "touchpadScrollSpeed")]
     pub touchpad_scroll_speed: ScrollSpeed,
@@ -231,6 +265,7 @@ impl Default for Prefs {
             font_download_notice: true,
             scroll_speed: ScrollSpeed::default(),
             touchpad_scroll_speed: ScrollSpeed::default(),
+            status_bar: StatusBarPrefs::default(),
         }
     }
 }

@@ -18,8 +18,18 @@ use crate::Registry;
 pub const TABS: [&str; 13] =
     ["File", "Home", "Insert", "Draw", "Design", "Layout", "References", "Mailings", "Review", "View", "Developer", "Citations", "Help"];
 /// Tabs that come up with the selection or active view mode; custom tabs can't take their names.
-pub const CONTEXTUAL_TABS: [&str; 8] =
-    ["Outlining", "Table Design", "Table Layout", "Picture Format", "Shape Format", "Equation", "Chart Design", "SmartArt Design"];
+pub const CONTEXTUAL_TABS: [&str; 10] = [
+    "Outlining",
+    "Header & Footer",
+    "Immersive Reader",
+    "Table Design",
+    "Table Layout",
+    "Picture Format",
+    "Shape Format",
+    "Equation",
+    "Chart Design",
+    "SmartArt Design",
+];
 /// The Quick Access Toolbar's commands until the user changes them.
 pub const DEFAULT_QAT: [&str; 3] = ["file.save", "edit.undo", "edit.redo"];
 

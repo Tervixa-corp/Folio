@@ -1845,6 +1845,7 @@ fn bookmark_destination_is_the_page_of_its_start() {
         vectors: HashMap::new(),
         tags: Vec::new(),
         tag_index: HashMap::new(),
+        at: (0, 0),
         links: Vec::new(),
         bookmarks: std::cell::OnceCell::new(),
     };

@@ -271,6 +271,33 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     for name in parts {
                         MenuItem::command(CommandRef::with_params("insert.quickParts", json!({"insert": name}))).label(name).show(ui);
                     }
+                    Menu::submenu_row(ui, crate::tl!("AutoText"), |ui, _| {
+                        let entries: Vec<String> = app
+                            .session
+                            .doc
+                            .glossary
+                            .iter()
+                            .filter(|e| e.gallery == wordcraft_doc::AUTO_TEXT_GALLERY)
+                            .map(|e| e.name.clone())
+                            .collect();
+                        if entries.is_empty() {
+                            MenuItem::command(CommandRef::with_params("insert.autoText", json!({})))
+                                .label(crate::tl!("No AutoText entries saved"))
+                                .show(ui);
+                        } else {
+                            for name in entries {
+                                MenuItem::command(CommandRef::with_params("insert.autoText", json!({"insert": name}))).label(name).show(ui);
+                            }
+                        }
+                    });
+                    Menu::submenu_row(ui, crate::tl!("Document Property"), |ui, _| {
+                        for prop in ["Title", "Author", "Subject", "Keywords", "Comments"] {
+                            MenuItem::command(CommandRef::with_params("insert.docProperty", json!({"name": prop})))
+                                .label(crate::tl!(prop))
+                                .show(ui);
+                        }
+                    });
+                    Divider::horizontal().show(ui);
                     MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "field"}))).label(crate::tl!("Field…")).show(ui);
                 },
             );
@@ -295,13 +322,22 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             for (key, tip, id, params) in [
                 ("signature", "Signature Line", "insert.signatureLine", json!({})),
                 ("dateTime", "Date & Time", "ui.dialog", json!({"name": "dateTime"})),
-                ("object", "Object", "insert.object", json!({})),
             ] {
                 IconButton::command(crate::icons::spec(key), CommandRef::with_params(id, params))
                     .label(crate::tl!(tip))
                     .tooltip(crate::tl!(tip))
                     .show(ui);
             }
+            menu_button(
+                ui,
+                stack_button(Button::new(crate::tl!("Object")).icon(crate::icons::spec("object")).tooltip(crate::tl!("Object or Text from File"))),
+                crate::tl!("Object"),
+                Some("insert.object"),
+                |ui, _| {
+                    MenuItem::command(CommandRef::new("insert.object")).label(crate::tl!("Object…")).show(ui);
+                    MenuItem::command(CommandRef::new("insert.textFromFile")).label(crate::tl!("Text from File…")).show(ui);
+                },
+            );
         });
     });
     row.group(RibbonGroup::new("Symbols", crate::tl!("Symbols"), crate::icons::spec("symbol")), |ui| {

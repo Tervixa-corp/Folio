@@ -72,6 +72,18 @@ pub fn specs() -> Vec<CommandSpec> {
             s.run("review.restrict", &json!({"mode": mode}))
         })
         .params(r#"{"mode": "none|readOnly|comments|trackedChanges"} (starting enforcement; "none" doesn't stop a protected document — use review.restrict {"stop": true})"#),
+        CommandSpec::new("file.markFinal", "Mark as Final", "File › Info", |s, v| {
+            let currently_final =
+                s.doc.settings.protection.as_deref() == Some("readOnly") && s.doc.settings.protect_hash.is_empty();
+            let final_on = p::bool(v, "value").unwrap_or(!currently_final);
+            if final_on {
+                let _ = s.run("review.restrict", &json!({"mode": "readOnly"}))?;
+            } else if currently_final {
+                let _ = s.run("review.restrict", &json!({"stop": true}))?;
+            }
+            Ok(json!({"final": final_on}))
+        })
+        .params(r#"{"value"?: bool}"#),
         CommandSpec::new("file.versions", "Version History", "File › Info", |s, v| {
             // Validate a restore before anything is saved: a rejected command must leave the
             // version list as it was. A `restore` that is there but not a non-negative integer
@@ -373,10 +385,20 @@ pub fn specs() -> Vec<CommandSpec> {
                 format!("{} ({})", s.doc.settings.theme_name.split(" (").next().unwrap_or("Craft"), p::str(v, "name").unwrap_or("Subtle"));
             sel_result(s)
         }),
-        CommandSpec::new("view.immersive", "Immersive Reader", "View › Immersive", |s, _| {
-            s.view.read_mode = !s.view.read_mode;
-            Ok(json!({"value": s.view.read_mode}))
+        CommandSpec::new("view.immersive", "Immersive Reader", "View › Immersive", |s, v| {
+            let on = p::bool(v, "value").unwrap_or(!s.view.immersive_reader);
+            s.view.immersive_reader = on;
+            s.view.read_mode = on;
+            if on {
+                s.view.focus_mode = false;
+                s.view.full_screen_view = false;
+            } else {
+                s.view.immersive_line_focus = 0;
+            }
+            s.relayout();
+            Ok(json!({"value": s.view.immersive_reader, "readMode": s.view.read_mode}))
         })
+        .params(r#"{"value"?: bool}"#)
         .pure(),
         CommandSpec::new("view.vertical", "Vertical", "View › Page Movement", |s, _| {
             s.view.multi_page = false;

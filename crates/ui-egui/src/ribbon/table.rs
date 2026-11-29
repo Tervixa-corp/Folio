@@ -194,6 +194,21 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             stack_button(Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")))
                 .show(ui);
         });
+        let table_rtl = app
+            .session
+            .sel
+            .focus
+            .path
+            .cell()
+            .and_then(|(tp, _, _)| app.session.doc.table(app.session.sel.focus.story, &tp))
+            .is_some_and(|t| t.props.bidi_visual);
+        ToggleButton::command(CommandRef::new("table.rtl"))
+            .label(tl!("Right-to-Left\nTable").to_string())
+            .tooltip(tl!("Toggle right-to-left column order for this table").to_string())
+            .icon(IconId::new("textRtl"))
+            .arrangement(Arrangement::Stacked)
+            .selected(table_rtl)
+            .show(ui);
     });
     row.group(RibbonGroup::new("draw", tl!("Draw").to_string(), IconId::new("drawTable").into()), |ui| {
         ToggleButton::command(CommandRef::new("table.draw"))

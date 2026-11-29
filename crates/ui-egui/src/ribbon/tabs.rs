@@ -154,6 +154,14 @@ pub fn contextual_tabs(s: &wordcraft_engine::Session) -> Vec<&'static str> {
     if s.math.is_some() {
         tabs.push("Equation");
     }
+    // Editing a header or footer.
+    if s.in_header_footer() {
+        tabs.push("Header & Footer");
+    }
+    // Immersive Reader distraction-free reading tools.
+    if s.view.immersive_reader {
+        tabs.push("Immersive Reader");
+    }
     // Outline view (drawn first, next to File, as Word does).
     if s.view.mode == wordcraft_layout::ViewMode::Outline {
         tabs.push("Outlining");

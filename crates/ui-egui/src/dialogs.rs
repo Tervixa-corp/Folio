@@ -39,6 +39,13 @@ pub(crate) use host::close_all;
 pub(crate) use mailings::{FilterRow, RecipientDraft, RecipientFilter, RecipientListDialog, hold_rows, merge_order, visible_recipients};
 pub(crate) use page_setup::PAPER_LABELS;
 
+/// `max_rows` for a `TileGrid` that shows `rows` rows of `columns` tiles. The collection counts the cap in
+/// items (the tile `rows` in, not the grid row it is in), so a cap of `rows` shows one row; a cap past the item
+/// count adds blank rows, so it stops at `len`.
+pub(crate) fn tile_rows_cap(len: usize, columns: usize, rows: usize) -> u16 {
+    u16::try_from(len.min(columns * rows)).unwrap_or(u16::MAX)
+}
+
 /// Opens the dialog `name` for a script, a button or a command, with `params`; the module of the name reads what it
 /// needs of them. Returns the dialog's id, or `None` when no dialog opened (an unknown name, nothing to show, or a
 /// pane such as Restrict Editing).
@@ -85,6 +92,7 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         | "tableOfFigures" | "sourceManager" | "editSource" | "createSource" => dialogs_refs::open(app, name, params, parent),
         "compare" | "combine" | "autoCorrect" => dialogs_review::open(app, name, params, parent),
         "translate" => dialogs_translate::open(app, name, params, parent),
+        "inspectDocument" => dialogs_inspect::open(app, name, params, parent),
         "inkEquation" => dialogs_ink_equation::open(app, name, params, parent),
         "onlinePicture" | "model3d" | "onlineVideo" | "addins" => dialogs_media::open(app, name, params, parent),
         "noteOptions" => dialogs_notes::open(app, name, params, parent),
@@ -111,6 +119,7 @@ pub mod dialogs_bullet;
 pub mod dialogs_chart;
 pub mod dialogs_controls;
 pub mod dialogs_insert;
+pub mod dialogs_inspect;
 pub mod dialogs_layout;
 pub mod dialogs_lists;
 pub mod dialogs_notes;

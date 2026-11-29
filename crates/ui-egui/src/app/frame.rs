@@ -121,6 +121,9 @@ impl WordApp {
                 if app.session.read_aloud.open && !stale(app) {
                     read_aloud::show(app, ui);
                 }
+                if app.session.dictation.is_active() && !stale(app) {
+                    chrome::dictate_bar::show(app, ui);
+                }
                 if !stale(app) {
                     chrome::floating_dock::show(app, ui);
                 }

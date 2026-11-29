@@ -364,22 +364,56 @@ pub(crate) fn all_objects(s: &Session) -> Vec<(Pos, InlineObject)> {
     v
 }
 
+pub fn selection_pane_items(s: &Session) -> Vec<Value> {
+    all_objects(s)
+        .into_iter()
+        .enumerate()
+        .map(|(i, (pos, o))| {
+            let (kind, name) = match &o {
+                InlineObject::Image { alt, .. } => ("picture", if alt.is_empty() { format!("Picture {}", i + 1) } else { alt.clone() }),
+                InlineObject::Shape { kind, .. } => ("shape", format!("{kind:?} {}", i + 1)),
+                InlineObject::Graphic { graphic, .. } => ("graphic", format!("{:?} {}", graphic.kind, i + 1)),
+                InlineObject::Group { .. } => ("group", format!("Group {}", i + 1)),
+                _ => ("object", format!("Object {}", i + 1)),
+            };
+            let hidden = o.frame().is_some_and(|(_, _, f)| f.hidden);
+            json!({"index": i, "kind": kind, "name": name, "pos": crate::cmd::pos_json(&pos), "size": obj_size(&o), "hidden": hidden})
+        })
+        .collect()
+}
+
 pub(super) fn objects_list(s: &mut Session, _: &Value) -> CmdResult {
-    Ok(Value::Array(
-        all_objects(s)
-            .into_iter()
-            .enumerate()
-            .map(|(i, (pos, o))| {
-                let (kind, name) = match &o {
-                    InlineObject::Image { alt, .. } => ("picture", if alt.is_empty() { format!("Picture {}", i + 1) } else { alt.clone() }),
-                    InlineObject::Shape { kind, .. } => ("shape", format!("{kind:?} {}", i + 1)),
-                    InlineObject::Graphic { graphic, .. } => ("graphic", format!("{:?} {}", graphic.kind, i + 1)),
-                    InlineObject::Group { .. } => ("group", format!("Group {}", i + 1)),
-                    _ => ("object", format!("Object {}", i + 1)),
-                };
-                let hidden = o.frame().is_some_and(|(_, _, f)| f.hidden);
-                json!({"index": i, "kind": kind, "name": name, "pos": crate::cmd::pos_json(&pos), "size": obj_size(&o), "hidden": hidden})
+    Ok(Value::Array(selection_pane_items(s)))
+}
+
+/// Shows or hides one drawing object (by Selection Pane `index`) or every object (`all: bool`).
+pub(super) fn set_hidden(s: &mut Session, v: &Value) -> CmdResult {
+    let objs = all_objects(s);
+    if let Some(all_hidden) = p::bool(v, "all") {
+        let mut changed = 0usize;
+        for (pos, _) in &objs {
+            if edit_obj(s, pos, |o| {
+                if let Some(f) = o.float_mut() {
+                    f.hidden = all_hidden;
+                }
             })
-            .collect(),
-    ))
+            .is_ok()
+            {
+                changed += 1;
+            }
+        }
+        return Ok(json!({"hidden": all_hidden, "count": changed}));
+    }
+    let idx = p::u64(v, "index").ok_or_else(|| CmdError::Params("`index` or `all` is required".into()))? as usize;
+    let Some((pos, obj)) = objs.get(idx) else {
+        return Err(CmdError::Params(format!("no object at index {idx}")));
+    };
+    let cur = obj.frame().is_some_and(|(_, _, f)| f.hidden);
+    let hidden = p::bool(v, "hidden").unwrap_or(!cur);
+    let _ = edit_obj(s, pos, |o| {
+        if let Some(f) = o.float_mut() {
+            f.hidden = hidden;
+        }
+    })?;
+    Ok(json!({"index": idx, "hidden": hidden}))
 }

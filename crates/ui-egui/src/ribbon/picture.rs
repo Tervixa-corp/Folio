@@ -23,6 +23,12 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let stacked = |label: &'static str, tip: &'static str| {
             Button::new(tl!(label)).icon(IconId::new("picture")).tooltip(tl!(tip)).arrangement(Arrangement::Stacked)
         };
+        Button::command(CommandRef::new("picture.removeBackground"))
+            .label(tl!("Remove\nBackground"))
+            .icon(IconId::new("picture"))
+            .tooltip(tl!("Automatically remove the background behind the subject"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
         menu_button(ui, stacked("Corrections", "Brightness, contrast and sharpness"), tl!("Corrections"), Some("picture.corrections"), |ui, _| {
             for (l, b, c) in
                 [("Brighter +20%", 20.0, 0.0), ("Darker −20%", -20.0, 0.0), ("More Contrast +20%", 0.0, 20.0), ("Less Contrast −20%", 0.0, -20.0)]
@@ -65,6 +71,37 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     let _ = app.run("picture.transparency", json!({"percent": percent}));
                 }
             });
+        });
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            menu_button(
+                ui,
+                stack_button(Button::new(tl!("Artistic Effects")).icon(IconId::new("shapeEffects")).tooltip(tl!("Apply visual filter effects"))),
+                tl!("Artistic Effects"),
+                Some("picture.effects"),
+                |ui, _| {
+                    for (label, effect) in [
+                        ("None", "none"),
+                        ("Blur", "blur"),
+                        ("Sharpen", "sharpen"),
+                        ("Invert", "invert"),
+                        ("Posterize", "posterize"),
+                        ("Pixelate", "pixelate"),
+                    ] {
+                        MenuItem::command(CommandRef::with_params("picture.effects", json!({"effect": effect}))).label(tl!(label)).show(ui);
+                    }
+                },
+            );
+            menu_button(
+                ui,
+                stack_button(Button::new(tl!("Compress")).icon(IconId::new("picture")).tooltip(tl!("Reduce picture resolution to shrink file size"))),
+                tl!("Compress Pictures"),
+                Some("picture.compress"),
+                |ui, _| {
+                    for (label, px) in [("HD (1920 px)", 1920u64), ("Web (1280 px)", 1280u64), ("Email (800 px)", 800u64)] {
+                        MenuItem::command(CommandRef::with_params("picture.compress", json!({"maxPixels": px}))).label(tl!(label)).show(ui);
+                    }
+                },
+            );
         });
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             stack_button(

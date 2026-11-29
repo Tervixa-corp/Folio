@@ -247,6 +247,17 @@ pub struct CanvasState {
     /// list's preview once, when it starts (`Preview::Shows`) and once when it ends, so the bar keeps
     /// it here and re-asserts it each frame until the list's `Preview::Ended`.
     pub(crate) list_preview: Option<(String, serde_json::Value)>,
+    /// View › Split: whether the canvas is split horizontally into two independently scrollable
+    /// viewports over the active document.
+    pub(crate) split_view: bool,
+    /// Fraction of canvas height given to the top split pane (`0.2..=0.8`).
+    pub(crate) split_ratio: f32,
+    /// Independent scroll/zoom state for the top split pane.
+    pub(crate) split_state: PageViewState,
+    /// Tab active before entering a header/footer (restored on exit).
+    pub(crate) hf_prev_tab: Option<String>,
+    /// Tab active before entering Immersive Reader (restored on exit).
+    pub(crate) immersive_prev_tab: Option<String>,
     /// The scroll offset held while a command preview is shown, so the page does not move as
     /// the previewed text reflows.
     pub(crate) preview_scroll: Option<(f64, f64)>,
@@ -452,6 +463,11 @@ impl Default for CanvasState {
             list_preview: None,
             preview_scroll: None,
             table_preview_layout: None,
+            split_view: false,
+            split_ratio: 0.45,
+            split_state: PageViewState::default(),
+            hf_prev_tab: None,
+            immersive_prev_tab: None,
         }
     }
 }
@@ -752,9 +768,111 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
     let layout = prepare_layout(app, full, &metrics, side, ui.ctx());
     if app.session.view.read_mode {
         show_reading(app, ui, &layout, full, &metrics);
+    } else if app.canvas.split_view {
+        show_split_pages(app, ui, &layout, full);
     } else {
         show_pages(app, ui, &layout, full);
     }
+    paint_line_focus_overlay(app, ui, full);
+}
+
+/// View › Split: two independently scrollable viewports over the same document with a draggable
+/// horizontal splitter and a quick "Remove Split" bar.
+fn show_split_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rect) {
+    let bar_h = 24.0_f32;
+    let sep_h = 6.0_f32;
+    let avail_h = (full.height() - bar_h - sep_h).max(80.0);
+    let ratio = if app.canvas.split_ratio > 0.05 { app.canvas.split_ratio.clamp(0.2, 0.8) } else { 0.45 };
+    let top_h = (avail_h * ratio).max(40.0);
+
+    let bar_rect = Rect::from_min_max(full.min, Pos2::new(full.max.x, (full.min.y + bar_h).min(full.max.y)));
+    let top_rect = Rect::from_min_max(Pos2::new(full.min.x, bar_rect.max.y), Pos2::new(full.max.x, (bar_rect.max.y + top_h).min(full.max.y)));
+    let sep_rect = Rect::from_min_max(Pos2::new(full.min.x, top_rect.max.y), Pos2::new(full.max.x, (top_rect.max.y + sep_h).min(full.max.y)));
+    let bottom_rect = Rect::from_min_max(Pos2::new(full.min.x, sep_rect.max.y), full.max);
+
+    let mut close_split = false;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(bar_rect), |ui| {
+        ui.painter().rect_filled(bar_rect, 0.0, ui.visuals().faint_bg_color);
+        ui.horizontal_centered(|ui| {
+            ui.add_space(8.0);
+            ui.label(egui::RichText::new(tl!("Split View — Top Pane")).small());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add_space(8.0);
+                if ui.small_button(tl!("Remove Split")).clicked() {
+                    close_split = true;
+                }
+            });
+        });
+    });
+
+    // Top independent scrollable viewport.
+    let mut split_state = std::mem::take(&mut app.canvas.split_state);
+    split_state.zoom = f64::from(app.session.view.zoom) / 100.0;
+    let dim_body = dims_body(app, layout);
+    let paper = DataColor::new(paper_color(app));
+    let source = source::WordPages::new(app, layout, dim_body, None);
+    let options = LayoutOptions { markup: f64::from(markup_width(app)), min_columns: 1, ..LayoutOptions::WORD };
+    let bodies: Vec<(f64, f64)> = layout.pages.iter().map(|p| (f64::from(p.body.y), f64::from(p.body.bottom()))).collect();
+    ui.scope_builder(egui::UiBuilder::new().max_rect(top_rect).id_salt("split-top-pane"), |ui| {
+        PageView::new(tl!("Split Document"), &source, &mut split_state, paper)
+            .options(options)
+            .bodies(&bodies)
+            .navigation(navigation_options())
+            .rulers(false)
+            .show(ui, |_, _| {});
+    });
+    app.canvas.split_state = split_state;
+
+    // Interactive horizontal splitter handle.
+    let sep_resp = ui.interact(sep_rect, ui.make_persistent_id("split-divider"), egui::Sense::click_and_drag());
+    let sep_col = if sep_resp.hovered() || sep_resp.dragged() {
+        ui.visuals().selection.bg_fill
+    } else {
+        ui.visuals().widgets.noninteractive.bg_stroke.color
+    };
+    ui.painter().rect_filled(sep_rect, 0.0, sep_col);
+    if sep_resp.hovered() || sep_resp.dragged() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
+    }
+    if sep_resp.dragged() {
+        let dy = sep_resp.drag_delta().y;
+        app.canvas.split_ratio = (ratio + dy / avail_h).clamp(0.2, 0.8);
+    }
+
+    // Bottom full interactive editor viewport.
+    ui.scope_builder(egui::UiBuilder::new().max_rect(bottom_rect).id_salt("split-bottom-pane"), |ui| {
+        show_pages(app, ui, layout, bottom_rect);
+    });
+
+    if close_split {
+        app.canvas.split_view = false;
+    }
+}
+
+/// Immersive Reader Line Focus scrim: softly dims lines above and below a 1-, 3-, or 5-line
+/// reading band centered vertically on the canvas.
+fn paint_line_focus_overlay(app: &WordApp, ui: &Ui, full: Rect) {
+    let lines = app.session.view.immersive_line_focus;
+    if lines == 0 || full.height() < 80.0 {
+        return;
+    }
+    let band_h = match lines {
+        1 => 46.0_f32,
+        3 => 120.0_f32,
+        _ => 196.0_f32,
+    };
+    let center_y = full.center().y;
+    let top_cut = (center_y - band_h * 0.5).clamp(full.min.y, full.max.y);
+    let bot_cut = (center_y + band_h * 0.5).clamp(full.min.y, full.max.y);
+    let scrim = Color32::from_black_alpha(125);
+    let top = Rect::from_min_max(full.min, Pos2::new(full.max.x, top_cut));
+    let bot = Rect::from_min_max(Pos2::new(full.min.x, bot_cut), full.max);
+    let p = ui.painter();
+    p.rect_filled(top, 0.0, scrim);
+    p.rect_filled(bot, 0.0, scrim);
+    let edge = ui.visuals().selection.bg_fill.linear_multiply(0.5);
+    p.line_segment([Pos2::new(full.min.x, top_cut), Pos2::new(full.max.x, top_cut)], egui::Stroke::new(1.0, edge));
+    p.line_segment([Pos2::new(full.min.x, bot_cut), Pos2::new(full.max.x, bot_cut)], egui::Stroke::new(1.0, edge));
 }
 
 /// The page view and everything shown over it.

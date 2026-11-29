@@ -48,6 +48,9 @@ impl WordApp {
             self.ui.backstage = true;
             self.ui.backstage_page = "recover".into();
         }
+        if let Some(handled) = self.intercept_pane_or_inspector_command(id, &params) {
+            return handled;
+        }
         // A button whose command needs input the user hasn't given yet opens its dialog (#240).
         if let Some(name) = input_dialog(id, &params)
             && command_enabled(self, id)
@@ -484,6 +487,12 @@ impl WordApp {
         if req.get("toggle").and_then(Value::as_str) == Some("interfaceTheme") {
             self.ui.theme = if self.ui_is_dark() { theme::Appearance::Light } else { theme::Appearance::Dark };
         }
+        if req.get("toggle").and_then(Value::as_str) == Some("split") {
+            self.canvas.split_view = !self.canvas.split_view;
+            if self.canvas.split_view && self.canvas.split_ratio <= 0.05 {
+                self.canvas.split_ratio = 0.45;
+            }
+        }
         if let Some(what) = req.get("open").and_then(Value::as_str) {
             match what {
                 "openFile" => self.open_dialog(),
@@ -553,6 +562,37 @@ impl WordApp {
     }
 
     /// Commands that live in the UI layer.
+    fn intercept_pane_or_inspector_command(&mut self, id: &str, params: &Value) -> Option<Result<Value, String>> {
+        let empty = params.as_object().is_none_or(|p| p.is_empty());
+        match id {
+            "arrange.selectionPane" if empty && command_enabled(self, "view.selectionPane") => {
+                Some(self.execute("view.selectionPane", json!({})))
+            }
+            "review.changes" if empty && command_enabled(self, "view.reviewingPane") => {
+                Some(self.execute("view.reviewingPane", json!({})))
+            }
+            "review.thesaurus" if !has_value(params, "word") && command_enabled(self, "view.thesaurusPane") => {
+                Some(self.execute("view.thesaurusPane", json!({"value": true})))
+            }
+            "review.translate" if !has_value(params, "to") && !has_value(params, "text") && command_enabled(self, "view.translatePane") => {
+                Some(self.execute("view.translatePane", json!({"value": true})))
+            }
+            "file.versions" if !has_value(params, "save") && !has_value(params, "restore") && command_enabled(self, "view.versionsPane") => {
+                self.ui.backstage = false;
+                Some(self.execute("view.versionsPane", json!({"value": true})))
+            }
+            "file.inspect" if !has_value(params, "remove") && command_enabled(self, "file.inspect") => {
+                self.ui.backstage = false;
+                let _ = dialogs::open(self, "inspectDocument", params);
+                Some(Ok(json!({"pending": "inspectDocument"})))
+            }
+            "insert.textFromFile" if !has_value(params, "path") && command_enabled(self, "insert.textFromFile") => {
+                self.pick_text_from_file();
+                Some(Ok(json!({"pending": "textFromFile"})))
+            }
+            _ => None,
+        }
+    }
     pub(crate) fn ui_command(&mut self, id: &str, p: &Value) -> Option<Result<Value, String>> {
         let s = |k: &str| p.get(k).and_then(Value::as_str);
         Some(Ok(match id {

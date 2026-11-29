@@ -62,6 +62,9 @@ pub(super) fn inspector(app: &mut WordApp, ui: &mut Ui) {
             if Button::new(tl!("Styles Pane").to_owned()).show(ui).clicked() {
                 let _ = app.run("view.stylesPane", json!({"value": true}));
             }
+            if Button::new(tl!("Reveal Formatting").to_owned()).show(ui).clicked() {
+                let _ = app.run("view.revealFormatting", json!({"value": true}));
+            }
         });
     });
     if let Some(level) = clear {

@@ -16,8 +16,14 @@ mod comments;
 mod host;
 mod inspector;
 mod nav;
+mod reveal_formatting;
+mod reviewing;
+mod selection;
 mod side;
 mod state;
+mod thesaurus;
+mod translate_pane;
+mod versions_pane;
 
 use comments::comments;
 pub(crate) use comments::{commit_comment, commit_reply, flush_comment_drafts, has_comment_drafts, state_has_drafts};
@@ -29,7 +35,13 @@ pub use host::show;
 pub(crate) use inspector::describe_props;
 use inspector::inspector;
 use nav::nav;
+use reveal_formatting::reveal_formatting;
+use reviewing::reviewing;
+use selection::selection;
 use side::{clipboard, styles};
+use thesaurus::thesaurus;
+use translate_pane::translate;
+use versions_pane::versions;
 pub(crate) use state::float_rect;
 #[cfg(test)]
 use state::pane_state;
@@ -51,6 +63,12 @@ pub enum Pane {
     RestrictEditing,
     Proofing,
     Comments,
+    Selection,
+    Reviewing,
+    Thesaurus,
+    RevealFormatting,
+    Translator,
+    VersionHistory,
 }
 
 impl Pane {
@@ -67,6 +85,12 @@ impl Pane {
             Self::RestrictEditing => "Restrict Editing",
             Self::Proofing => "Proofing",
             Self::Comments => "Comments",
+            Self::Selection => "Selection",
+            Self::Reviewing => "Reviewing",
+            Self::Thesaurus => "Thesaurus",
+            Self::RevealFormatting => "Reveal Formatting",
+            Self::Translator => "Translator",
+            Self::VersionHistory => "Version History",
         }
     }
 
@@ -85,6 +109,12 @@ impl Pane {
             Self::RestrictEditing => (PaneEdge::End, 270.0),
             Self::Proofing => (PaneEdge::End, 400.0),
             Self::Comments => (PaneEdge::End, 290.0),
+            Self::Selection => (PaneEdge::End, 260.0),
+            Self::Reviewing => (PaneEdge::Start, 270.0),
+            Self::Thesaurus => (PaneEdge::End, 260.0),
+            Self::RevealFormatting => (PaneEdge::End, 270.0),
+            Self::Translator => (PaneEdge::End, 280.0),
+            Self::VersionHistory => (PaneEdge::End, 270.0),
         }
     }
 
@@ -118,10 +148,16 @@ impl Pane {
             Self::RestrictEditing => "restrictEditing",
             Self::Proofing => "proofing",
             Self::Comments => "comments",
+            Self::Selection => "selection",
+            Self::Reviewing => "reviewing",
+            Self::Thesaurus => "thesaurus",
+            Self::RevealFormatting => "revealFormatting",
+            Self::Translator => "translator",
+            Self::VersionHistory => "versionHistory",
         }
     }
 
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 17] = [
         Self::SmartArtText,
         Self::Navigation,
         Self::Clipboard,
@@ -133,6 +169,12 @@ impl Pane {
         Self::RestrictEditing,
         Self::Proofing,
         Self::Comments,
+        Self::Selection,
+        Self::Reviewing,
+        Self::Thesaurus,
+        Self::RevealFormatting,
+        Self::Translator,
+        Self::VersionHistory,
     ];
 
     fn from_key(key: &str) -> Option<Self> {
@@ -151,6 +193,12 @@ impl Pane {
             Self::AltText => Some("view.altTextPane"),
             Self::FormatShape => Some("view.formatShapePane"),
             Self::Comments => Some("view.commentsPane"),
+            Self::Selection => Some("view.selectionPane"),
+            Self::Reviewing => Some("view.reviewingPane"),
+            Self::Thesaurus => Some("view.thesaurusPane"),
+            Self::RevealFormatting => Some("view.revealFormatting"),
+            Self::Translator => Some("view.translatePane"),
+            Self::VersionHistory => Some("view.versionsPane"),
             Self::RestrictEditing | Self::Proofing => None,
         }
     }
@@ -170,6 +218,12 @@ fn pane_body(app: &mut WordApp, ui: &mut Ui, pane: Pane) {
         Pane::RestrictEditing => crate::restrict_pane::show(app, ui),
         Pane::Proofing => crate::proofing_pane::show(app, ui),
         Pane::Comments => comments(app, ui),
+        Pane::Selection => selection(app, ui),
+        Pane::Reviewing => reviewing(app, ui),
+        Pane::Thesaurus => thesaurus(app, ui),
+        Pane::RevealFormatting => reveal_formatting(app, ui),
+        Pane::Translator => translate(app, ui),
+        Pane::VersionHistory => versions(app, ui),
     }
 }
 

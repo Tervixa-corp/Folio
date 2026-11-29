@@ -9,6 +9,7 @@ use craft::theme::ControlSize;
 use craft::theme::variant::Variant;
 use craft::ui::bars::{Bar, BarKind};
 use craft::ui::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
+use craft::ui::contract::overlay::Anchor;
 use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
 use craft::ui::display::{Divider, Text};
 use craft::ui::layout_components::Row;
@@ -36,7 +37,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     // The bar runs its body and its trailing region one after the other, never one inside the other, so each
     // borrow below succeeds.
     let app = RefCell::new(app);
-    let (page, group) = (std::cell::Cell::new(None), std::cell::Cell::new(None));
+    let (page, count_rect, group) = (std::cell::Cell::new(None), std::cell::Cell::new(None), std::cell::Cell::new(None));
     let bar = Bar::new(tl!("Status Bar").to_string(), BarKind::Status)
         .trailing(|ui, _| {
             if let Ok(mut a) = app.try_borrow_mut() {
@@ -45,9 +46,14 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
         })
         .show(ui, |ui, _| {
             if let Ok(mut a) = app.try_borrow_mut() {
-                page.set(Some(readouts(&mut a, ui)));
+                let (p, c) = readouts(&mut a, ui);
+                page.set(Some(p));
+                count_rect.set(c);
             }
         });
+    if let Ok(mut a) = app.try_borrow_mut() {
+        customize_menu(&mut a, ui, &bar.output.response, count_rect.get());
+    }
     if let (Some(page), Some(group), Ok(mut a)) = (page.get(), group.get(), app.try_borrow_mut()) {
         // The texts scroll under the controls, and one shown only in part isn't drawn; the page is always shown, so
         // the controls have the bar less the page and the bar's pads and gaps.
@@ -56,6 +62,46 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
             ui.ctx().request_repaint();
         }
     }
+}
+
+/// Right-click menu on the Status Bar: toggles which indicators and controls appear.
+/// Right-clicking the word-count readout opens its own `"Status count"` menu instead.
+fn customize_menu(app: &mut WordApp, ui: &mut Ui, anchor: &egui::Response, count_rect: Option<egui::Rect>) {
+    let menu_id = ui.make_persistent_id("folio.status_bar.customize_menu");
+    let (mut open, mut pos) = ui.ctx().data(|d| d.get_temp::<(bool, egui::Pos2)>(menu_id)).unwrap_or((false, anchor.rect.center()));
+    if anchor.secondary_clicked() {
+        let click_pos = anchor.interact_pointer_pos().unwrap_or(anchor.rect.center());
+        if !count_rect.is_some_and(|r| r.contains(click_pos)) {
+            open = true;
+            pos = click_pos;
+        }
+    }
+    if open {
+        let sb = &mut app.ui.status_bar;
+        Menu::new(tl!("Customize Status Bar").to_string())
+            .opened_by(anchor, Trigger::Manual)
+            .anchor(Anchor::Point(pos))
+            .open(Bind::bound(&mut open))
+            .show(ui, |ui, _| {
+                MenuItem::heading(tl!("Customize Status Bar").to_string()).show(ui);
+                for (label, flag) in [
+                    ("Page Number", &mut sb.page_number),
+                    ("Word Count", &mut sb.word_count),
+                    ("Reading Time", &mut sb.reading_time),
+                    ("Language", &mut sb.language),
+                    ("Track Changes", &mut sb.track_changes),
+                    ("Overtype", &mut sb.overtype),
+                    ("Dictation", &mut sb.dictation),
+                    ("View Shortcuts", &mut sb.view_shortcuts),
+                    ("Zoom Slider", &mut sb.zoom_slider),
+                ] {
+                    if MenuItem::new(tl!(label).to_string()).check(*flag).show(ui).ran {
+                        *flag = !*flag;
+                    }
+                }
+            });
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(menu_id, (open, pos)));
 }
 
 /// The room the status bar keeps beside the page and the controls: its pads at both ends and the gaps before and
@@ -85,15 +131,23 @@ fn page_in_view(app: &mut WordApp) -> (usize, usize) {
     (page, l.pages.len())
 }
 
-/// The members before the controls: what the document is and where the caret is. Returns the page item's rect.
-fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
-    let (page, pages) = page_in_view(app);
-    let text = crate::i18n::fmt(tl!("Page {page} of {pages}"), &[("page", &page.to_string()), ("pages", &pages.to_string())]);
-    // Bound to Go To, which opens its tab: the tooltip ends with Go To's key as this platform writes it
-    // ("Go To (Ctrl+Alt+G)", "Go To (⌘⌥G)" on macOS, #3172).
-    let page = Button::command(CommandRef::new("edit.goto")).label(text).variant(Variant::GHOST).tooltip(tl!("Go To").to_string()).show(ui);
-    count(app, ui);
-    reading_time(app, ui);
+/// The members before the controls: what the document is and where the caret is. Returns the page item's rect
+/// and (when visible) the word-count item's rect.
+fn readouts(app: &mut WordApp, ui: &mut Ui) -> (egui::Rect, Option<egui::Rect>) {
+    let sb = app.ui.status_bar.clone();
+    let page_rect = if sb.page_number {
+        let (page, pages) = page_in_view(app);
+        let text = crate::i18n::fmt(tl!("Page {page} of {pages}"), &[("page", &page.to_string()), ("pages", &pages.to_string())]);
+        // Bound to Go To, which opens its tab: the tooltip ends with Go To's key as this platform writes it
+        // ("Go To (Ctrl+Alt+G)", "Go To (⌘⌥G)" on macOS, #3172).
+        Button::command(CommandRef::new("edit.goto")).label(text).variant(Variant::GHOST).tooltip(tl!("Go To").to_string()).show(ui).response.rect
+    } else {
+        egui::Rect::NOTHING
+    };
+    let count_rect = sb.word_count.then(|| count(app, ui));
+    if sb.reading_time {
+        reading_time(app, ui);
+    }
     if app.session.sel.focus.story != StoryRef::Body && !crate::canvas::in_text_box(app) {
         let label = match crate::canvas::part_kind(app, app.session.sel.focus.story) {
             Some(PartKind::Footnote) => tl!("Editing footnote"),
@@ -102,12 +156,23 @@ fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
         };
         Text::new(label.to_string()).show(ui);
     }
-    language(app, ui);
-    if app.session.doc.settings.track_changes {
+    if sb.language {
+        language(app, ui);
+    }
+    if sb.track_changes && app.session.doc.settings.track_changes {
         Text::new(tl!("Track Changes: On").to_string()).show(ui);
     }
+    if sb.dictation
+        && app.session.dictation.is_active()
+        && item(ui, tl!("Dictating…").to_string(), Some(tl!("Voice dictation active — click to stop").to_string())).clicked()
+    {
+        let _ = app.run("tools.dictate", json!({"stop": true}));
+    }
     missing_fonts(app, ui);
-    if app.session.prefs.overtype && item(ui, tl!("Overtype").to_string(), Some(tl!("Click to switch back to inserting").to_string())).clicked() {
+    if sb.overtype
+        && app.session.prefs.overtype
+        && item(ui, tl!("Overtype").to_string(), Some(tl!("Click to switch back to inserting").to_string())).clicked()
+    {
         let _ = app.run("text.overtype", json!({"value": false}));
     }
     if let Some(message) = app.status_message() {
@@ -115,12 +180,12 @@ fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
         let text = message.text.clone();
         message.tooltip(text).show(ui);
     }
-    page.response.rect
+    (page_rect, count_rect)
 }
 
 /// The live count: words (the default, as Word's status bar counts), characters with spaces, or characters
 /// without spaces, whichever was chosen (#2797). A click opens Word Count; a right click the choice.
-fn count(app: &mut WordApp, ui: &mut Ui) {
+fn count(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     let unit = app.ui.status_count;
     let counts = app.cached_status_counts();
     // A selected picture/shape/text box isn't a text selection: show the total.
@@ -150,6 +215,7 @@ fn count(app: &mut WordApp, ui: &mut Ui) {
                 .show(ui);
         }
     });
+    out.response.rect
 }
 
 /// Live silent reading-time estimate beside the word count; clicking opens Word Count & Document Insights.
@@ -240,38 +306,44 @@ fn missing_fonts(app: &mut WordApp, ui: &mut Ui) {
 /// out (Zoom Out, Zoom In and the percentage stay), at 2 Focus shows its icon alone as well.
 fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
     use craft::ui::contract::Outcome as _;
+    let sb = app.ui.status_bar.clone();
     let mut rects = Vec::new();
     let _ = Row::new().gap(Gap::Section).show(ui, |ui, _| {
-        let focus = if fit >= 2 {
-            IconButton::command(IconId::new("focus"), CommandRef::new("view.focus")).label(tl!("Focus").to_string()).show(ui).response
-        } else {
-            Button::command(CommandRef::new("view.focus"))
-                .label(tl!("Focus").to_string())
-                .icon(IconId::new("focus"))
-                .variant(Variant::GHOST)
-                .show(ui)
-                .response
-        };
-        rects.push(focus.rect);
-        // Icons only, Read Mode first and Web Layout last, each named in its tooltip, the current view on (prod
-        // `chrome.rs:925-943`).
-        let _ = Row::new().gap(Gap::Item).show(ui, |ui, _| {
-            let (mode, read) = (app.session.view.mode, app.session.view.read_mode);
-            for (id, icon, name, on) in [
-                ("view.readMode", "readMode", tl!("Read Mode"), read),
-                ("view.printLayout", "printLayout", tl!("Print Layout"), mode == wordcraft_layout::ViewMode::Print && !read),
-                ("view.webLayout", "webLayout", tl!("Web Layout"), mode == wordcraft_layout::ViewMode::Web),
-            ] {
-                // No command carries a checked state, so the view is given at the button (S-L415).
-                let out = ToggleButton::new(name.to_string(), Bind::given(on))
-                    .command(CommandRef::new(id))
-                    .icon(crate::icons::spec(icon))
-                    .icon_only()
-                    .tooltip(TooltipSpec::new(name.to_string()))
-                    .show(ui);
-                rects.push(out.response().rect);
-            }
-        });
+        if sb.view_shortcuts {
+            let focus = if fit >= 2 {
+                IconButton::command(IconId::new("focus"), CommandRef::new("view.focus")).label(tl!("Focus").to_string()).show(ui).response
+            } else {
+                Button::command(CommandRef::new("view.focus"))
+                    .label(tl!("Focus").to_string())
+                    .icon(IconId::new("focus"))
+                    .variant(Variant::GHOST)
+                    .show(ui)
+                    .response
+            };
+            rects.push(focus.rect);
+            // Icons only, Read Mode first and Web Layout last, each named in its tooltip, the current view on (prod
+            // `chrome.rs:925-943`).
+            let _ = Row::new().gap(Gap::Item).show(ui, |ui, _| {
+                let (mode, read) = (app.session.view.mode, app.session.view.read_mode);
+                for (id, icon, name, on) in [
+                    ("view.readMode", "readMode", tl!("Read Mode"), read),
+                    ("view.printLayout", "printLayout", tl!("Print Layout"), mode == wordcraft_layout::ViewMode::Print && !read),
+                    ("view.webLayout", "webLayout", tl!("Web Layout"), mode == wordcraft_layout::ViewMode::Web),
+                ] {
+                    // No command carries a checked state, so the view is given at the button (S-L415).
+                    let out = ToggleButton::new(name.to_string(), Bind::given(on))
+                        .command(CommandRef::new(id))
+                        .icon(crate::icons::spec(icon))
+                        .icon_only()
+                        .tooltip(TooltipSpec::new(name.to_string()))
+                        .show(ui);
+                    rects.push(out.response().rect);
+                }
+            });
+        }
+        if !sb.zoom_slider {
+            return;
+        }
         let reading = app.session.view.read_mode;
         // Reading zoom changes only reading presentation, never the normal view zoom.
         let current = if reading { f64::from(app.session.view.read_zoom) } else { app.canvas.zoom() };

@@ -602,30 +602,33 @@ fn select_next_unresolved(s: &mut Session) -> CmdResult {
     sel_result(s)
 }
 
-pub(super) fn list_changes(s: &mut Session, _: &Value) -> CmdResult {
+/// Read-only list of tracked changes in the document (for the Reviewing Pane and `review.changes`).
+pub fn change_items(s: &Session) -> Vec<Value> {
     let list = changes(s);
-    Ok(Value::Array(
-        list.iter()
-            .map(|c| {
-                let rev = c.rev.and_then(|r| s.doc.revisions.get(r as usize));
-                let mut v = json!({
-                    "kind": c.kind, "start": pos_json(&c.a), "end": pos_json(&c.b),
-                    "text": s.doc.copy_range(&c.a, &c.b).plain_text(),
-                    "author": rev.map(|r| r.author.clone()), "date": rev.map(|r| r.date.clone()),
-                });
-                if c.kind == "format" {
-                    v["description"] = json!(fmt_revisions::describe(&c.props));
-                    v["props"] = json!(c.props);
-                }
-                // One end of a move: its name links it with the other end.
-                if let Some(name) = rev.and_then(|r| r.move_name.as_deref()).filter(|_| c.kind.starts_with("move")) {
-                    v["move"] = json!(name);
-                    v["description"] = json!(if c.kind == "moveFrom" { "Moved from" } else { "Moved to" });
-                }
-                v
-            })
-            .collect(),
-    ))
+    list.iter()
+        .map(|c| {
+            let rev = c.rev.and_then(|r| s.doc.revisions.get(r as usize));
+            let mut v = json!({
+                "kind": c.kind, "start": pos_json(&c.a), "end": pos_json(&c.b),
+                "text": s.doc.copy_range(&c.a, &c.b).plain_text(),
+                "author": rev.map(|r| r.author.clone()), "date": rev.map(|r| r.date.clone()),
+            });
+            if c.kind == "format" {
+                v["description"] = json!(fmt_revisions::describe(&c.props));
+                v["props"] = json!(c.props);
+            }
+            // One end of a move: its name links it with the other end.
+            if let Some(name) = rev.and_then(|r| r.move_name.as_deref()).filter(|_| c.kind.starts_with("move")) {
+                v["move"] = json!(name);
+                v["description"] = json!(if c.kind == "moveFrom" { "Moved from" } else { "Moved to" });
+            }
+            v
+        })
+        .collect()
+}
+
+pub(super) fn list_changes(s: &mut Session, _: &Value) -> CmdResult {
+    Ok(Value::Array(change_items(s)))
 }
 
 /// Track Changes Options: change the fields given, return them all. A per-user preference.
