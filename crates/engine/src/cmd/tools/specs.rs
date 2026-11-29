@@ -6,8 +6,7 @@ use super::autocorrect::autocorrect_options;
 use super::compare::{COMPARE_PARAMS, compare};
 use super::inspect::{accessibility, compatibility, inspect_doc};
 use super::{
-    Block, CharProps, CmdError, CommandSpec, InlineObject, NumRef, Paragraph, Selection, StoryRef, Value, delete_selection, json, p, para_block,
-    sel_result,
+    Block, CharProps, CmdError, CommandSpec, InlineObject, NumRef, Paragraph, Selection, Value, delete_selection, json, p, para_block, sel_result,
 };
 use std::sync::Arc;
 
