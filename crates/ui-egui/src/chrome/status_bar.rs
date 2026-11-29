@@ -67,7 +67,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
 /// Right-click menu on the Status Bar: toggles which indicators and controls appear.
 /// Right-clicking the word-count readout opens its own `"Status count"` menu instead.
 fn customize_menu(app: &mut WordApp, ui: &mut Ui, anchor: &egui::Response, count_rect: Option<egui::Rect>) {
-    let menu_id = egui::Id::new("folio.status_bar.customize_menu");
+    let menu_id = ui.make_persistent_id("folio.status_bar.customize_menu");
     let (mut open, mut pos) = ui.ctx().data(|d| d.get_temp::<(bool, egui::Pos2)>(menu_id)).unwrap_or((false, anchor.rect.center()));
     if anchor.secondary_clicked() {
         let click_pos = anchor.interact_pointer_pos().unwrap_or(anchor.rect.center());
