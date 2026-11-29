@@ -14,7 +14,7 @@ use craft::ui::primitives::{HAlign, TextRun};
 use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use wordcraft_doc::props::Align;
 
-use super::common::{icon_only, menu_button};
+use super::common::{icon_only, menu_button, stack_button};
 use super::underline::underline_menu;
 use egui::vec2;
 use serde_json::Value;
@@ -36,11 +36,13 @@ fn ribbon_group(key: &'static str, title: &str, icon: &'static str, launcher: Op
 fn format_painter_button(ui: &mut Ui, app: &mut WordApp) {
     let sticky = matches!(app.session.painter, Some((_, _, true)));
     let armed = app.session.painter.is_some();
-    let mut button = Button::command(CommandRef::with_params("edit.formatPainter", json!({})))
-        .icon(IconId::new("painter"))
-        .label(tl!("Format").to_string())
-        .tooltip(tl!("Format Painter").to_string())
-        .selected(sticky);
+    let mut button = stack_button(
+        Button::command(CommandRef::with_params("edit.formatPainter", json!({})))
+            .icon(IconId::new("painter"))
+            .label(tl!("Format").to_string())
+            .tooltip(tl!("Format Painter").to_string())
+            .selected(sticky),
+    );
     if armed && !sticky {
         button = button.variant(Variant::look(Emphasis::Outline, Tone::Accent));
     }
@@ -165,21 +167,23 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (icon, label, id) in [("cut", "Cut", "edit.cut"), ("copy", "Copy", "edit.copy")] {
-                Button::command(CommandRef::new(id))
-                    .icon(crate::icons::spec(icon))
-                    .label(tl!(label).to_string())
-                    .tooltip(tl!(label).to_string())
-                    .show(ui);
+                stack_button(
+                    Button::command(CommandRef::new(id))
+                        .icon(crate::icons::spec(icon))
+                        .label(tl!(label).to_string())
+                        .tooltip(tl!(label).to_string()),
+                )
+                .show(ui);
             }
             format_painter_button(ui, app);
         });
     });
     row.group(ribbon_group("font", "Font", "font", Some("format.fontDialog")), |ui| {
-        // The Font and Paragraph groups' small buttons sit side by side with no gap, as the old ribbon's (1 pt apart),
-        // and show their icons alone so they never expand with text labels (#7308).
+        // The Font and Paragraph groups' small buttons sit side by side with a tight 2 pt gap
+        // so rounded corners never collide, and show their icons alone so they stay compact (#7308).
         icon_only(ui, |ui| {
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                Row::new().gap(Gap::None).show(ui, |ui, _| {
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     let mut family = st.get("font").and_then(Value::as_str).unwrap_or("").to_string();
                     let out = crate::widgets::font_box(ui, app, tl!("Font").to_string(), &mut family);
                     if let Some(f) = out.picked {
@@ -225,7 +229,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             .show(ui);
                     }
                 });
-                Row::new().gap(Gap::None).show(ui, |ui, _| {
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     for (icon, tip, id, on) in [("bold", "Bold", "format.bold", flag("bold")), ("italic", "Italic", "format.italic", flag("italic"))]
                     {
                         ToggleButton::command(CommandRef::new(id))
@@ -278,7 +282,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let marks = app.session.view.marks;
         icon_only(ui, |ui| {
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                Row::new().gap(Gap::None).show(ui, |ui, _| {
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.bullets", json!({})),
                         SplitMenu::Body(Box::new(|ui, cx| bullets_menu(ui, cx, app))),
@@ -363,7 +367,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         .tooltip(tl!("Show/Hide ¶").to_string())
                         .show(ui);
                 });
-                Row::new().gap(Gap::None).show(ui, |ui, _| {
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     for (icon, tip, id, on) in [
                         ("alignLeft", "Align Left", "para.alignLeft", align == Align::Left),
                         ("alignCenter", "Center", "para.alignCenter", align == Align::Center),
@@ -461,7 +465,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(ribbon_group("editing", "Editing", "find", None), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            let face = Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string());
+            let face = stack_button(Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string()));
             menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
                 // As in Word: Find searches in the Navigation pane; Advanced Find is the dialog (#712).
                 for (label, id, params) in [
@@ -472,12 +476,14 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
                 }
             });
-            Button::command(CommandRef::with_params("ui.dialog", json!({"name": "replace"})))
-                .icon(crate::icons::spec("replace"))
-                .label(tl!("Replace").to_string())
-                .tooltip(tl!("Replace").to_string())
-                .show(ui);
-            let face = Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string());
+            stack_button(
+                Button::command(CommandRef::with_params("ui.dialog", json!({"name": "replace"})))
+                    .icon(crate::icons::spec("replace"))
+                    .label(tl!("Replace").to_string())
+                    .tooltip(tl!("Replace").to_string()),
+            )
+            .show(ui);
+            let face = stack_button(Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string()));
             menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
                 for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
                     MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);

@@ -12,10 +12,11 @@ use craft::ui::buttons::button::ButtonStyleKey;
 use craft::ui::buttons::{Button, IconButton, ToggleButton};
 use craft::ui::contract::overlay::{Anchor, Overlay, Place};
 use craft::ui::contract::{
-    Bind, Common, Component, Container, ContainerProps, Cx, Mount, NoValue, Outcome, Pad, Props as _, Role, Show as _, ShowContainer as _, Sizing,
-    TooltipSpec,
+    Bind, Common, Component, Container, ContainerProps, Cx, Gap, Mount, NoValue, Outcome, Pad, Props as _, Role, Show as _, ShowContainer as _,
+    Sizing, TooltipSpec,
 };
 use craft::ui::display::Divider;
+use craft::ui::layout_components::Row;
 use craft::ui::style::{ComponentStyle, StyleCx, SurfaceKind};
 use egui::{Align2, Response, Ui};
 use serde_json::{Value, json};
@@ -62,19 +63,21 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     let mut hide_dock = false;
     let _ = QuickDockLayer::new(overlay).show(ui, |ui, _| {
         let _ = Bar::new(tl!("Folio Quick Dock").to_string(), BarKind::Tool).show(ui, |ui, _| {
-            open_search = show_search_pill(ui);
-            let _ = IconButton::command(IconId::new("wordcraft.save"), CommandRef::new("file.save"))
-                .label(tl!("Quick Save").to_string())
-                .tooltip(TooltipSpec::new(tl!("Save document (Ctrl+S)").to_string()))
-                .show(ui);
-            let _ = Divider::vertical().show(ui);
-            show_format_group(app, ui);
-            let _ = Divider::vertical().show(ui);
-            show_insert_group(ui);
-            let _ = Divider::vertical().show(ui);
-            show_review_and_view_group(app, ui);
-            let _ = Divider::vertical().show(ui);
-            hide_dock = show_hide_button(ui);
+            let _ = Row::new().gap(Gap::Inline).show(ui, |ui, _| {
+                open_search = show_search_pill(ui);
+                let _ = IconButton::command(IconId::new("wordcraft.save"), CommandRef::new("file.save"))
+                    .label(tl!("Quick Save").to_string())
+                    .tooltip(TooltipSpec::new(tl!("Save document (Ctrl+S)").to_string()))
+                    .show(ui);
+                let _ = Divider::vertical().show(ui);
+                show_format_group(app, ui);
+                let _ = Divider::vertical().show(ui);
+                show_insert_group(ui);
+                let _ = Divider::vertical().show(ui);
+                show_review_and_view_group(app, ui);
+                let _ = Divider::vertical().show(ui);
+                hide_dock = show_hide_button(ui);
+            });
         });
     });
     if open_search {

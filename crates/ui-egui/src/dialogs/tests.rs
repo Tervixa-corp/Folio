@@ -1883,6 +1883,14 @@ fn word_count_shows_label_and_count_on_a_line_over_close_and_cancel() {
     let label = h.get_by_label("Characters (with spaces)").rect();
     let count = h.get_by_label("16").rect();
     assert!((label.center().y - count.center().y).abs() < 1.0 && label.max.x < count.min.x, "the count stands right of its label");
+    // Document Insights shares the same value column as the base counts.
+    let reading_label = h.get_by_label("Reading time").rect();
+    let reading_val = h
+        .query_all_by_label("< 1 min")
+        .map(|n| n.rect())
+        .find(|r| (r.center().y - reading_label.center().y).abs() < 1.0)
+        .expect("reading time value beside its label");
+    assert!((reading_val.min.x - count.min.x).abs() < 1.0, "insights align on the same value column: {count:?} vs {reading_val:?}");
     let button = egui::accesskit::Role::Button;
     // The title bar's × carries the name Close too; the footer's is the lower of the two.
     let closes: Vec<_> = h.query_all_by_role_and_label(button, "Close").filter(|n| !n.accesskit_node().is_hidden()).collect();

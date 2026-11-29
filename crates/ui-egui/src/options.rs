@@ -527,7 +527,7 @@ impl PreferencesModel for OptionsModel<'_> {
                     vec![
                         RowSpec::new(
                             "accessibility.readAloudSpeed",
-                            tl!("Speed"),
+                            tl!("Speed:"),
                             RowKind::float(app.session.read_aloud.rate() as f64, (MIN_RATE as f64)..=(MAX_RATE as f64), 2),
                         )
                         .step(0.05),
@@ -735,7 +735,7 @@ impl PreferencesModel for OptionsModel<'_> {
 
     fn custom_page(&mut self, ui: &mut Ui, page: &str) -> bool {
         if page == "agents" {
-            Text::new(tl!("Agents")).role(TypeRole::Heading).show(ui);
+            // `PreferencesPage::show_page` already renders the "Agents" title above the page body.
             Text::new(tl!("Every command is available to scripts and AI agents: run `folio-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."))
                 .show(ui);
         }

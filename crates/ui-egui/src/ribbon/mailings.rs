@@ -1,4 +1,4 @@
-use super::common::menu_button;
+use super::common::{menu_button, stack_button};
 use super::{WordApp, json};
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
@@ -86,7 +86,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             // The merge rules the engine knows; If and Skip Record If ask for their condition.
             menu_button(
                 ui,
-                Button::new(crate::tl!("Rules")).icon(crate::icons::spec("rules")).tooltip(crate::tl!("Rules")),
+                stack_button(Button::new(crate::tl!("Rules")).icon(crate::icons::spec("rules")).tooltip(crate::tl!("Rules"))),
                 crate::tl!("Rules"),
                 Some("mailings.rules"),
                 |ui, _| {
@@ -97,10 +97,12 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     }
                 },
             );
-            Button::command(CommandRef::with_params("mailings.matchFields", json!({})))
-                .label(crate::tl!("Match Fields"))
-                .icon(crate::icons::spec("matchFields"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("mailings.matchFields", json!({})))
+                    .label(crate::tl!("Match Fields"))
+                    .icon(crate::icons::spec("matchFields")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Preview Results", crate::tl!("Preview Results"), crate::icons::spec("preview")), |ui| {
@@ -123,14 +125,18 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 nav(ui, "next", "Next Record", "mailings.next");
                 nav(ui, "last", "Last Record", "mailings.last");
             });
-            Button::command(CommandRef::with_params("mailings.findRecipient", json!({})))
-                .label(crate::tl!("Find Recipient"))
-                .icon(IconId::new("find"))
-                .show(ui);
-            Button::command(CommandRef::with_params("mailings.checkErrors", json!({})))
-                .label(crate::tl!("Check for Errors"))
-                .icon(IconId::new("checkErrors"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("mailings.findRecipient", json!({})))
+                    .label(crate::tl!("Find Recipient"))
+                    .icon(IconId::new("find")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("mailings.checkErrors", json!({})))
+                    .label(crate::tl!("Check for Errors"))
+                    .icon(IconId::new("checkErrors")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), IconId::new("finish").into()), |ui| {

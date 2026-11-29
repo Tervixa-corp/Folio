@@ -91,7 +91,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
 
 /// The room kept between the leading controls and the ones at the end, beyond what they take: the bar's gaps on
 /// either side of the title's place.
-const TITLE_FIT_GAP: f32 = 16.0;
+const TITLE_FIT_GAP: f32 = 20.0;
 
 /// AutoSave and the Quick Access Toolbar, at the start of the bar; returns the rect they took.
 fn leading(app: &mut WordApp, ui: &mut Ui) -> Option<egui::Rect> {

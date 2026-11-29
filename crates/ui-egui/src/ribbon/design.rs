@@ -1,4 +1,4 @@
-use super::common::menu_button;
+use super::common::{menu_button, stack_button};
 use super::{WordApp, json};
 use crate::colors::Target;
 use craft::behavior::IconId;
@@ -29,7 +29,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Colors")).icon(IconId::new("colors")).tooltip(crate::tl!("Theme Colors")),
+                stack_button(Button::new(crate::tl!("Colors")).icon(IconId::new("colors")).tooltip(crate::tl!("Theme Colors"))),
                 crate::tl!("Theme Colors"),
                 Some("design.themeColors"),
                 |ui, _| {
@@ -40,7 +40,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             );
             menu_button(
                 ui,
-                Button::new(crate::tl!("Fonts")).icon(crate::icons::spec("fonts")).tooltip(crate::tl!("Theme Fonts")),
+                stack_button(Button::new(crate::tl!("Fonts")).icon(crate::icons::spec("fonts")).tooltip(crate::tl!("Theme Fonts"))),
                 crate::tl!("Theme Fonts"),
                 Some("design.themeFonts"),
                 |ui, _| {
@@ -54,7 +54,9 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
-                Button::new(crate::tl!("Paragraph Spacing")).icon(IconId::new("paraSpacing")).tooltip(crate::tl!("Paragraph Spacing")),
+                stack_button(
+                    Button::new(crate::tl!("Paragraph Spacing")).icon(IconId::new("paraSpacing")).tooltip(crate::tl!("Paragraph Spacing")),
+                ),
                 crate::tl!("Paragraph Spacing"),
                 Some("design.paragraphSpacing"),
                 |ui, _| {
@@ -74,14 +76,18 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     }
                 },
             );
-            Button::command(CommandRef::with_params("design.effects", json!({})))
-                .label(crate::tl!("Effects"))
-                .icon(IconId::new("effectsDesign"))
-                .show(ui);
-            Button::command(CommandRef::with_params("design.setDefault", json!({})))
-                .label(crate::tl!("Set as Default"))
-                .icon(IconId::new("setDefault"))
-                .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("design.effects", json!({})))
+                    .label(crate::tl!("Effects"))
+                    .icon(IconId::new("effectsDesign")),
+            )
+            .show(ui);
+            stack_button(
+                Button::command(CommandRef::with_params("design.setDefault", json!({})))
+                    .label(crate::tl!("Set as Default"))
+                    .icon(IconId::new("setDefault")),
+            )
+            .show(ui);
         });
     });
     row.group(RibbonGroup::new("Page Background", crate::tl!("Page Background"), IconId::new("pageColor").into()), |ui| {

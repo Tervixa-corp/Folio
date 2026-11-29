@@ -861,6 +861,25 @@ mod tests {
         assert_ne!(h.state().session.view.ruler, ruler, "the custom group's button runs its command");
     }
 
+    /// Custom groups with up to three commands place stacked buttons horizontally side by side
+    /// rather than stacking them vertically and bloating ribbon height.
+    #[test]
+    fn custom_group_up_to_three_commands_lays_out_horizontally() {
+        let mut a = app();
+        a.run("tools.customizeRibbon", json!({"newTab": {"name": "Custom"}})).unwrap();
+        a.run("tools.customizeRibbon", json!({"add": {"tab": "Custom", "group": "New Group", "command": "view.ruler"}})).unwrap();
+        a.run("tools.customizeRibbon", json!({"add": {"tab": "Custom", "group": "New Group", "command": "view.gridlines"}})).unwrap();
+        a.ui.tab = "Custom".into();
+        let mut h = harness(a);
+        crate::test_harness::frames(&mut h, 4);
+        let ruler = h.get_by_label("Ruler").rect();
+        let gridlines = h.get_by_label("Gridlines").rect();
+        assert!(
+            (ruler.center().y - gridlines.center().y).abs() < 2.0 && gridlines.min.x > ruler.min.x,
+            "stacked custom-group buttons stand side by side: {ruler:?} vs {gridlines:?}"
+        );
+    }
+
     /// #1845: typing in the command filter searches across all commands regardless of category,
     /// and Add >> places the selected command on the Quick Access Toolbar.
     #[test]

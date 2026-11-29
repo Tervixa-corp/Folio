@@ -17,9 +17,9 @@ use crate::Registry;
 /// isn't part of the customizable list.
 pub const TABS: [&str; 13] =
     ["File", "Home", "Insert", "Draw", "Design", "Layout", "References", "Mailings", "Review", "View", "Developer", "Citations", "Help"];
-/// Tabs that come up with the selection; custom tabs can't take their names.
-pub const CONTEXTUAL_TABS: [&str; 7] =
-    ["Table Design", "Table Layout", "Picture Format", "Shape Format", "Equation", "Chart Design", "SmartArt Design"];
+/// Tabs that come up with the selection or active view mode; custom tabs can't take their names.
+pub const CONTEXTUAL_TABS: [&str; 8] =
+    ["Outlining", "Table Design", "Table Layout", "Picture Format", "Shape Format", "Equation", "Chart Design", "SmartArt Design"];
 /// The Quick Access Toolbar's commands until the user changes them.
 pub const DEFAULT_QAT: [&str; 3] = ["file.save", "edit.undo", "edit.redo"];
 
@@ -447,6 +447,16 @@ mod tests {
         let tabs = layout.tabs();
         assert!(tabs.iter().any(|t| t.name == "Citations" && !t.custom));
         assert!(!tabs.iter().any(|t| t.name == "Zotero"));
+    }
+
+    /// Outlining is a contextual view tab and cannot be shadowed by a custom tab name.
+    #[test]
+    fn outlining_is_a_reserved_contextual_tab() {
+        assert!(CONTEXTUAL_TABS.contains(&"Outlining"));
+        let mut s = crate::Session::new(wordcraft_doc::Document::new());
+        let r = s.run("tools.customizeRibbon", &json!({"newTab": {"name": "Outlining"}})).unwrap();
+        assert_eq!(r["tab"], "Outlining 2", "newTab disambiguates reserved contextual tab names");
+        assert!(s.run("tools.customizeRibbon", &json!({"rename": {"tab": "Outlining 2", "to": "Outlining"}})).is_err());
     }
 
     /// #379: custom tabs and groups, hidden and moved tabs, and the Quick Access Toolbar, changed

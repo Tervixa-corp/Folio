@@ -134,7 +134,7 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Test Folio Engine Insights, Templates & PDF Metadata
+      - name: Test Folio Engine Insights, Templates, Ribbon, Catalog & PDF Metadata
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -144,7 +144,7 @@ jobs:
         run: |
           set +e
           (
-            cargo test -p wordcraft-engine --lib -- sample::tests cmd::review::proofing::tests &&
+            cargo test -p wordcraft-engine --lib -- sample::tests cmd::review::proofing::tests ribbon::tests catalog::tests &&
             cargo test -p wordcraft-pdf --lib -- metadata::tests
           ) 2>&1 | tee /tmp/test-engine.log
           rc=${PIPESTATUS[0]}
@@ -155,7 +155,7 @@ jobs:
             exit "$rc"
           fi
 
-      - name: Test Folio UI (theme, branding, Export pill, Quick Dock & Insights)
+      - name: Test Folio UI (theme, alignment, spacing, ribbon, chrome, backstage, options & dialogs)
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
@@ -165,7 +165,32 @@ jobs:
         run: |
           set +e
           (
-            cargo test -p wordcraft-ui-egui --lib -- folio_theme os_window credits chrome::tests::title_bar_export_pill chrome::tests::floating_quick_dock chrome::tests::status_bar_shows_reading_time chrome::tests::the_status_bar_totals chrome::tests::the_status_bar_actions dialogs::tests::word_count_shows_label &&
+            cargo test -p wordcraft-ui-egui --lib -- \
+              folio_theme os_window credits \
+              chrome::tests::title_bar_export_pill \
+              chrome::tests::title_bar_controls_never_overlap \
+              chrome::tests::status_bar_texts_stop_before_the_controls \
+              chrome::tests::floating_quick_dock \
+              chrome::tests::status_bar_shows_reading_time \
+              chrome::tests::status_bar_view_mode_toggles_and_zoom_slider_proportions \
+              chrome::tests::the_status_bar_totals \
+              chrome::tests::the_status_bar_actions \
+              ribbon::tests::home_shows_the_paragraph_group_whole \
+              ribbon::tests::picture_width_typed_in_pixels \
+              ribbon::tests::shape_size_fields_use_the_interface_unit \
+              ribbon::tests::bullets_dropdown_renders_compact_bullet_tiles \
+              dialogs::tests::word_count_shows_label \
+              dialogs::tests::the_title_bar_close_box_is_the_whole_corner \
+              dialogs::tests::smartart_layout_cells_keep_productions_size \
+              dialogs::tests::insert_chart_tiles_render_within_compact_bounds \
+              dialogs::dialogs_ribbon::tests \
+              backstage::tests::info_properties_show_their_names_beside_the_fields \
+              backstage::tests::print_preview_fills_the_page_beside_the_settings \
+              backstage::tests::about_stays_at_the_bottom_of_a_side_menu_that_fits \
+              backstage::tests::the_side_menu_rows_are_production_s_rail_rows \
+              backstage::tests::backstage_template_cards_aspect_and_zoom \
+              options::tests::options_panes_open_and_change_settings \
+              options::tests::animation_effects_is_an_accessibility_option &&
             cargo test -p wordcraft-ui-egui --test flatpak_updates
           ) 2>&1 | tee /tmp/test-ui.log
           rc=${PIPESTATUS[0]}

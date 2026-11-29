@@ -3,14 +3,15 @@ use std::ops::RangeInclusive;
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
+use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, Sizing, TooltipSpec, Trigger};
 use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::Divider;
+use craft::ui::display::{Divider, Text};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::ThumbAspect;
 use craft::ui::menu::{Menu, MenuItem, MenuOutput};
-use craft::ui::primitives::{FacePaint, IconSpec};
+use craft::ui::primitives::{FacePaint, HAlign, IconSpec};
 use craft::ui::runtime::env::Label;
+use craft::ui::style::TypeRole;
 use craft::ui::text::NumberField;
 
 use serde_json::Value;
@@ -55,8 +56,14 @@ pub(crate) fn icon_only<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     )
 }
 
-/// Custom groups (Customize Ribbon, #379): up to three commands as stacked buttons, more as inline
-/// buttons in columns of three. Each shows the command's own icon and label.
+/// Aligns an inline command button flush-start across its vertical ribbon column so stacked
+/// buttons share one crisp icon axis and full-width hover highlight without widening the column.
+pub(super) fn stack_button(button: Button<'_>) -> Button<'_> {
+    button.sizing(Sizing::FillWidth).align(HAlign::Start)
+}
+
+/// Custom groups (Customize Ribbon, #379): up to three commands as side-by-side stacked buttons,
+/// more as flush-left inline buttons in columns of three. Each shows the command's own icon and label.
 pub(super) fn custom_groups(row: &mut RibbonRow<'_>, app: &mut WordApp, groups: &[wordcraft_engine::ribbon::CustomGroup]) {
     for g in groups {
         let ids: Vec<&'static str> = g.commands.iter().filter_map(|id| app.session.registry.get(id).map(|s| s.id)).collect();
@@ -64,18 +71,16 @@ pub(super) fn custom_groups(row: &mut RibbonRow<'_>, app: &mut WordApp, groups: 
         let group = RibbonGroup::new(&g.name, g.name.clone(), icons::for_command(first));
         row.group(group, |ui| {
             if ids.len() <= 3 {
-                Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                    for id in &ids {
-                        Button::command(CommandRef::new(*id)).icon(icons::for_command(id)).arrangement(Arrangement::Stacked).show(ui);
-                    }
-                });
+                for id in &ids {
+                    Button::command(CommandRef::new(*id)).icon(icons::for_command(id)).arrangement(Arrangement::Stacked).show(ui);
+                }
                 return;
             }
             Row::new().show(ui, |ui, _| {
                 for column in ids.chunks(3) {
                     Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
                         for id in column {
-                            Button::command(CommandRef::new(*id)).icon(icons::for_command(id)).show(ui);
+                            stack_button(Button::command(CommandRef::new(*id)).icon(icons::for_command(id))).show(ui);
                         }
                     });
                 }
@@ -89,10 +94,15 @@ pub(super) fn custom_groups(row: &mut RibbonRow<'_>, app: &mut WordApp, groups: 
 /// Esc cancels. A value outside `range` (points) is shown and writes nothing. `lock_aspect` false
 /// resizes the one side only.
 pub(super) fn size_field(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str, pt: f32, lock_aspect: bool, range: RangeInclusive<f32>) {
-    let field = NumberField::length(tl!(label).to_string(), Bind::given(Some(f64::from(pt))), crate::options::lengths(app.session.units()))
-        .range(f64::from(*range.start())..=f64::from(*range.end()))
-        .id_salt(("size_field", key));
-    let events = field.show(ui).edit.events;
+    let mut events = None;
+    Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+        Text::new(tl!(label).to_string()).role(TypeRole::Caption).show(ui);
+        let field = NumberField::length(tl!(label).to_string(), Bind::given(Some(f64::from(pt))), crate::options::lengths(app.session.units()))
+            .range(f64::from(*range.start())..=f64::from(*range.end()))
+            .id_salt(("size_field", key));
+        events = Some(field.show(ui).edit.events);
+    });
+    let Some(events) = events else { return };
     let key = key.to_string();
     apply_edits(app, events, move |app, v: Option<f64>| {
         let Some(v) = v.map(|v| v as f32).filter(|v| range.contains(v)) else { return };
