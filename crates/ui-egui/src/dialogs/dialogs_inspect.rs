@@ -22,7 +22,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Optio
     if name != "inspectDocument" {
         return None;
     }
-    let report = app.session.run("file.inspect", json!({})).ok().unwrap_or(Value::Null);
+    let report = app.session.run("file.inspect", &json!({})).ok().unwrap_or(Value::Null);
     let dialog = InspectDialog { counts: InspectCounts::from_value(&report), state: InspectState::default() };
     Some(open_with(app, parent, dialog, DialogHooks { prepare: None, settle: settle_inspect }))
 }

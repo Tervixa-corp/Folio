@@ -8,7 +8,6 @@ use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _
 use craft::ui::dialog::Dialog;
 use craft::ui::display::{Shade, Text};
 use craft::ui::pickers::Select;
-use craft::ui::primitives::IconId;
 use craft::ui::runtime::env::Label;
 use craft::ui::style::TypeRole;
 use egui::{Align2, Ui, vec2};
@@ -74,7 +73,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
             {
                 new_lang = Some(*code);
             }
-            if IconButton::new(IconId::new("square")).label(tl!("Stop")).tooltip(tl!("Stop Dictation")).show(ui).clicked() {
+            if IconButton::new(crate::icons::spec("close")).label(tl!("Stop")).tooltip(tl!("Stop Dictation")).show(ui).clicked() {
                 stop_now = true;
             }
         });

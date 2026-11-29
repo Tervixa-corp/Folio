@@ -117,9 +117,9 @@ fn change_card(ui: &mut Ui, idx: usize, item: &Value) -> Option<ReviewAction> {
 
     GroupBox::new(heading, None).id_salt(("rev-item", idx)).show(ui, |ui, _| {
         if !snippet.is_empty() {
-            Text::new(snippet).role(TypeRole::Caption).show(ui);
+            Text::new(snippet.clone()).role(TypeRole::Caption).show(ui);
         }
-        if let Some((a, b)) = range {
+        if let Some((a, b)) = &range {
             Row::new().wrap(true).show(ui, |ui, _| {
                 if Button::new(tl!("Go To").to_owned()).id_salt(("rev-go", idx)).show(ui).clicked() {
                     out = Some(ReviewAction::Jump(a.clone(), b.clone()));
@@ -138,7 +138,7 @@ fn change_card(ui: &mut Ui, idx: usize, item: &Value) -> Option<ReviewAction> {
                     .show(ui)
                     .clicked()
                 {
-                    out = Some(ReviewAction::Reject(a, b));
+                    out = Some(ReviewAction::Reject(a.clone(), b.clone()));
                 }
             });
         }

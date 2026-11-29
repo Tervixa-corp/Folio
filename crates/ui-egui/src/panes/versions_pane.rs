@@ -35,7 +35,7 @@ pub(super) fn versions(app: &mut WordApp, ui: &mut Ui) {
         .collect();
 
     Stack::new().fill_width().show(ui, |ui, cx| {
-        let draft = cx.keep::<VersionDraft>();
+        let draft = &mut cx.keep::<VersionDraft>();
         let field = TextField::new(tl!("Version label").to_owned(), Bind::bound(&mut draft.label))
             .placeholder(tl!("Snapshot name…").to_owned())
             .submits()

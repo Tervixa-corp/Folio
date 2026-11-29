@@ -31,7 +31,7 @@ pub(super) fn translate(app: &mut WordApp, ui: &mut Ui) {
     let mut apply_req: Option<(&'static str, bool)> = None;
 
     Stack::new().fill_width().show(ui, |ui, cx| {
-        let st = cx.keep::<TranslatePaneState>();
+        let st = &mut cx.keep::<TranslatePaneState>();
         Row::new().wrap(true).show(ui, |ui, _| {
             if Button::new(tl!("Selection").to_owned()).selected(!st.scope_document).show(ui).clicked() {
                 st.scope_document = false;
@@ -70,7 +70,7 @@ pub(super) fn translate(app: &mut WordApp, ui: &mut Ui) {
                     .shade(Shade::Muted)
                     .show(ui);
             } else {
-                Text::new(preview_out).role(TypeRole::Caption).show(ui);
+                Text::new(preview_out.clone()).role(TypeRole::Caption).show(ui);
             }
         });
 

@@ -29,7 +29,7 @@ pub(super) fn thesaurus(app: &mut WordApp, ui: &mut Ui) {
     let mut insert_word: Option<String> = None;
 
     Stack::new().fill_width().show(ui, |ui, cx| {
-        let st = cx.keep::<ThesaurusState>();
+        let st = &mut cx.keep::<ThesaurusState>();
         if !st.initialized && !caret_word.is_empty() {
             st.query = caret_word.clone();
             st.active = caret_word.clone();
@@ -41,12 +41,14 @@ pub(super) fn thesaurus(app: &mut WordApp, ui: &mut Ui) {
             .submits()
             .show(ui);
         if field.submitted {
-            push_lookup(st, st.query.trim().to_owned());
+            let q = st.query.trim().to_owned();
+            push_lookup(st, q);
         }
 
         Row::new().wrap(true).show(ui, |ui, _| {
             if Button::new(tl!("Look Up").to_owned()).show(ui).clicked() {
-                push_lookup(st, st.query.trim().to_owned());
+                let q = st.query.trim().to_owned();
+                push_lookup(st, q);
             }
             if Button::new(tl!("From Caret").to_owned()).enabled(!caret_word.is_empty()).show(ui).clicked() {
                 push_lookup(st, caret_word.clone());

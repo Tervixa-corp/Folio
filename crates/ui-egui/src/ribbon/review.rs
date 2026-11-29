@@ -106,7 +106,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let markup_label = match markup {
                 MarkupMode::Simple => tl!("Simple Markup"),
                 MarkupMode::All => tl!("All Markup"),
-                MarkupMode::None => tl!("No Markup"),
+                MarkupMode::NoMarkup => tl!("No Markup"),
                 MarkupMode::Original => tl!("Original"),
             };
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -115,7 +115,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     for (mode, label, val) in [
                         (MarkupMode::Simple, "Simple Markup", "simple"),
                         (MarkupMode::All, "All Markup", "all"),
-                        (MarkupMode::None, "No Markup", "noMarkup"),
+                        (MarkupMode::NoMarkup, "No Markup", "noMarkup"),
                         (MarkupMode::Original, "Original", "original"),
                     ] {
                         MenuItem::command(CommandRef::with_params("review.markup", json!({"value": val})))

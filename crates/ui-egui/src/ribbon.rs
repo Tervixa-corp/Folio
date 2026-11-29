@@ -86,7 +86,7 @@ const RIBBON_LOOK: RibbonLook = RibbonLook::new(32, 17).arrow(10).row(22).tabs(3
 /// Automatically switches to a contextual tab when entering an equation, header/footer,
 /// Immersive Reader, or Outline view, and restores the prior tab on exit.
 fn sync_contextual_tab(app: &mut WordApp) {
-    let mut toggle = |active: bool, tab: &str, prev: &mut Option<String>, current: &mut String| {
+    let toggle = |active: bool, tab: &str, prev: &mut Option<String>, current: &mut String| {
         if active {
             if prev.is_none() {
                 *prev = Some(current.clone());

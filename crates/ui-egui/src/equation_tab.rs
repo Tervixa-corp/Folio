@@ -209,7 +209,7 @@ fn builtin_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     MenuItem::command(CommandRef::with_params("insert.equation", json!({}))).label(tl!("Insert New Equation").to_string()).show(ui);
     MenuItem::command(CommandRef::with_params("insert.inkEquation", json!({})))
         .label(tl!("Ink Equation…").to_string())
-        .icon(crate::icons::spec("inkMath"))
+        .icon(crate::icons::spec("inkToMath"))
         .show(ui);
 }
 

@@ -200,7 +200,7 @@ fn protect(ui: &mut Ui, app: &mut WordApp, info: &serde_json::Value) {
             let _ = app.run("file.inspect", json!({}));
         }
         if clicked(
-            &Button::new(Label::from(ver_label))
+            &Button::new(Label::from(ver_label.clone()))
                 .id_salt("info-versions")
                 .tooltip(tl!("View, save, and restore document version snapshots.").to_owned())
                 .show(ui),

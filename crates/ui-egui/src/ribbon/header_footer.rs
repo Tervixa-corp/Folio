@@ -9,7 +9,6 @@ use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::Divider;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
-use craft::ui::runtime::env::UnitKind;
 use craft::ui::text::NumberField;
 use wordcraft_doc::{PartKind, StoryRef};
 
@@ -154,12 +153,12 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
 
     row.group(RibbonGroup::new("hf.position", tl!("Position").to_owned(), crate::icons::spec("size")), |ui| {
+        let lengths = crate::options::lengths(app.session.units());
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let mut hdr = Some(f64::from(sect.header));
             let mut ftr = Some(f64::from(sect.footer));
             Row::new().show(ui, |ui, _| {
-                let out = NumberField::new(tl!("Header from Top").to_owned(), Bind::bound(&mut hdr))
-                    .unit_kind(UnitKind::Length)
+                let out = NumberField::length(tl!("Header from Top").to_owned(), Bind::bound(&mut hdr), lengths)
                     .range(0.0..=300.0)
                     .show(ui);
                 apply_edits(app, out.edit.events, |app, v: Option<f64>| {
@@ -169,8 +168,7 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
             });
             Row::new().show(ui, |ui, _| {
-                let out = NumberField::new(tl!("Footer from Bottom").to_owned(), Bind::bound(&mut ftr))
-                    .unit_kind(UnitKind::Length)
+                let out = NumberField::length(tl!("Footer from Bottom").to_owned(), Bind::bound(&mut ftr), lengths)
                     .range(0.0..=300.0)
                     .show(ui);
                 apply_edits(app, out.edit.events, |app, v: Option<f64>| {
@@ -182,10 +180,10 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
 
-    row.group(RibbonGroup::new("hf.close", tl!("Close").to_owned(), IconId::new("close").into()), |ui| {
+    row.group(RibbonGroup::new("hf.close", tl!("Close").to_owned(), crate::icons::spec("close")), |ui| {
         Button::command(CommandRef::new("insert.closeHeader"))
             .label(tl!("Close Header\nand Footer").to_owned())
-            .icon(IconId::new("close"))
+            .icon(crate::icons::spec("close"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

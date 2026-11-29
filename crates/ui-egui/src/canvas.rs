@@ -463,6 +463,11 @@ impl Default for CanvasState {
             list_preview: None,
             preview_scroll: None,
             table_preview_layout: None,
+            split_view: false,
+            split_ratio: 0.45,
+            split_state: PageViewState::default(),
+            hf_prev_tab: None,
+            immersive_prev_tab: None,
         }
     }
 }

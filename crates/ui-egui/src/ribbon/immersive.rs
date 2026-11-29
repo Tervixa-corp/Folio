@@ -93,10 +93,10 @@ pub(super) fn immersive_reader(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
     });
 
-    row.group(RibbonGroup::new("immersive.close", tl!("Close").to_owned(), IconId::new("close").into()), |ui| {
+    row.group(RibbonGroup::new("immersive.close", tl!("Close").to_owned(), crate::icons::spec("close")), |ui| {
         Button::command(CommandRef::with_params("view.immersive", json!({"value": false})))
             .label(tl!("Close Immersive\nReader").to_owned())
-            .icon(IconId::new("close"))
+            .icon(crate::icons::spec("close"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });

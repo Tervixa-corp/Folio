@@ -36,7 +36,7 @@ pub(super) fn reveal_formatting(app: &mut WordApp, ui: &mut Ui) {
     let mut open_dialog: Option<&'static str> = None;
 
     Stack::new().fill_width().show(ui, |ui, cx| {
-        let st = cx.keep::<RevealState>();
+        let st = &mut cx.keep::<RevealState>();
         let was = st.comparing;
         Checkbox::new(Bind::bound(&mut st.comparing))
             .label(tl!("Compare to another selection").to_owned())
@@ -92,8 +92,8 @@ fn show_comparison(ui: &mut Ui, baseline: &[(String, String)], current: &[(Strin
                 .shade(Shade::Muted)
                 .show(ui);
         } else {
-            for line in diffs {
-                Text::new(line).role(TypeRole::Caption).show(ui);
+            for line in &diffs {
+                Text::new(line.clone()).role(TypeRole::Caption).show(ui);
             }
         }
     });
