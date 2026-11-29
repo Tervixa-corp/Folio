@@ -430,7 +430,7 @@ mod tests {
         let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
         let _ = app.command_input();
         assert!(
-            unimplemented_catalog_commands(&app.session.registry).next().is_none(),
+            super::unimplemented_catalog_commands(&app.session.registry).next().is_none(),
             "all catalog commands should be implemented in Folio's native engine"
         );
         for id in [
