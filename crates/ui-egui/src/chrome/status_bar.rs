@@ -9,6 +9,7 @@ use craft::theme::ControlSize;
 use craft::theme::variant::Variant;
 use craft::ui::bars::{Bar, BarKind};
 use craft::ui::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
+use craft::ui::contract::overlay::Anchor;
 use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
 use craft::ui::display::{Divider, Text};
 use craft::ui::layout_components::Row;
@@ -36,7 +37,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     // The bar runs its body and its trailing region one after the other, never one inside the other, so each
     // borrow below succeeds.
     let app = RefCell::new(app);
-    let (page, group) = (std::cell::Cell::new(None), std::cell::Cell::new(None));
+    let (page, count_rect, group) = (std::cell::Cell::new(None), std::cell::Cell::new(None), std::cell::Cell::new(None));
     let bar = Bar::new(tl!("Status Bar").to_string(), BarKind::Status)
         .trailing(|ui, _| {
             if let Ok(mut a) = app.try_borrow_mut() {
@@ -45,11 +46,13 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
         })
         .show(ui, |ui, _| {
             if let Ok(mut a) = app.try_borrow_mut() {
-                page.set(Some(readouts(&mut a, ui)));
+                let (p, c) = readouts(&mut a, ui);
+                page.set(Some(p));
+                count_rect.set(c);
             }
         });
     if let Ok(mut a) = app.try_borrow_mut() {
-        customize_menu(&mut a, ui, &bar.output.response);
+        customize_menu(&mut a, ui, &bar.output.response, count_rect.get());
     }
     if let (Some(page), Some(group), Ok(mut a)) = (page.get(), group.get(), app.try_borrow_mut()) {
         // The texts scroll under the controls, and one shown only in part isn't drawn; the page is always shown, so
@@ -62,26 +65,43 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
 }
 
 /// Right-click menu on the Status Bar: toggles which indicators and controls appear.
-fn customize_menu(app: &mut WordApp, ui: &mut Ui, anchor: &egui::Response) {
-    let sb = &mut app.ui.status_bar;
-    Menu::context(tl!("Customize Status Bar").to_string(), anchor).show(ui, |ui, _| {
-        MenuItem::heading(tl!("Customize Status Bar").to_string()).show(ui);
-        for (label, flag) in [
-            ("Page Number", &mut sb.page_number),
-            ("Word Count", &mut sb.word_count),
-            ("Reading Time", &mut sb.reading_time),
-            ("Language", &mut sb.language),
-            ("Track Changes", &mut sb.track_changes),
-            ("Overtype", &mut sb.overtype),
-            ("Dictation", &mut sb.dictation),
-            ("View Shortcuts", &mut sb.view_shortcuts),
-            ("Zoom Slider", &mut sb.zoom_slider),
-        ] {
-            if MenuItem::new(tl!(label).to_string()).check(*flag).show(ui).ran {
-                *flag = !*flag;
-            }
+/// Right-clicking the word-count readout opens its own `"Status count"` menu instead.
+fn customize_menu(app: &mut WordApp, ui: &mut Ui, anchor: &egui::Response, count_rect: Option<egui::Rect>) {
+    let menu_id = egui::Id::new("folio.status_bar.customize_menu");
+    let (mut open, mut pos) = ui.ctx().data(|d| d.get_temp::<(bool, egui::Pos2)>(menu_id)).unwrap_or((false, anchor.rect.center()));
+    if anchor.secondary_clicked() {
+        let click_pos = anchor.interact_pointer_pos().unwrap_or(anchor.rect.center());
+        if !count_rect.is_some_and(|r| r.contains(click_pos)) {
+            open = true;
+            pos = click_pos;
         }
-    });
+    }
+    if open {
+        let sb = &mut app.ui.status_bar;
+        Menu::new(tl!("Customize Status Bar").to_string())
+            .opened_by(anchor, Trigger::Manual)
+            .anchor(Anchor::Point(pos))
+            .open(Bind::bound(&mut open))
+            .show(ui, |ui, _| {
+                MenuItem::heading(tl!("Customize Status Bar").to_string()).show(ui);
+                for (label, flag) in [
+                    ("Page Number", &mut sb.page_number),
+                    ("Word Count", &mut sb.word_count),
+                    ("Reading Time", &mut sb.reading_time),
+                    ("Language", &mut sb.language),
+                    ("Track Changes", &mut sb.track_changes),
+                    ("Overtype", &mut sb.overtype),
+                    ("Dictation", &mut sb.dictation),
+                    ("View Shortcuts", &mut sb.view_shortcuts),
+                    ("Zoom Slider", &mut sb.zoom_slider),
+                ] {
+                    if MenuItem::new(tl!(label).to_string()).check(*flag).show(ui).ran {
+                        *flag = !*flag;
+                    }
+                }
+            });
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(menu_id, (open, pos)));
 }
 
 /// The room the status bar keeps beside the page and the controls: its pads at both ends and the gaps before and
@@ -111,8 +131,9 @@ fn page_in_view(app: &mut WordApp) -> (usize, usize) {
     (page, l.pages.len())
 }
 
-/// The members before the controls: what the document is and where the caret is. Returns the page item's rect.
-fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
+/// The members before the controls: what the document is and where the caret is. Returns the page item's rect
+/// and (when visible) the word-count item's rect.
+fn readouts(app: &mut WordApp, ui: &mut Ui) -> (egui::Rect, Option<egui::Rect>) {
     let sb = app.ui.status_bar.clone();
     let page_rect = if sb.page_number {
         let (page, pages) = page_in_view(app);
@@ -123,9 +144,7 @@ fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     } else {
         egui::Rect::NOTHING
     };
-    if sb.word_count {
-        count(app, ui);
-    }
+    let count_rect = sb.word_count.then(|| count(app, ui));
     if sb.reading_time {
         reading_time(app, ui);
     }
@@ -161,12 +180,12 @@ fn readouts(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
         let text = message.text.clone();
         message.tooltip(text).show(ui);
     }
-    page_rect
+    (page_rect, count_rect)
 }
 
 /// The live count: words (the default, as Word's status bar counts), characters with spaces, or characters
 /// without spaces, whichever was chosen (#2797). A click opens Word Count; a right click the choice.
-fn count(app: &mut WordApp, ui: &mut Ui) {
+fn count(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     let unit = app.ui.status_count;
     let counts = app.cached_status_counts();
     // A selected picture/shape/text box isn't a text selection: show the total.
@@ -196,6 +215,7 @@ fn count(app: &mut WordApp, ui: &mut Ui) {
                 .show(ui);
         }
     });
+    out.response.rect
 }
 
 /// Live silent reading-time estimate beside the word count; clicking opens Word Count & Document Insights.
