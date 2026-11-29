@@ -454,7 +454,9 @@ mod tests {
     fn outlining_is_a_reserved_contextual_tab() {
         assert!(CONTEXTUAL_TABS.contains(&"Outlining"));
         let mut s = crate::Session::new(wordcraft_doc::Document::new());
-        assert!(s.run("tools.customizeRibbon", &json!({"newTab": {"name": "Outlining"}})).is_err());
+        let r = s.run("tools.customizeRibbon", &json!({"newTab": {"name": "Outlining"}})).unwrap();
+        assert_eq!(r["tab"], "Outlining 2", "newTab disambiguates reserved contextual tab names");
+        assert!(s.run("tools.customizeRibbon", &json!({"rename": {"tab": "Outlining 2", "to": "Outlining"}})).is_err());
     }
 
     /// #379: custom tabs and groups, hidden and moved tabs, and the Quick Access Toolbar, changed
