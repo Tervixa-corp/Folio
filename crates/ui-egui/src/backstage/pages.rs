@@ -216,6 +216,20 @@ fn protect(ui: &mut Ui, app: &mut WordApp, info: &serde_json::Value) {
         ) {
             let _ = app.run("file.versions", json!({}));
         }
+        let collab_label = if app.session.collab.is_active() {
+            format!("{} ({})…", tl!("Live Co-Authoring"), app.session.collab.peer_count())
+        } else {
+            tl!("Live Co-Authoring (LAN)…").to_owned()
+        };
+        if clicked(
+            &Button::new(Label::from(collab_label))
+                .id_salt("info-collab")
+                .tooltip(tl!("Host or join a local-first LAN WebSocket real-time co-authoring room.").to_owned())
+                .show(ui),
+        ) {
+            app.ui.backstage = false;
+            let _ = app.run("ui.dialog", json!({"name": "collab"}));
+        }
     });
 }
 

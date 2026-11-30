@@ -401,6 +401,7 @@ pub(crate) const EXPORT_WORD_2003: &str = "wordml2003";
 pub(crate) const EXPORT_FORMATS: &[(&str, &str)] = &[
     ("PDF document (*.pdf)", "pdf"),
     ("Word document (*.docx)", "docx"),
+    ("Word 97-2003 Document (*.doc)", "doc"),
     ("Word XML Document (*.xml)", "xml"),
     ("Word 2003 XML Document (*.xml)", EXPORT_WORD_2003),
     ("OpenDocument Text (*.odt)", "odt"),

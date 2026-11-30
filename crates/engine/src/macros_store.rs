@@ -31,23 +31,29 @@ struct StoredStep {
 #[derive(serde::Serialize, serde::Deserialize)]
 struct StoredMacro {
     name: String,
+    #[serde(default)]
     steps: Vec<StoredStep>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    script: Option<String>,
 }
 
-/// Saves `macros` atomically to `path`. Errors are ignored so in-memory macro commands never fail
-/// on read-only media.
+/// Saves both recorded step macros and Folio Macro Scripts atomically to `path`.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn save_macros(path: &Path, macros: &BTreeMap<String, Vec<(String, Value)>>) {
+pub(crate) fn save_macros(
+    path: &Path,
+    macros: &BTreeMap<String, Vec<(String, Value)>>,
+    scripts: &BTreeMap<String, String>,
+) {
     if let Some(parent) = path.parent()
         && std::fs::create_dir_all(parent).is_err()
     {
         return;
     }
-    if macros.is_empty() {
+    if macros.is_empty() && scripts.is_empty() {
         let _ = std::fs::remove_file(path);
         return;
     }
-    let entries: Vec<StoredMacro> = macros
+    let mut entries: Vec<StoredMacro> = macros
         .iter()
         .filter(|(name, _)| !name.trim().is_empty())
         .take(MAX_MACROS)
@@ -58,8 +64,18 @@ pub(crate) fn save_macros(path: &Path, macros: &BTreeMap<String, Vec<(String, Va
                 .take(MAX_STEPS_PER_MACRO)
                 .map(|(command, params)| StoredStep { command: command.clone(), params: params.clone() })
                 .collect(),
+            script: scripts.get(name).cloned(),
         })
         .collect();
+    for (name, script) in scripts {
+        if entries.len() >= MAX_MACROS {
+            break;
+        }
+        if name.trim().is_empty() || macros.contains_key(name) {
+            continue;
+        }
+        entries.push(StoredMacro { name: name.clone(), steps: Vec::new(), script: Some(script.clone()) });
+    }
     let Ok(bytes) = serde_json::to_vec_pretty(&entries) else {
         return;
     };
@@ -80,38 +96,44 @@ pub(crate) fn save_macros(path: &Path, macros: &BTreeMap<String, Vec<(String, Va
     }
 }
 
-/// Loads persisted macros from `path`, returning empty on missing or malformed files.
+/// Loads persisted recorded macros and macro scripts from `path`.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn load_macros(path: &Path) -> BTreeMap<String, Vec<(String, Value)>> {
+pub(crate) fn load_macros(path: &Path) -> (BTreeMap<String, Vec<(String, Value)>>, BTreeMap<String, String>) {
     let Ok(meta) = std::fs::metadata(path) else {
-        return BTreeMap::new();
+        return (BTreeMap::new(), BTreeMap::new());
     };
     if meta.len() > MAX_FILE_BYTES {
-        return BTreeMap::new();
+        return (BTreeMap::new(), BTreeMap::new());
     }
     let Ok(bytes) = std::fs::read(path) else {
-        return BTreeMap::new();
+        return (BTreeMap::new(), BTreeMap::new());
     };
     let Ok(entries) = serde_json::from_slice::<Vec<StoredMacro>>(&bytes) else {
-        return BTreeMap::new();
+        return (BTreeMap::new(), BTreeMap::new());
     };
-    let mut out = BTreeMap::new();
+    let mut out_steps = BTreeMap::new();
+    let mut out_scripts = BTreeMap::new();
     for entry in entries.into_iter().take(MAX_MACROS) {
         if entry.name.trim().is_empty() {
             continue;
         }
-        let steps = entry.steps.into_iter().take(MAX_STEPS_PER_MACRO).map(|s| (s.command, s.params)).collect();
-        out.insert(entry.name, steps);
+        if let Some(script) = entry.script {
+            out_scripts.insert(entry.name.clone(), script);
+        }
+        if !entry.steps.is_empty() || !out_scripts.contains_key(&entry.name) {
+            let steps = entry.steps.into_iter().take(MAX_STEPS_PER_MACRO).map(|s| (s.command, s.params)).collect();
+            out_steps.insert(entry.name, steps);
+        }
     }
-    out
+    (out_steps, out_scripts)
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn save_macros(_path: &Path, _macros: &BTreeMap<String, Vec<(String, Value)>>) {}
+pub(crate) fn save_macros(_path: &Path, _macros: &BTreeMap<String, Vec<(String, Value)>>, _scripts: &BTreeMap<String, String>) {}
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) fn load_macros(_path: &Path) -> BTreeMap<String, Vec<(String, Value)>> {
-    BTreeMap::new()
+pub(crate) fn load_macros(_path: &Path) -> (BTreeMap<String, Vec<(String, Value)>>, BTreeMap<String, String>) {
+    (BTreeMap::new(), BTreeMap::new())
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -139,15 +161,22 @@ mod tests {
             &json!({"define": {"name": "BoldCenter", "steps": [{"command": "para.alignCenter", "params": {}}]}}),
         )
         .unwrap();
+        s.run(
+            "tools.macros",
+            &json!({"defineScript": {"name": "SignOff", "script": "insert(\" — Tervixa\")"}}),
+        )
+        .unwrap();
         assert!(store.exists(), "macros file should be written to disk");
 
-        // Reopen in a fresh session and run the persisted macro.
+        // Reopen in a fresh session and run both the persisted step macro and script macro.
         let mut reopened = Session::new(Document::new());
         reopened.set_macros_path(store.clone());
         assert!(reopened.macros.contains_key("Greeting"), "recorded macro should reload");
         assert!(reopened.macros.contains_key("BoldCenter"), "defined macro should reload");
+        assert!(reopened.macro_scripts.contains_key("SignOff"), "macro script should reload");
         reopened.run("tools.macros", &json!({"run": "Greeting"})).unwrap();
-        assert_eq!(reopened.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Hello Folio");
+        reopened.run("tools.macros", &json!({"run": "SignOff"})).unwrap();
+        assert_eq!(reopened.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Hello Folio — Tervixa");
 
         // Delete one macro and verify the deletion persists on disk.
         reopened.run("tools.macros", &json!({"delete": "BoldCenter"})).unwrap();

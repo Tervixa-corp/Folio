@@ -177,7 +177,9 @@ jobs:
               versions::tests macros_store::tests cmd::design::tests cmd::tools::inspect::tests \
               ribbon::tests catalog::tests \
               dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests \
+              macro_script::tests collab::tests io_ext::tests::saves_and_reopens_binary_doc_via_engine_io \
               cmd::insert::media::tests cmd::protect::tests::block_authors_locks_and_toggles_author_range &&
+            cargo test -p wordcraft-docbin &&
             cargo test -p wordcraft-pdf --lib -- metadata::tests
           ) 2>&1 | tee /tmp/test-engine.log
           rc=${PIPESTATUS[0]}
@@ -200,7 +202,11 @@ jobs:
           (
             cargo test -p wordcraft-ui-egui --lib -- \
               folio_theme os_window credits updates_ui::launcher_updates \
+              save_types::tests \
               dialogs::dialogs_inspect::tests \
+              dialogs::dialogs_macro_editor::tests \
+              dialogs::dialogs_collab::tests \
+              dialogs::tests::the_macros_button_opens_a_dialog_that_runs_deletes_and_records \
               panes::tests \
               app::command_board::tests \
               equation_tab::placeholder_tests \

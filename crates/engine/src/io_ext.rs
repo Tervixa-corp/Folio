@@ -85,6 +85,7 @@ pub fn save(ext: &str, doc: &Document, opts: &crate::io::ExportOptions) -> Optio
         return Some(wordcraft_docx::write_as(doc, flavor).map_err(|e| e.to_string()));
     }
     match ext {
+        "doc" | "dot" => Some(wordcraft_docbin::write(doc).map_err(|e| e.to_string())),
         "xml" if opts.word2003 => Some(wordcraft_docx::write_wordml2003(doc).map_err(|e| e.to_string())),
         "xml" => Some(wordcraft_docx::write_flat(doc).map_err(|e| e.to_string())),
         "png" => Some(render_png(doc, 0, 2.0, opts)),
@@ -173,5 +174,14 @@ mod tests {
         let dimmed = wordcraft_render::render_page(&d, &l.pages[0], 1.0, &wordcraft_render::RenderOptions::default()).to_png();
         assert_eq!(rendered, full, "render_png draws headers at full strength");
         assert_ne!(rendered, dimmed, "render_png does not dim headers");
+    }
+
+    #[test]
+    fn saves_and_reopens_binary_doc_via_engine_io() {
+        let doc = Document::from_text("Folio binary .doc round-trip check");
+        let bytes = crate::io::save_bytes("report.doc", &doc).expect("save .doc");
+        assert!(bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]));
+        let reopened = crate::io::open_bytes("report.doc", &bytes).expect("reopen .doc");
+        assert!(reopened.plain_text(wordcraft_doc::StoryRef::Body).contains("Folio binary .doc round-trip check"));
     }
 }

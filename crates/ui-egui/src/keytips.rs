@@ -403,6 +403,7 @@ fn controls(tab: &str) -> Vec<Control> {
             c("Block Authors", "review.blockAuthors"),
             c("Restrict Editing", "review.restrict"),
             c("Hide Ink", "review.hideInk"),
+            d("Live Co-Author", "collab"),
         ],
         "View" => vec![
             c("Read Mode", "view.readMode"),
@@ -429,6 +430,7 @@ fn controls(tab: &str) -> Vec<Control> {
             m("Switch Windows", "view.switchWindows"),
             c("Full Screen", "view.fullScreen"),
             c("Macros", "tools.macros"),
+            c("Script Editor", "tools.runScript"),
         ],
         "Help" => vec![d("Help", "about"), c("Tervixa Forge", "ui.discord"), d("Commands", "commands")],
         "Table Design" => {

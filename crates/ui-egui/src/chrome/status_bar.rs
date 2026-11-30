@@ -168,6 +168,13 @@ fn readouts(app: &mut WordApp, ui: &mut Ui) -> (egui::Rect, Option<egui::Rect>) 
     {
         let _ = app.run("tools.dictate", json!({"stop": true}));
     }
+    if app.session.collab.is_active() {
+        let count = app.session.collab.peer_count();
+        let pill = if count == 1 { format!("Live · {count} peer") } else { format!("Live · {count} peers") };
+        if item(ui, pill, Some(tl!("LAN WebSocket co-authoring active — click to manage peers").to_string())).clicked() {
+            let _ = app.run("ui.dialog", json!({"name": "collab"}));
+        }
+    }
     missing_fonts(app, ui);
     if sb.overtype
         && app.session.prefs.overtype

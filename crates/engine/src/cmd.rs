@@ -5,6 +5,7 @@ pub mod canvas;
 pub mod caret;
 pub mod chart;
 pub mod citations;
+pub mod collab;
 pub mod column;
 pub mod connectors;
 pub mod controls;
@@ -108,6 +109,7 @@ pub fn registry() -> Registry {
     v.extend(wordart::specs());
     v.extend(connectors::specs());
     v.extend(tools::specs());
+    v.extend(collab::commands());
     v.extend(dictate::specs());
     v.extend(translate::specs());
     v.extend(templates::specs());

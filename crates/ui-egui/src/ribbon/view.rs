@@ -196,6 +196,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("macros"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
+        Button::command(CommandRef::new("tools.runScript"))
+            .label(tl!("Script\nEditor").to_string())
+            .icon(IconId::new("macros"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
     });
     row.group(RibbonGroup::new("view.templates", tl!("Templates").to_string(), crate::icons::spec("documentTemplate")), |ui| {
         Button::command(CommandRef::new("tools.templates"))

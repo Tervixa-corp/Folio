@@ -10,7 +10,7 @@
 mod model_bridge;
 
 pub use craft_doc_binary::DocbinError;
-pub use model_bridge::from_shared_model;
+pub use model_bridge::{from_shared_model, to_shared_model};
 
 /// Whether the input is a readable Word 97-2003 document protected by a password.
 pub fn is_encrypted(bytes: &[u8]) -> bool {
@@ -26,6 +26,12 @@ pub fn read(bytes: &[u8]) -> Result<wordcraft_doc::Document, DocbinError> {
 pub fn read_with_password(bytes: &[u8], password: Option<&str>) -> Result<wordcraft_doc::Document, DocbinError> {
     let shared = craft_doc_binary::read_with_password(bytes, password)?;
     from_shared_model(shared)
+}
+
+/// Write a Folio document as a Word 97-2003 binary document (`.doc`, [MS-DOC]).
+pub fn write(doc: &wordcraft_doc::Document) -> Result<Vec<u8>, DocbinError> {
+    let shared = to_shared_model(doc)?;
+    craft_doc_binary::write(&shared)
 }
 
 #[cfg(test)]

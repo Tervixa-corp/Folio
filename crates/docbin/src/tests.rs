@@ -168,3 +168,42 @@ fn reads_compressed_and_utf16_document_text() {
         assert_body_texts(&read_with_password(&input, Some("ignored")).expect("unprotected password ignored"), &expected);
     }
 }
+
+#[test]
+fn writes_and_reads_back_formatted_doc_with_table_and_properties() {
+    use std::sync::Arc;
+    use wordcraft_doc::props::{Align, CharProps, ParaProps};
+    use wordcraft_doc::table::{Cell, Row, Table};
+    use wordcraft_doc::{Block, Document, Paragraph};
+
+    let mut doc = Document::new();
+    doc.core.title = "Folio Binary Report".into();
+    doc.core.creator = "Tervixa Corp".into();
+
+    let mut heading = Paragraph::with_text("Quarterly Summary", CharProps { bold: Some(true), size: Some(16.0), ..Default::default() });
+    heading.props = ParaProps { style: Some("Heading 1".into()), align: Some(Align::Center), ..Default::default() };
+
+    let body = Paragraph::with_text("Revenue grew 28% with Unicode café & 日本語.", CharProps { italic: Some(true), ..Default::default() });
+
+    let table = Table {
+        grid: vec![180.0, 180.0],
+        rows: vec![
+            Row { cells: vec![Cell::with_text("Region"), Cell::with_text("Growth")], ..Default::default() },
+            Row { cells: vec![Cell::with_text("APAC"), Cell::with_text("+34%")], ..Default::default() },
+        ],
+        ..Default::default()
+    };
+
+    doc.body = vec![Arc::new(Block::Para(heading)), Arc::new(Block::Para(body)), Arc::new(Block::Table(table))];
+
+    let bytes = super::write(&doc).expect("write .doc binary");
+    assert!(bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]), "must be a valid OLE2 CFB container");
+
+    let roundtripped = read(&bytes).expect("read back written .doc");
+    assert_eq!(roundtripped.core.title, "Folio Binary Report");
+    let plain = roundtripped.plain_text(wordcraft_doc::StoryRef::Body);
+    assert!(plain.contains("Quarterly Summary"), "heading preserved: {plain}");
+    assert!(plain.contains("Unicode café & 日本語"), "unicode preserved: {plain}");
+    assert!(plain.contains("APAC") && plain.contains("+34%"), "table cells preserved: {plain}");
+    assert!(roundtripped.body.iter().any(|b| b.as_table().is_some()), "table structure preserved");
+}

@@ -6,6 +6,7 @@ use crate::CommandSpec;
 
 struct SuccessContext<'a> {
     id: &'a str,
+    params: &'a Value,
     spec: &'a CommandSpec,
     before_doc: &'a Option<RunSnapshot>,
     pending_before: &'a Option<Option<CharProps>>,
@@ -124,7 +125,8 @@ impl Session {
             self.doc.settings.track_changes = true;
         }
         // Macro recording and Repeat.
-        let record = !matches!(id, "tools.recordMacro" | "tools.macros" | "edit.undo" | "edit.redo" | "edit.repeat")
+        let record = !matches!(id, "tools.recordMacro" | "tools.macros" | "tools.runScript" | "edit.undo" | "edit.redo" | "edit.repeat")
+            && !id.starts_with("collab.")
             && (spec.mutates || id.starts_with("caret.") || id.starts_with("select."));
         // A password never lands in a recorded macro or Repeat.
         let kept = || {
@@ -252,6 +254,7 @@ impl Session {
         match &result {
             Ok(_) => self.finish_success(SuccessContext {
                 id,
+                params,
                 spec,
                 before_doc: &before_doc,
                 pending_before: &pending_before,
@@ -333,6 +336,7 @@ impl Session {
     fn finish_success(&mut self, context: SuccessContext<'_>) {
         let SuccessContext {
             id,
+            params,
             spec,
             before_doc,
             pending_before,
@@ -471,6 +475,14 @@ impl Session {
             self.member = None;
         }
         self.note_typing(id, before_doc.as_ref().map(|b| &b.0), sel_before);
+        if self.collab.is_active() && !self.collab.applying_remote {
+            if spec.mutates && !no_op {
+                self.collab.broadcast_local_op(&self.doc, id, params, sel_before);
+            }
+            if self.sel != *sel_before || (spec.mutates && !no_op) {
+                self.collab.broadcast_presence(&self.sel);
+            }
+        }
     }
 
     /// The end of [`Session::run`] for a command that ended up in another document than it

@@ -144,7 +144,7 @@ fn format_blocks(blocks: &mut wordcraft_doc::Blocks, f: &dyn Fn(&mut CharProps),
 
 pub(super) fn macros(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(d) = v.get("define") {
-        let name = d.get("name").and_then(Value::as_str).unwrap_or("Macro").to_string();
+        let name: String = d.get("name").and_then(Value::as_str).unwrap_or("Macro").chars().take(128).collect();
         let steps: Vec<(String, Value)> = d
             .get("steps")
             .and_then(Value::as_array)
@@ -155,23 +155,65 @@ pub(super) fn macros(s: &mut Session, v: &Value) -> CmdResult {
         s.macros.insert(name, steps);
         s.persist_macros();
     }
+    if let Some(d) = v.get("defineScript") {
+        let name: String = d.get("name").and_then(Value::as_str).unwrap_or("Script").trim().chars().take(128).collect();
+        if name.is_empty() {
+            return Err(CmdError::Params("script name cannot be empty".into()));
+        }
+        let script = d.get("script").and_then(Value::as_str).ok_or_else(|| CmdError::Params("`defineScript.script` string is required".into()))?;
+        if script.len() > crate::macro_script::MAX_SCRIPT_BYTES {
+            return Err(CmdError::Params(format!("macro script exceeds {} bytes", crate::macro_script::MAX_SCRIPT_BYTES)));
+        }
+        s.macro_scripts.insert(name, script.to_string());
+        s.persist_macros();
+    }
     if let Some(n) = p::str(v, "delete") {
         s.macros.remove(n);
+        s.macro_scripts.remove(n);
         s.persist_macros();
     }
     if let Some(n) = p::str(v, "run") {
+        if let Some(script) = s.macro_scripts.get(n).cloned() {
+            let outcome = crate::macro_script::execute(s, &script)?;
+            return Ok(json!({"ran": n, "kind": "script", "ops": outcome.ops, "log": outcome.log}));
+        }
         let steps = s.macros.get(n).cloned().ok_or_else(|| CmdError::Params(format!("no macro `{n}`")))?;
         for (id, params) in steps.iter().take(10_000) {
-            if id == "tools.macros" {
+            if matches!(id.as_str(), "tools.macros" | "tools.runScript") {
                 continue;
             }
             s.run(id, params)?;
         }
-        return Ok(json!({"ran": n, "steps": steps.len()}));
+        return Ok(json!({"ran": n, "kind": "steps", "steps": steps.len()}));
     }
-    Ok(Value::Object(
-        s.macros.iter().map(|(k, v)| (k.clone(), json!(v.iter().map(|(c, p)| json!({"command": c, "params": p})).collect::<Vec<_>>()))).collect(),
-    ))
+    let mut map: serde_json::Map<String, Value> = s
+        .macros
+        .iter()
+        .map(|(k, v)| (k.clone(), json!(v.iter().map(|(c, p)| json!({"command": c, "params": p})).collect::<Vec<_>>())))
+        .collect();
+    for (name, script) in &s.macro_scripts {
+        map.entry(name.clone()).or_insert_with(|| json!({"kind": "script", "script": script}));
+    }
+    Ok(Value::Object(map))
+}
+
+/// Runs a sandboxed Folio Macro Script directly (`script`) or by saved name (`name`).
+pub(super) fn run_script(s: &mut Session, v: &Value) -> CmdResult {
+    let source = if let Some(inline) = p::str(v, "script") {
+        inline.to_string()
+    } else if let Some(name) = p::str(v, "name") {
+        s.macro_scripts.get(name).cloned().ok_or_else(|| CmdError::Params(format!("no macro script `{name}`")))?
+    } else {
+        s.push_ui_request(json!({"open": "macroEditor"}));
+        return Ok(json!({"opened": "macroEditor"}));
+    };
+    let outcome = crate::macro_script::execute(s, &source)?;
+    Ok(json!({
+        "ok": true,
+        "ops": outcome.ops,
+        "vars": outcome.vars,
+        "log": outcome.log,
+    }))
 }
 
 /// Insert › Quick Parts and AutoText: this session's building blocks, and the document's own

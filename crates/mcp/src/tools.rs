@@ -120,7 +120,7 @@ pub fn tool_definitions() -> Value {
         tool(
             "save_document",
             "Save",
-            "Save (format from the extension: docx, pdf, odt, rtf, html, md, tex, txt, png).",
+            "Save (format from the extension: docx, doc, pdf, odt, rtf, html, md, tex, txt, png).",
             with_doc(obj(json!({"path": s("File path; omit to save in place")}), &[])),
             false
         ),
