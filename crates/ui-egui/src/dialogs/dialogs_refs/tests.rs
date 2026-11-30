@@ -430,3 +430,26 @@ fn the_source_manager_imports_a_word_sources_file() {
     assert!(status.contains("Imported 2 sources"), "{status:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// #8042: the caption's preview is a separate label, not a prefix inside the field; an empty
+/// field shows only its placeholder.
+#[test]
+fn caption_preview_is_a_separate_label() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::Queryable;
+    let mut a = app("A chart");
+    a.run("select.text", json!({"text": "A chart"})).unwrap();
+    a.run("references.caption", json!({})).unwrap();
+    let mut h = crate::test_harness::builder().with_size(vec2(1440.0, 900.0)).build_ui_state(
+        |ui, app: &mut WordApp| {
+            let ctx = ui.ctx().clone();
+            app.logic(&ctx);
+            app.ui(ui);
+        },
+        a,
+    );
+    h.run_steps(4);
+    let field = h.get_by_role_and_label(Role::TextInput, "Caption:");
+    assert_eq!(field.value().as_deref(), Some(""), "the caption field starts empty");
+    assert!(h.query_by_role_and_label(Role::Label, "Figure 1").is_some(), "the preview is its own label");
+}

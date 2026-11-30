@@ -5,13 +5,13 @@ use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::ui::buttons::{Arrangement, Button};
 use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, Sizing, TooltipSpec, Trigger};
 use craft::ui::controls::disclosure::DisclosureGlyph;
-use craft::ui::display::{Divider, Text};
+use craft::ui::display::Divider;
+use craft::ui::form::Field;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::ThumbAspect;
 use craft::ui::menu::{Menu, MenuItem, MenuOutput};
 use craft::ui::primitives::{FacePaint, HAlign, IconSpec};
 use craft::ui::runtime::env::Label;
-use craft::ui::style::TypeRole;
 use craft::ui::text::NumberField;
 
 use serde_json::Value;
@@ -94,11 +94,18 @@ pub(super) fn custom_groups(row: &mut RibbonRow<'_>, app: &mut WordApp, groups: 
 /// Esc cancels. A value outside `range` (points) is shown and writes nothing. `lock_aspect` false
 /// resizes the one side only.
 pub(super) fn size_field(ui: &mut Ui, app: &mut WordApp, label: &str, key: &str, pt: f32, lock_aspect: bool, range: RangeInclusive<f32>) {
+    let lengths = crate::options::lengths(app.session.units());
+    let hint = if lock_aspect {
+        tl!("Type a size in any unit, such as 5 cm or 300 px. The other side follows, so the picture keeps its proportions.")
+    } else {
+        tl!("Type a size in any unit, such as 3 cm or 300 px.")
+    };
     let mut events = None;
-    Row::new().gap(Gap::Tight).show(ui, |ui, _| {
-        Text::new(tl!(label).to_string()).role(TypeRole::Caption).show(ui);
-        let field = NumberField::length(tl!(label).to_string(), Bind::given(Some(f64::from(pt))), crate::options::lengths(app.session.units()))
+    // The label shows beside the field, as the old ribbon drew `H: 252 pt`; the Field makes it the control's one accessible name.
+    Field::new(tl!(label).to_string()).id_salt(("size_field_label", key)).sizing(Sizing::Content).show(ui, |ui, _| {
+        let field = NumberField::length(tl!(label).to_string(), Bind::given(Some(f64::from(pt))), lengths)
             .range(f64::from(*range.start())..=f64::from(*range.end()))
+            .tooltip(TooltipSpec::new(hint.to_string()))
             .id_salt(("size_field", key));
         events = Some(field.show(ui).edit.events);
     });
