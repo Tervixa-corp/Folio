@@ -185,7 +185,10 @@ fn peer_flag_label(author: &str) -> String {
 
 /// Resolves a remote peer's `(para, off)` against the local body story, clamping `off` to a valid UTF-8 boundary.
 fn clamped_peer_pos(doc: &wordcraft_doc::Document, para: usize, off: usize) -> Option<Pos> {
-    let path = Path::top(u32::try_from(para).ok()?);
+    if u32::try_from(para).is_err() {
+        return None;
+    }
+    let path = Path::top(para);
     let p = doc.para(StoryRef::Body, &path)?;
     let mut safe_off = off.min(p.text.len());
     while safe_off > 0 && !p.text.is_char_boundary(safe_off) {
@@ -221,7 +224,7 @@ fn remote_carets(app: &WordApp, doc: &DocLayout, pages: &[PlacedPage]) -> Vec<Re
             continue;
         }
         let Some(pos) = clamped_peer_pos(&app.session.doc, peer.para, peer.off) else { continue };
-        let Some(c) = doc.caret_on(&pos, None) else { continue };
+        let Some(c) = doc.caret(&pos) else { continue };
         let Some(pr) = pages.iter().find(|p| p.page == c.page) else { continue };
         let scale = pr.scale as f32;
         let x = pr.rect.min.x + c.x * scale;
