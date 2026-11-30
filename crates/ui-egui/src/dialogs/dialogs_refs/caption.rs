@@ -1,10 +1,11 @@
 use craft::behavior::Mixed;
 use craft::ui::buttons::Button;
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use craft::ui::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::dialog::DialogId;
 use craft::ui::display::Text;
 use craft::ui::form::Field;
+use craft::ui::layout_components::Row;
 use craft::ui::patterns::form_dialogs::FormCx;
 use craft::ui::pickers::Select;
 use craft::ui::runtime::env::Label;
@@ -116,12 +117,18 @@ impl WordForm for CaptionForm {
         let caption = Label::from(tl!("Caption:").to_string());
         if let Some(text) = Field::new(caption.clone())
             .show(ui, |ui, _| {
-                TextField::new(caption.clone(), Bind::given(self.text.clone()))
-                    .prefix(Label::from(self.preview()))
-                    .placeholder(Label::from(tl!("Caption text").to_string()))
-                    .show(ui)
-                    .value()
-                    .cloned()
+                Row::new()
+                    .gap(Gap::Tight)
+                    .show(ui, |ui, _| {
+                        Text::new(Label::from(self.preview())).show(ui);
+                        TextField::new(caption.clone(), Bind::given(self.text.clone()))
+                            .placeholder(Label::from(tl!("Caption text").to_string()))
+                            .show(ui)
+                            .value()
+                            .cloned()
+                    })
+                    .inner
+                    .flatten()
             })
             .inner
             .flatten()

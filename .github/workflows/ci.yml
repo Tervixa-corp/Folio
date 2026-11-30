@@ -206,12 +206,19 @@ jobs:
               dialogs::dialogs_inspect::tests \
               dialogs::dialogs_macro_editor::tests \
               dialogs::dialogs_collab::tests \
+              canvas::caret::tests \
               dialogs::tests::the_macros_button_opens_a_dialog_that_runs_deletes_and_records \
+              dialogs::tests::manage_styles_opens_on_caret_style \
+              dialogs::tests::word_count_dialog_follows_automation_and_user_toggles \
+              dialogs::dialogs_refs::tests::caption_preview_is_a_separate_label \
+              mini_toolbar::tests::automatic_and_no_color_mark_the_current_choice \
+              mini_toolbar::tests::automatic_and_no_color_preview_on_hover \
               panes::tests \
               app::command_board::tests \
               equation_tab::placeholder_tests \
               chrome::tests::title_bar_export_pill \
               chrome::tests::title_bar_controls_never_overlap \
+              chrome::tests::the_title_bar_search_keeps_its_index_until_the_commands_or_the_language_change \
               chrome::tests::status_bar_texts_stop_before_the_controls \
               chrome::tests::floating_quick_dock \
               chrome::tests::status_bar_shows_reading_time \
@@ -221,6 +228,7 @@ jobs:
               ribbon::tests::home_shows_the_paragraph_group_whole \
               ribbon::tests::picture_width_typed_in_pixels \
               ribbon::tests::shape_size_fields_use_the_interface_unit \
+              ribbon::tests::picture_and_shape_size_fields_show_unit_hints \
               ribbon::tests::bullets_dropdown_renders_compact_bullet_tiles \
               ribbon::tests::live_platform_ribbon_buttons_are_enabled \
               icons::tests \

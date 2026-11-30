@@ -879,6 +879,14 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     apply(s, &|c| c.overlay(&props))
 }
 
+/// The uniform highlight across the selection: `Some(Some(rgb))` when every character has that
+/// highlight, `Some(None)` when none is highlighted, and `None` when the selection is mixed or empty.
+pub fn uniform_highlight(s: &Session) -> Option<Option<Rgb>> {
+    let all = resolved(s);
+    let first = all.first()?;
+    if all.iter().all(|r| r.highlight == first.highlight) { Some(first.highlight) } else { None }
+}
+
 /// What the ribbon shows: the formatting at the selection (mixed values are null).
 pub fn state(s: &Session) -> Value {
     let all = resolved(s);
