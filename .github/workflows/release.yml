@@ -101,9 +101,201 @@ jobs:
           name: release-windows-${{ matrix.arch }}
           path: dist/*
 
+  build-macos:
+    name: Build macOS (Universal arm64 + x86_64)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read craft-i18n revision
+        id: i18n
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: .ci/craft-i18n
+
+      - uses: actions/checkout@v6
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: .ci/craft-fonts
+
+      - uses: dtolnay/rust-toolchain@1.95
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build & Package macOS Universal DMG + Archive
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+          FOLIO_BUILD_SHA: ${{ github.sha }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          version="${{ inputs.version }}"
+          channel="${{ inputs.channel || 'stable' }}"
+          ./packaging/macos/package.sh "$version" "$channel"
+
+      - name: Verify macOS Release Manifest & SHA-256 Digests
+        run: cargo run -p xtask -- verify-manifest dist/folio-release-manifest-macos-universal.json dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-macos-universal
+          path: dist/*
+
+  build-linux:
+    name: Build Linux (x64 Portable Tarball)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read craft-i18n revision
+        id: i18n
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: .ci/craft-i18n
+
+      - uses: actions/checkout@v6
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: .ci/craft-fonts
+
+      - name: Install Linux graphics & font libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
+            libxcursor-dev libxrandr-dev libxi-dev libgtk-3-dev \
+            libfontconfig1-dev libfreetype-dev
+
+      - uses: dtolnay/rust-toolchain@1.95
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build & Package Linux x64 Archive
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+          FOLIO_BUILD_SHA: ${{ github.sha }}
+        run: |
+          version="${{ inputs.version }}"
+          channel="${{ inputs.channel || 'stable' }}"
+          ./packaging/linux/package.sh "$version" "$channel" x64
+
+      - name: Verify Linux Release Manifest & SHA-256 Digests
+        run: cargo run -p xtask -- verify-manifest dist/folio-release-manifest-linux-x64.json dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-linux-x64
+          path: dist/*
+
+  build-web:
+    name: Build Folio Web (WASM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read craft-i18n revision
+        id: i18n
+        run: echo "rev=$(tr -d '[:space:]' < craft-i18n.rev)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          repository: storytold/craft-i18n
+          ref: ${{ steps.i18n.outputs.rev }}
+          path: .ci/craft-i18n
+
+      - uses: actions/checkout@v6
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: .ci/craft-fonts
+
+      - uses: dtolnay/rust-toolchain@1.95
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Trunk
+        run: cargo install --locked trunk
+
+      - name: Build & Package Folio Web Bundle
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+          FOLIO_BUILD_SHA: ${{ github.sha }}
+        run: |
+          version="${{ inputs.version }}"
+          if [[ -z "$version" ]]; then
+            version="$(python3 -c 'import re, pathlib; t=pathlib.Path("Cargo.toml").read_text(); print(re.search(r"version\s*=\s*\"([^\"]+)\"", t).group(1))')"
+          fi
+          channel="${{ inputs.channel || 'stable' }}"
+          (cd apps/folio-web && trunk build --release --dist ../../target/web-dist)
+          mkdir -p dist
+          tar_name="Folio-${version}-web-wasm.tar.gz"
+          tar -C target/web-dist -czf "dist/${tar_name}" .
+          (cd dist && sha256sum "${tar_name}" > SHA256SUMS-web-wasm.txt)
+          python3 - dist "$version" "$channel" "${FOLIO_BUILD_SHA:-}" "$tar_name" <<'PY'
+          import datetime, hashlib, json, os, sys
+          dist, version, channel, sha, tar_name = sys.argv[1:6]
+          path = os.path.join(dist, tar_name)
+          h = hashlib.sha256()
+          with open(path, "rb") as fh:
+              for chunk in iter(lambda: fh.read(65536), b""):
+                  h.update(chunk)
+          manifest = {
+              "schemaVersion": 1,
+              "product": "Folio",
+              "publisher": "Tervixa Corp",
+              "platform": "web",
+              "arch": "wasm",
+              "version": version,
+              "channel": channel,
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "sha": sha,
+              "signed": False,
+              "artifacts": [{"name": tar_name, "kind": "web", "sizeBytes": os.path.getsize(path), "sha256": h.hexdigest()}],
+          }
+          with open(os.path.join(dist, "folio-release-manifest-web-wasm.json"), "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, indent=2)
+              fh.write("\n")
+          PY
+
+      - name: Verify Web Release Manifest & SHA-256 Digests
+        run: cargo run -p xtask -- verify-manifest dist/folio-release-manifest-web-wasm.json dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-web-wasm
+          path: dist/*
+
   publish-release:
     name: Verify Integrity & Publish GitHub Release
-    needs: [build-windows]
+    needs: [build-windows, build-macos, build-linux, build-web]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:

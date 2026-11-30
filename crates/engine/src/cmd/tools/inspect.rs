@@ -396,7 +396,11 @@ pub(super) fn compatibility(s: &mut Session, _: &Value) -> CmdResult {
         );
     }
     if s.password.is_some() {
-        push("Password Encryption", 1, "Document is password-encrypted: only OOXML (.docx) preserves encryption on save.".into());
+        push(
+            "Password Encryption",
+            1,
+            "Document is password-encrypted: only OOXML (.docx, .dotx, .docm) and OpenDocument (.odt, .ott) preserve encryption on save.".into(),
+        );
     }
     Ok(json!({
         "ok": issues.is_empty(),

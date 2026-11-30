@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use wasm_bindgen_futures::JsFuture;
 
 /// The app id in `window.<app>`.
-const APP: &str = "wordcraft";
+const APP: &str = "folio";
 
 /// How often a waiting call looks for the app's reply, in milliseconds (about a frame).
 const POLL_MS: i32 = 16;
