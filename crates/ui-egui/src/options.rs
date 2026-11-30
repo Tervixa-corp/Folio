@@ -7,17 +7,19 @@
 
 use craft::behavior::{EditEvent, MotionMode, keyed};
 use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show, ShowCollection, ShowContainer};
+use craft::ui::contract::{Bind, Entry, Gap, Pad, Props as _, Show, ShowCollection, ShowContainer};
 use craft::ui::display::{Elide, Shade, Text};
 use craft::ui::form::{SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
+use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, PreferencesModel, PreferencesPage, RowKind, RowSpec};
+use craft::ui::patterns::preferences::{
+    GroupSpec, PageSpec, PrefValue, PreferencesLayout, PreferencesModel, PreferencesPage, RowKind, RowSpec,
+};
 use craft::ui::runtime::env::{LengthUnits, UnitKind, Units};
 use craft::ui::runtime::memory::Remember;
 #[cfg(not(target_arch = "wasm32"))]
 use craft::ui::runtime::windows::WindowHost;
-use craft::ui::style::TypeRole;
+use craft::ui::style::{SurfaceKind, TypeRole};
 use craft::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
@@ -349,7 +351,7 @@ impl PreferencesModel for OptionsModel<'_> {
                             tl!("Tell me when a document's missing fonts can be downloaded"),
                             app.ui.font_download_notice,
                         ),
-                        custom("general.defaultApp", tl!("Make Folio the default for Word documents…")).visible(can_default),
+                        custom("general.defaultApp", tl!("Default app:")).visible(can_default),
                     ],
                 ),
                 GroupSpec::new(
@@ -739,9 +741,7 @@ impl PreferencesModel for OptionsModel<'_> {
 
     fn custom_page(&mut self, ui: &mut Ui, page: &str) -> bool {
         if page == "agents" {
-            // `PreferencesPage::show_page` already renders the "Agents" title above the page body.
-            Text::new(tl!("Every command is available to scripts and AI agents: run `folio-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."))
-                .show(ui);
+            agents_page(ui);
         }
         false
     }
@@ -879,21 +879,81 @@ impl OptionsModel<'_> {
     }
 }
 
-/// The dictionary each language found (#1063): its file, "no dictionary found", or why the file
-/// couldn't be read. The engine keeps the report until the dictionaries change.
+/// Structured overview cards for the Options › Agents page.
+fn agents_page(ui: &mut Ui) {
+    Text::new(tl!(
+        "Every command is available to scripts and AI agents: run `folio-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel."
+    ))
+    .role(TypeRole::Body)
+    .shade(Shade::Muted)
+    .show(ui);
+
+    let cards = [
+        (
+            "Model Context Protocol (MCP) Server",
+            "Connect AI assistants (Claude, Cursor, Windsurf, or any MCP client) to Folio's 18 document reading, editing, styling, and conversion tools.",
+            "folio-cli mcp",
+        ),
+        (
+            "Live JSON Control Channel",
+            "Drive an open Folio desktop window over local TCP with 700+ scriptable commands for live editing, layout inspection, and formatting automation.",
+            "folio --control <port>",
+        ),
+        (
+            "Headless CLI & LAN Co-Authoring",
+            "Batch-convert .docx, .pdf, .html, and .md documents from scripts, or host real-time local-network editing sessions from View › Co-Authoring.",
+            "folio-cli convert input.md output.docx",
+        ),
+    ];
+
+    Stack::new().fill_width().gap(Gap::Stack).show(ui, |ui, _| {
+        for (idx, (title, desc, command)) in cards.iter().enumerate() {
+            Stack::new().fill_width().surface(SurfaceKind::Frame).pad(Pad::Regular).gap(Gap::Tight).id_salt(("agents-card", idx)).show(
+                ui,
+                |ui, _| {
+                    Text::new(*title).role(TypeRole::BodyStrong).show(ui);
+                    Text::new(*desc).role(TypeRole::Body).shade(Shade::Muted).show(ui);
+                    Stack::new().surface(SurfaceKind::Sunken).pad(Pad::Control).show(ui, |ui, _| {
+                        Text::new(*command).role(TypeRole::Label).show(ui);
+                    });
+                },
+            );
+        }
+    });
+}
+
+/// The dictionary each language found (#1063): installed and unreadable dictionary files are listed
+/// individually, while uninstalled optional languages are summarized concisely instead of repeating
+/// a dozen raw "no dictionary found" lines.
 fn dictionary_files(ui: &mut Ui) {
     let direction = if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
-    for found in wordcraft_engine::packs::dictionaries_found().iter() {
+    let found_list = wordcraft_engine::packs::dictionaries_found();
+    let total = found_list.len();
+    let mut missing = 0usize;
+    for found in found_list.iter() {
         let language = language_name(found.lang);
         let file = found.file.as_ref().map(|f| craft::i18n::path(&f.to_string_lossy(), direction));
-        let line = match (file, found.error.as_deref()) {
+        match (file, found.error.as_deref()) {
             (Some(f), Some(e)) => {
-                crate::i18n::fmt(tl!("{language}: {file} (unreadable: {reason})"), &[("language", language), ("file", &f), ("reason", e)])
+                let line = crate::i18n::fmt(tl!("{language}: {file} (unreadable: {reason})"), &[("language", language), ("file", &f), ("reason", e)]);
+                Text::new(line).role(TypeRole::Caption).shade(Shade::Muted).elide(Elide::End).show(ui);
             }
-            (Some(f), None) => crate::i18n::fmt(tl!("{language}: {file}"), &[("language", language), ("file", &f)]),
-            (None, _) => crate::i18n::fmt(tl!("{language}: no dictionary found"), &[("language", language)]),
+            (Some(f), None) => {
+                let line = crate::i18n::fmt(tl!("{language}: {file}"), &[("language", language), ("file", &f)]);
+                Text::new(line).role(TypeRole::Caption).shade(Shade::Muted).elide(Elide::End).show(ui);
+            }
+            (None, _) => {
+                missing += 1;
+            }
+        }
+    }
+    if missing > 0 {
+        let summary = if missing == total {
+            format!("No custom Hunspell dictionaries found in the folder ({missing} optional languages available under Your languages above).")
+        } else {
+            format!("{missing} other optional languages have no custom dictionary in this folder.")
         };
-        Text::new(line).role(TypeRole::Caption).shade(Shade::Faint).elide(Elide::End).show(ui);
+        Text::new(summary).role(TypeRole::Caption).shade(Shade::Faint).show(ui);
     }
 }
 
@@ -957,22 +1017,49 @@ fn default_app_row(_app: &mut WordApp, _ui: &mut Ui) -> bool {
     false
 }
 
+/// Display titles for the Options quick-jump category bar.
+const PANE_LABELS: [(&str, &str); 8] = [
+    ("general", "General"),
+    ("display", "Display"),
+    ("proofing", "Proofing"),
+    ("save", "Save"),
+    ("language", "Language"),
+    ("accessibility", "Accessibility"),
+    ("advanced", "Advanced"),
+    ("agents", "Agents"),
+];
+
+/// Horizontal category pills that jump directly to the chosen card inside Options.
+fn category_jump_bar(ui: &mut Ui, selected: &mut String) {
+    Row::new().wrap(true).gap(Gap::Inline).show(ui, |ui, _| {
+        for &(id, title) in &PANE_LABELS {
+            if Button::new(tl!(title)).id_salt(("options-jump", id)).selected(selected.as_str() == id).show(ui).clicked() {
+                *selected = id.to_string();
+            }
+        }
+    });
+}
+
 /// The Options page.
 pub fn page(app: &mut WordApp, ui: &mut Ui) {
-    // The page title, as the other File pages' (production's 26 pt semibold).
+    // The page title and lead description stay pinned above the scrolling settings cards.
     Text::new(tl!("Options")).role(TypeRole::Display).show(ui);
-    let current = if PANES.contains(&app.ui.options_pane.as_str()) { app.ui.options_pane.clone() } else { "general".to_string() };
+    Text::new(tl!("Personalize appearance, editing behavior, proofing, language, and agent integrations."))
+        .role(TypeRole::Body)
+        .shade(Shade::Muted)
+        .show(ui);
+    let mut current = if PANES.contains(&app.ui.options_pane.as_str()) { app.ui.options_pane.clone() } else { "general".to_string() };
+    category_jump_bar(ui, &mut current);
     let native = ui.ctx().native_pixels_per_point().unwrap_or(1.0);
     // The page says what the system answered, so it reads the resolved choice: the env's own
     // motion still holds `System` while that is followed.
     let motion_full = app.resolved_root().motion == MotionMode::Full;
-    // The page list is the state's; a command that set `options_pane` since the last pass wins.
-    // PLAN: assumed field `options_state: PreferencesState` on WordApp (app-hub)
+    // The page list is the state's; a command or quick-jump pill that set `current` wins.
     let mut state = std::mem::take(&mut app.options_state);
     state.selected = current;
     {
         let mut model = OptionsModel::new(app, native, motion_full);
-        PreferencesPage::new(Bind::bound(&mut state)).show(ui, &mut model);
+        PreferencesPage::new(Bind::bound(&mut state)).layout(PreferencesLayout::Cards).show(ui, &mut model);
     }
     if PANES.contains(&state.selected.as_str()) {
         app.ui.options_pane = state.selected.clone();

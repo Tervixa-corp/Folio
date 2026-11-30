@@ -42,9 +42,9 @@ const SHAPE_COLUMNS: usize = 5;
 const WORDART_COLUMNS: usize = 4;
 /// Style sets shown in the Design tab's gallery, in order.
 const STYLE_SETS: [&str; 7] = ["default", "basic", "lines", "shaded", "casual", "centered", "minimalist"];
-/// Width of the rendered style sample in page points, the same class as the snippet sizes beside it: the
-/// first letters of the sample. The tile scales the picture into its own extent.
-const STYLE_TILE_W: f32 = 68.0;
+/// Width of the rendered style sample in page points, wide enough for Heading samples without
+/// clipping their preview letters. The tile scales the picture into its own extent.
+const STYLE_TILE_W: f32 = 84.0;
 
 /// The interface mode, read once per gallery.
 fn interface_mode(ui: &Ui) -> Mode {
@@ -154,12 +154,13 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
         let makers: Vec<Maker<'_>> =
             entries.iter().map(|(id, _)| Box::new(move || style_tile_image(doc, id, ppp, dark_page, dark)) as Maker<'_>).collect();
         let items = image_items("style", &entries, &makers, ppp, revision);
-        // Each tile shows the sample's first letters at their size: a large thumbnail as wide as `STYLE_TILE_W` crops
-        // them (68 by 48 points), so the sample is not scaled down, with the style's name under it.
+        // Each tile shows the sample's first letters at their size: a large thumbnail wide enough
+        // for `STYLE_TILE_W` (84 by 48 points) keeps Heading previews legible without right-edge
+        // clipping, with the style's name under it.
         Gallery::new(tl!("Styles"), &items, Some(&current))
             .tiles(6, 3)
             .thumb(ThumbSize::Large)
-            .aspect(ThumbAspect::new(17, 12))
+            .aspect(ThumbAspect::new(21, 12))
             .caption(CaptionPlace::Below)
             .framed()
             .more(GalleryMore::Command(CommandRef::with_params("view.stylesPane", json!({"value": true}))))

@@ -39,7 +39,7 @@ fn format_painter_button(ui: &mut Ui, app: &mut WordApp) {
     let mut button = stack_button(
         Button::command(CommandRef::with_params("edit.formatPainter", json!({})))
             .icon(IconId::new("painter"))
-            .label(tl!("Format").to_string())
+            .label(tl!("Format Painter").to_string())
             .tooltip(tl!("Format Painter").to_string())
             .selected(sticky),
     );
@@ -179,10 +179,10 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     row.group(ribbon_group("font", "Font", "font", Some("format.fontDialog")), |ui| {
-        // The Font and Paragraph groups' small buttons sit side by side with a tight 2 pt gap
-        // so rounded corners never collide, and show their icons alone so they stay compact (#7308).
+        // The Font and Paragraph groups' small buttons sit with comfortable horizontal tight gaps
+        // and row-spaced stacks so icons breathe cleanly without colliding (#7308).
         icon_only(ui, |ui| {
-            Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            Stack::new().gap(Gap::Row).show(ui, |ui, _| {
                 Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     let mut family = st.get("font").and_then(Value::as_str).unwrap_or("").to_string();
                     let out = crate::widgets::font_box(ui, app, tl!("Font").to_string(), &mut family);
@@ -281,7 +281,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let (align, rtl) = rp.as_ref().map_or((Align::Left, false), |r| (r.align.visual(r.bidi), r.bidi));
         let marks = app.session.view.marks;
         icon_only(ui, |ui| {
-            Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+            Stack::new().gap(Gap::Row).show(ui, |ui, _| {
                 Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.bullets", json!({})),

@@ -77,11 +77,11 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
     RibbonOutput { shown: None, picked: None, controls: None, tabs: None, tab_ids: Default::default() }
 }
 
-/// How the ribbon buttons look, in points: large icons 32 points square and the rest 17,
-/// menu arrows as filled triangles in 10 points, and small rows 22 points tall (giving subtle
-/// breathing room around 17-point icons); tabs rest in the text colour over a 3-point underline;
+/// How the ribbon buttons look, in points: large icons 34 points square and the rest 19,
+/// menu arrows as filled triangles in 10 points, and small rows 26 points tall (giving comfortable
+/// breathing room around 19-point icons); tabs rest in the text colour over a 3-point underline;
 /// the body stands on its own lighter fill, ruled above and below.
-const RIBBON_LOOK: RibbonLook = RibbonLook::new(32, 17).arrow(10).row(22).tabs(3).body();
+const RIBBON_LOOK: RibbonLook = RibbonLook::new(34, 19).arrow(10).row(26).tabs(3).body();
 
 /// Automatically switches to a contextual tab when entering an equation, header/footer,
 /// Immersive Reader, or Outline view, and restores the prior tab on exit.
