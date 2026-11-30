@@ -196,6 +196,8 @@ pub struct Session {
     /// Macro being recorded: (name, steps).
     pub recording: Option<(String, Vec<(String, Value)>)>,
     pub macros: std::collections::BTreeMap<String, Vec<(String, Value)>>,
+    /// Named Folio Macro Scripts (loops, variables, find/replace, batch formatting).
+    pub macro_scripts: std::collections::BTreeMap<String, String>,
     /// Saved versions: (label, date, document).
     pub versions: Vec<(String, String, Document)>,
     /// Quick Parts / AutoText entries.
@@ -213,6 +215,8 @@ pub struct Session {
     pub read_aloud: crate::speech::ReadAloud,
     /// Voice Dictation controller (Home › Voice › Dictate).
     pub dictation: crate::dictate::Dictation,
+    /// Pure-Rust LAN WebSocket live co-authoring & presence state.
+    pub collab: crate::collab::CollabState,
     /// Insert › Add-ins: IDs of built-in Folio add-ins explicitly disabled by the user.
     pub disabled_addins: std::collections::BTreeSet<String>,
     /// Preferences the front end saves between runs.
@@ -305,17 +309,26 @@ impl Session {
     /// Configures the local JSON file used to persist recorded and defined macros across restarts,
     /// immediately hydrating any previously saved macros into this session.
     pub fn set_macros_path(&mut self, path: std::path::PathBuf) {
-        let loaded = crate::macros_store::load_macros(&path);
-        for (name, steps) in loaded {
+        let (loaded_steps, loaded_scripts) = crate::macros_store::load_macros(&path);
+        for (name, steps) in loaded_steps {
             self.macros.entry(name).or_insert(steps);
+        }
+        for (name, script) in loaded_scripts {
+            self.macro_scripts.entry(name).or_insert(script);
         }
         self.macros_path = Some(path);
     }
 
-    /// Persists the session's macros to disk when [`Self::macros_path`] is configured.
+    /// Persists the session's macros and scripts to disk when [`Self::macros_path`] is configured.
     pub(crate) fn persist_macros(&self) {
         let Some(path) = &self.macros_path else { return };
-        crate::macros_store::save_macros(path, &self.macros);
+        crate::macros_store::save_macros(path, &self.macros, &self.macro_scripts);
+    }
+
+    /// Drains pending LAN WebSocket co-authoring updates into this session without blocking.
+    /// Returns the number of remote document operations applied.
+    pub fn poll_collab(&mut self) -> usize {
+        crate::collab::poll_session(self)
     }
 
     /// The user's keyboard shortcut changes.

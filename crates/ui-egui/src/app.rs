@@ -394,11 +394,25 @@ impl WordApp {
         zotero::poll(self, ctx);
         read_aloud::poll(self, ctx);
         self.poll_dictation(ctx);
+        self.poll_collab(ctx);
         self.clear_stale_change_picture();
         let _ = self.poll_file_dialog();
         self.autosave_tick(monotonic_ms());
         if self.autosaves() && self.session.dirty {
             ctx.request_repaint_after(std::time::Duration::from_millis(1000));
+        }
+    }
+
+    /// Drains incoming LAN WebSocket co-authoring ops & peer presence updates without blocking.
+    fn poll_collab(&mut self, ctx: &egui::Context) {
+        if !self.session.collab.is_active() {
+            return;
+        }
+        let applied = self.session.poll_collab();
+        if applied > 0 {
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(60));
         }
     }
 

@@ -22,6 +22,15 @@ where
     serde_json::from_slice(&bytes).map_err(|error| DocbinError::Malformed(format!("shared model conversion: {error}")))
 }
 
+fn convert_ref<T, U>(value: &T) -> Result<U, DocbinError>
+where
+    T: Serialize,
+    U: DeserializeOwned,
+{
+    let bytes = serde_json::to_vec(value).map_err(|error| DocbinError::Malformed(format!("shared model conversion: {error}")))?;
+    serde_json::from_slice(&bytes).map_err(|error| DocbinError::Malformed(format!("shared model conversion: {error}")))
+}
+
 fn blocks(source: craft_wordmodel::Blocks) -> Result<wordcraft_doc::Blocks, DocbinError> {
     source
         .into_iter()
@@ -156,6 +165,120 @@ pub fn from_shared_model(source: craft_wordmodel::Document) -> Result<wordcraft_
     document.media = media;
     document.passthrough = passthrough;
     document.glossary = glossary.into_iter().map(glossary_value).collect::<Result<_, _>>()?;
+    Ok(document)
+}
+
+fn to_blocks(source: &wordcraft_doc::Blocks) -> Result<craft_wordmodel::Blocks, DocbinError> {
+    source.iter().map(|block| to_block_value(block).map(Arc::new)).collect()
+}
+
+fn to_block_value(source: &wordcraft_doc::Block) -> Result<craft_wordmodel::Block, DocbinError> {
+    match source {
+        wordcraft_doc::Block::Para(paragraph) => to_paragraph_value(paragraph).map(craft_wordmodel::Block::Para),
+        wordcraft_doc::Block::Table(table) => to_table_value(table).map(craft_wordmodel::Block::Table),
+    }
+}
+
+fn to_paragraph_value(source: &wordcraft_doc::para::Paragraph) -> Result<craft_wordmodel::para::Paragraph, DocbinError> {
+    let mut paragraph = craft_wordmodel::para::Paragraph::new();
+    paragraph.text = source.text.clone();
+    paragraph.runs = source
+        .runs
+        .iter()
+        .map(|run| Ok(craft_wordmodel::para::Run { len: run.len, props: convert_ref(&run.props)? }))
+        .collect::<Result<_, DocbinError>>()?;
+    paragraph.props = convert_ref(&source.props)?;
+    paragraph.mark = convert_ref(&source.mark)?;
+    paragraph.objects = source.objects.iter().map(to_object_value).collect::<Result<_, _>>()?;
+    paragraph.section = source.section.as_deref().map(|section| convert_ref(section).map(Box::new)).transpose()?;
+    Ok(paragraph)
+}
+
+fn to_object_value(source: &wordcraft_doc::para::InlineObject) -> Result<craft_wordmodel::para::InlineObject, DocbinError> {
+    use craft_wordmodel::para::InlineObject as Target;
+    use wordcraft_doc::para::InlineObject as Source;
+
+    match source {
+        Source::Group { w, h, float, ch_w, ch_h, children, canvas } => Ok(Target::Group {
+            w: *w,
+            h: *h,
+            float: convert_ref(float)?,
+            ch_w: *ch_w,
+            ch_h: *ch_h,
+            children: children.iter().map(to_group_child_value).collect::<Result<_, _>>()?,
+            canvas: canvas.as_ref().map(convert_ref).transpose()?,
+        }),
+        other => convert_ref(other),
+    }
+}
+
+fn to_group_child_value(source: &wordcraft_doc::para::GroupChild) -> Result<craft_wordmodel::para::GroupChild, DocbinError> {
+    Ok(craft_wordmodel::para::GroupChild { x: source.x, y: source.y, obj: to_object_value(&source.obj)? })
+}
+
+fn to_table_value(source: &wordcraft_doc::table::Table) -> Result<craft_wordmodel::table::Table, DocbinError> {
+    Ok(craft_wordmodel::table::Table {
+        props: convert_ref(&source.props)?,
+        grid: source.grid.clone(),
+        rows: source.rows.iter().map(to_row_value).collect::<Result<_, _>>()?,
+        controls: convert_ref(&source.controls)?,
+    })
+}
+
+fn to_row_value(source: &wordcraft_doc::table::Row) -> Result<craft_wordmodel::table::Row, DocbinError> {
+    Ok(craft_wordmodel::table::Row {
+        props: convert_ref(&source.props)?,
+        cells: source.cells.iter().map(to_cell_value).collect::<Result<_, _>>()?,
+        controls: convert_ref(&source.controls)?,
+    })
+}
+
+fn to_cell_value(source: &wordcraft_doc::table::Cell) -> Result<craft_wordmodel::table::Cell, DocbinError> {
+    Ok(craft_wordmodel::table::Cell {
+        props: convert_ref(&source.props)?,
+        blocks: to_blocks(&source.blocks)?,
+        controls: convert_ref(&source.controls)?,
+    })
+}
+
+fn to_part_value(source: &wordcraft_doc::Part) -> Result<craft_wordmodel::Part, DocbinError> {
+    Ok(craft_wordmodel::Part { kind: convert_ref(&source.kind)?, blocks: to_blocks(&source.blocks)?, body: convert_ref(&source.body)? })
+}
+
+fn to_glossary_value(source: &wordcraft_doc::BuildingBlock) -> Result<craft_wordmodel::BuildingBlock, DocbinError> {
+    Ok(craft_wordmodel::BuildingBlock {
+        name: source.name.clone(),
+        gallery: source.gallery.clone(),
+        category: source.category.clone(),
+        description: source.description.clone(),
+        guid: source.guid.clone(),
+        style: source.style.clone(),
+        types: source.types.clone(),
+        behaviors: source.behaviors.clone(),
+        blocks: to_blocks(&source.blocks)?,
+    })
+}
+
+/// Converts a Folio/WordCraft document into the shared Word model for binary `.doc` writing,
+/// sharing `Arc<Vec<u8>>` media buffers without copying their bytes.
+pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmodel::Document, DocbinError> {
+    let mut document = craft_wordmodel::Document::new();
+    document.body = to_blocks(&source.body)?;
+    document.last_section = convert_ref(&source.last_section)?;
+    document.parts = source.parts.iter().map(|(&id, part)| Ok((id, to_part_value(part)?))).collect::<Result<_, DocbinError>>()?;
+    document.styles = Arc::new(convert_ref(source.styles.as_ref())?);
+    document.numbering = Arc::new(convert_ref(source.numbering.as_ref())?);
+    document.comments = convert_ref(&source.comments)?;
+    document.revisions = convert_ref(&source.revisions)?;
+    document.settings = convert_ref(&source.settings)?;
+    document.core = convert_ref(&source.core)?;
+    document.sources = convert_ref(&source.sources)?;
+    document.custom_props = convert_ref(&source.custom_props)?;
+    document.footnote_separators = convert_ref(&source.footnote_separators)?;
+    document.endnote_separators = convert_ref(&source.endnote_separators)?;
+    document.media = source.media.clone();
+    document.passthrough = source.passthrough.clone();
+    document.glossary = source.glossary.iter().map(to_glossary_value).collect::<Result<_, _>>()?;
     Ok(document)
 }
 

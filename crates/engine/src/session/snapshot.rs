@@ -126,6 +126,7 @@ impl Session {
             last_command: _,
             recording: _,
             macros: _,
+            macro_scripts: _,
             versions: _,
             building_blocks: _,
             autosave: _,
@@ -152,6 +153,7 @@ impl Session {
             ime_origin: _,
             read_aloud: _,
             dictation: _,
+            collab: _,
             disabled_addins: _,
             // The other windows, like `view`: not part of the document or its history.
             windows: _,

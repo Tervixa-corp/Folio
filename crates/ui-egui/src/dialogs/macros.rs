@@ -117,9 +117,16 @@ fn run_press(app: &mut WordApp, choice: &ListManagerChoice) {
     }
 }
 
-/// Before the host runs: the session's macros and recording state go into the dialog.
+/// Before the host runs: the session's macros (recorded steps and macro scripts) and recording state go into the dialog.
 fn prepare(app: &mut WordApp, id: DialogId) {
-    let names: Vec<String> = app.session.macros.keys().cloned().collect();
+    let mut merged = std::collections::BTreeSet::new();
+    for k in app.session.macros.keys() {
+        merged.insert(k.clone());
+    }
+    for k in app.session.macro_scripts.keys() {
+        merged.insert(k.clone());
+    }
+    let names: Vec<String> = merged.into_iter().collect();
     let recording = app.session.recording.is_some();
     if let Some(dialog) = app.dialog_host.get_mut_by_id::<MacrosDialog>(id) {
         dialog.refresh(names, recording);

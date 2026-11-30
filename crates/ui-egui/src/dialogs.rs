@@ -99,6 +99,8 @@ fn route(app: &mut WordApp, name: &str, params: &Value, parent: Option<DialogId>
         "customizeKeyboard" => customize_keyboard::open(app, name, params, parent),
         "customizeRibbon" | "customizeQuickAccess" => dialogs_ribbon::open(app, name, params, parent),
         "macros" => macros::open(app, name, params, parent),
+        "macroEditor" => dialogs_macro_editor::open(app, name, params, parent),
+        "collab" => dialogs_collab::open(app, name, params, parent),
         "controlProperties" => dialogs_controls::open(app, name, params, parent),
         // Search opens in the title bar's box when the window shows it; its module decides.
         "commands" => search_commands::open(app, name, params, parent),
@@ -130,7 +132,9 @@ pub mod dialogs_ribbon;
 pub mod dialogs_smart_art;
 pub mod dialogs_table_style;
 pub mod dialogs_templates;
+mod dialogs_collab;
 mod dialogs_ink_equation;
+mod dialogs_macro_editor;
 mod dialogs_media;
 mod dialogs_translate;
 mod dialogs_view;

@@ -1,5 +1,5 @@
 use super::actions::{
-    customize_keyboard, customize_ribbon, hf_nav, language, macros, preferred_language, quick_parts, search_commands, select_similar,
+    customize_keyboard, customize_ribbon, hf_nav, language, macros, preferred_language, quick_parts, run_script, search_commands, select_similar,
     spreadsheet_rows,
 };
 use super::autocorrect::autocorrect_options;
@@ -40,7 +40,10 @@ pub fn specs() -> Vec<CommandSpec> {
         .pure(),
         CommandSpec::new("tools.macros", "Macros", "View › Macros", macros)
             .key("Alt+F8")
-            .params(r#"{"run"?: name, "define"?: {"name": string, "steps": [{"command", "params"}]}, "delete"?: name}"#)
+            .params(r#"{"run"?: name, "define"?: {"name": string, "steps": [{"command", "params"}]}, "defineScript"?: {"name": string, "script": string}, "delete"?: name}"#)
+            .pure(),
+        CommandSpec::new("tools.runScript", "Macro Script Editor", "View › Macros", run_script)
+            .params(r#"{"script"?: string, "name"?: string} → {ok, ops, vars, log}; no params opens the Macro Script Editor dialog"#)
             .pure(),
         CommandSpec::new("tools.autocorrect", "AutoCorrect Options", "File › Options › Proofing", autocorrect_options)
             .params(

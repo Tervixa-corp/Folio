@@ -8,6 +8,7 @@
 
 pub mod catalog;
 pub mod cmd;
+pub mod collab;
 pub mod custom_dict;
 pub mod dictate;
 pub(crate) mod doc_state;
@@ -17,6 +18,7 @@ pub mod io;
 mod io_ext;
 pub mod keymap;
 pub(crate) mod locale;
+pub mod macro_script;
 pub(crate) mod macros_store;
 pub mod math_gallery;
 pub mod packs;

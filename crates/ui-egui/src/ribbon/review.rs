@@ -219,6 +219,13 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .selected(app.session.view.hide_ink)
             .show(ui);
     });
+    row.group(RibbonGroup::new("review.share", tl!("Share").to_string(), IconId::new("share").into()), |ui| {
+        Button::command(CommandRef::with_params("ui.dialog", json!({"name": "collab"})))
+            .label(tl!("Live\nCo-Author").to_string())
+            .icon(IconId::new("share"))
+            .arrangement(Arrangement::Stacked)
+            .show(ui);
+    });
 }
 
 /// Developer › Controls: content controls.
