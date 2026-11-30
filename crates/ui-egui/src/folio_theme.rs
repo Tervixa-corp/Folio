@@ -59,22 +59,23 @@ pub fn app_sizes() -> Arc<AppSizes> {
     ]);
     // Generous, comfortable spacing and control sizing for the default productivity mode:
     // icons and ribbon groups have real breathing room, settings cards feel airy, and
-    // template cards display full names without truncation.
+    // template cards display full names without truncation, while keeping bar controls
+    // compact enough to fit narrow windows without overlap.
     let compact = entries(&[
         ("size.bar.title", 38.0),
         ("size.bar.tab", 32.0),
         ("size.bar.status", 28.0),
-        ("size.button", 28.0),
-        ("size.control.md", 28.0),
-        ("size.control.sm", 22.0),
-        ("size.dialog.button_height", 28.0),
-        ("size.icon.sm", 14.0),
-        ("size.icon.md", 18.0),
+        ("size.button", 26.0),
+        ("size.control.md", 26.0),
+        ("size.control.sm", 20.0),
+        ("size.dialog.button_height", 27.0),
+        ("size.icon.sm", 13.0),
+        ("size.icon.md", 16.0),
         ("size.icon.lg", 22.0),
         ("size.icon.glyph_sm", 11.0),
         ("size.icon.glyph_md", 14.0),
         ("size.length.field.md", 220.0),
-        ("size.length.number.md", 84.0),
+        ("size.length.number.md", 76.0),
         ("size.page.action", 30.0),
         ("size.page.button", 28.0),
         ("size.page.gap.heading", 10.0),
@@ -87,15 +88,15 @@ pub fn app_sizes() -> Arc<AppSizes> {
         ("size.thumb.card", 164.0),
         ("space.gap.card_column", 18.0),
         ("space.gap.card_row", 24.0),
-        ("space.gap.inline", 6.0),
-        ("space.gap.item", 8.0),
-        ("space.gap.row", 8.0),
+        ("space.gap.inline", 4.0),
+        ("space.gap.item", 7.0),
+        ("space.gap.row", 6.0),
         ("space.gap.section", 18.0),
         ("space.gap.stack", 10.0),
         ("space.gap.tight", 4.0),
         ("space.inset.page_margin", 28.0),
         ("space.pad.chip", 6.0),
-        ("space.pad.control", 8.0),
+        ("space.pad.control", 6.0),
         ("space.pad.dialog", 14.0),
         ("space.pad.regular", 10.0),
         ("space.pad.roomy", 20.0),
@@ -158,7 +159,7 @@ mod tests {
                 assert!(resolved.tokens.typography.display.size >= 30.0);
                 assert!(resolved.tokens.size.bar.title >= 38.0);
                 assert!(resolved.tokens.size.bar.tab >= 32.0);
-                assert!(resolved.tokens.size.button >= 28.0);
+                assert!(resolved.tokens.size.button >= 26.0);
                 assert!(resolved.tokens.size.thumb.card >= 160.0);
                 assert!(resolved.tokens.space.gap.tight >= 4.0);
                 assert!(resolved.tokens.space.gap.stack >= 10.0);
