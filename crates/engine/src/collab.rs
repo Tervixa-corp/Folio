@@ -126,7 +126,7 @@ fn color_for_peer(seed: &str) -> String {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn para_and_off(sel: &Selection) -> (usize, usize) {
-    let para = sel.focus.path.0.first().copied().unwrap_or(0);
+    let para = sel.focus.path.0.first().copied().unwrap_or(0) as usize;
     (para, sel.focus.off)
 }
 

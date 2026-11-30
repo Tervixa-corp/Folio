@@ -3,10 +3,9 @@
 use serde_json::{Value, json};
 use wordcraft_doc::StoryRef;
 
-use super::p;
 use crate::collab::snapshot_json;
 use crate::doc_state::Selection;
-use crate::{CmdError, CmdResult, CommandSpec, Session};
+use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 
 /// Builds the co-authoring command table (`collab.*`).
 pub(super) fn commands() -> Vec<CommandSpec> {
