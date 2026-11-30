@@ -221,10 +221,10 @@ impl Remote {
         match why {
             Connect::Unreachable(e) => {
                 let retry = if will_retry { "; will retry on each call" } else { "" };
-                format!("WordCraft app at {} is not reachable: {e}{retry}", self.addr)
+                format!("Folio app at {} is not reachable: {e}{retry}", self.addr)
             }
             Connect::Refused(e) => format!(
-                "unauthorized: the WordCraft app at {} refused the control token ({e}); it came from {} or the app's token file",
+                "unauthorized: the Folio app at {} refused the control token ({e}); it came from {} or the app's token file",
                 self.addr,
                 env_names().token
             ),
@@ -245,7 +245,7 @@ impl Remote {
                 return Err(not_app_address(&self.addr));
             }
             let Some(client) = self.client.as_mut() else {
-                return Err(format!("WordCraft app at {} is not connected", self.addr));
+                return Err(format!("Folio app at {} is not connected", self.addr));
             };
             match client.call(method, params.clone()) {
                 Ok(v) => return Ok(v),
@@ -255,12 +255,12 @@ impl Remote {
                     self.client = None;
                     if !is_read_only(method, params) {
                         return Err(format!(
-                            "outcome unknown: the connection to the WordCraft app at {} failed while sending `{method}` or waiting for its reply ({e}); it may have been executed, so it is not sent again. Inspect the document to check",
+                            "outcome unknown: the connection to the Folio app at {} failed while sending `{method}` or waiting for its reply ({e}); it may have been executed, so it is not sent again. Inspect the document to check",
                             self.addr
                         ));
                     }
                     if replayed {
-                        return Err(format!("WordCraft app at {} is not reachable: {e}", self.addr));
+                        return Err(format!("Folio app at {} is not reachable: {e}", self.addr));
                     }
                     replayed = true;
                 }
@@ -289,9 +289,9 @@ impl Backend for Remote {
 
     fn describe(&self) -> String {
         if self.connected {
-            format!("connected to the WordCraft app at {}", self.addr)
+            format!("connected to the Folio app at {}", self.addr)
         } else {
-            format!("will connect to the WordCraft app at {} when it opens", self.addr)
+            format!("will connect to the Folio app at {} when it opens", self.addr)
         }
     }
 }

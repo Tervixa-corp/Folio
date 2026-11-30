@@ -43,8 +43,8 @@ use craft::platform::open::{DroppedFile, IntakeSender};
 use craft::web_host::web::{FileData, Host, Message};
 use wordcraft_ui_egui::{Services, WordApp};
 
-/// The app id in the host messages (`wordcraft:ready`).
-const APP: &str = "wordcraft";
+/// The app id in the host messages (`folio:ready`).
+const APP: &str = "folio";
 
 /// The name a document gets when the host sent none (the crate says `document` for a blank name).
 const DEFAULT_NAME: &str = "Document.docx";

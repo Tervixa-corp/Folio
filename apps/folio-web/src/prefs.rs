@@ -17,7 +17,7 @@ pub fn open() -> (SharedSettings<Prefs>, craft::settings::LoadReport) {
 
     /// Largest stored value read back (`localStorage` holds about 5 MB per site).
     const MAX_STORED: usize = 4 << 20;
-    let options = OpenOptions::new(Location::Dir("wordcraft".into()))
+    let options = OpenOptions::new(Location::Dir("folio".into()))
         .files(Arc::new(LocalStorageFiles::new(MAX_STORED)))
         .debounce(Duration::ZERO)
         .legacy(vec![LegacyFile { path: "wordcraft.ui".into(), parse: legacy_ui_json }]);

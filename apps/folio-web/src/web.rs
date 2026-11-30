@@ -22,8 +22,8 @@ use wordcraft_ui_egui::prefs::Prefs;
 use wordcraft_ui_egui::{Services, WordApp};
 
 mod font_store;
-const CANVAS_ID: &str = "wordcraft_canvas";
-const LOADING_ID: &str = "wordcraft_loading";
+const CANVAS_ID: &str = "folio_canvas";
+const LOADING_ID: &str = "folio_loading";
 
 pub fn start() {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
@@ -56,7 +56,7 @@ pub fn start() {
                 options,
                 Box::new(move |cc| {
                     if let Some(rs) = &cc.wgpu_render_state {
-                        log::info!("wordcraft-web: wgpu backend {:?}", rs.adapter.get_info().backend);
+                        log::info!("folio-web: wgpu backend {:?}", rs.adapter.get_info().backend);
                     }
                     let ctx = cc.egui_ctx.clone();
                     // Fonts the user added on an earlier visit (#582); the app notices them arrive.
@@ -85,11 +85,11 @@ pub fn start() {
                     }
                     let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
                     let spec = InstallSpec::new(craft::host::target::ShellInfo::current(), Arc::new(NoWindows))
-                        .app_id("wordcraft")
+                        .app_id("folio")
                         .system(SystemReader::start(waker(&ctx)))
                         .clipboard(Clipboard::new(event_clipboard));
                     if let Err(e) = embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)) {
-                        log::error!("wordcraft-web: the UI runtime did not install: {e:?}");
+                        log::error!("folio-web: the UI runtime did not install: {e:?}");
                     }
 
                     // Files: the browser's pickers and downloads; a host page stores what is saved instead.

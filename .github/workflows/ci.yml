@@ -57,6 +57,7 @@ jobs:
         uses: dtolnay/rust-toolchain@1.95
         with:
           components: clippy, rustfmt
+          targets: wasm32-unknown-unknown
 
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
@@ -77,6 +78,29 @@ jobs:
           if [ "$rc" -ne 0 ]; then
             grep -E "^error(\[|:)|^   --> " /tmp/clippy.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=clippy::$line"
+            done
+            exit "$rc"
+          fi
+
+      - name: Check Folio Web (WASM) & Packaging Scripts
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/.ci/craft-i18n
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
+          CRAFT_I18N_REQUIRED: "1"
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: "1"
+        run: |
+          set +e
+          (
+            bash -n packaging/macos/package.sh &&
+            bash -n packaging/linux/package.sh &&
+            python3 -c 'import xml.etree.ElementTree as ET; ET.parse("packaging/macos/Info.plist")' &&
+            cargo check --target wasm32-unknown-unknown -p folio-web
+          ) 2>&1 | tee /tmp/check-wasm.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            grep -E "^error(\[|:)|^   --> " /tmp/check-wasm.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=wasm-packaging::$line"
             done
             exit "$rc"
           fi
@@ -195,6 +219,7 @@ jobs:
               ribbon::tests::live_platform_ribbon_buttons_are_enabled \
               icons::tests \
               dialogs::tests::word_count_shows_label \
+              dialogs::tests::word_count_keeps_include_text_boxes_setting_across_reopens \
               dialogs::tests::the_title_bar_close_box_is_the_whole_corner \
               dialogs::tests::smartart_layout_cells_keep_productions_size \
               dialogs::tests::insert_chart_tiles_render_within_compact_bounds \
