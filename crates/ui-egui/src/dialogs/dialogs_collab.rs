@@ -151,11 +151,11 @@ impl CollabDialog {
             Stack::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
                 let author_label = tl!("Display name").to_owned();
                 Field::new(author_label.clone()).show(ui, |ui, _| {
-                    TextField::new(author_label, Bind::bound(&mut self.author)).show(ui);
+                    TextField::new(author_label.clone(), Bind::bound(&mut self.author)).show(ui);
                 });
                 let token_label = tl!("Room passcode (optional)").to_owned();
                 Field::new(token_label.clone()).show(ui, |ui, _| {
-                    TextField::new(token_label, Bind::bound(&mut self.token)).show(ui);
+                    TextField::new(token_label.clone(), Bind::bound(&mut self.token)).show(ui);
                 });
             });
         });
@@ -164,7 +164,7 @@ impl CollabDialog {
             Stack::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
                 let port_label = tl!("Port (0 = automatic)").to_owned();
                 Field::new(port_label.clone()).show(ui, |ui, _| {
-                    TextField::new(port_label, Bind::bound(&mut self.port)).show(ui);
+                    TextField::new(port_label.clone(), Bind::bound(&mut self.port)).show(ui);
                 });
                 if Button::new(tl!("Start Hosting").to_owned()).show(ui).clicked() {
                     self.pending =
@@ -177,7 +177,7 @@ impl CollabDialog {
             Stack::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
                 let url_label = tl!("Host WebSocket URL").to_owned();
                 Field::new(url_label.clone()).show(ui, |ui, _| {
-                    TextField::new(url_label, Bind::bound(&mut self.join_url)).show(ui);
+                    TextField::new(url_label.clone(), Bind::bound(&mut self.join_url)).show(ui);
                 });
                 if Button::new(tl!("Join Session").to_owned()).enabled(!self.join_url.trim().is_empty()).show(ui).clicked() {
                     self.pending =
@@ -197,7 +197,7 @@ impl CollabDialog {
             Stack::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
                 let url_label = tl!("Shareable Room URL").to_owned();
                 Field::new(url_label.clone()).show(ui, |ui, _| {
-                    TextField::new(url_label, Bind::bound(&mut self.share_url_buf)).mono().show(ui);
+                    TextField::new(url_label.clone(), Bind::bound(&mut self.share_url_buf)).mono().show(ui);
                 });
                 Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                     if Button::new(tl!("Sync Now").to_owned()).show(ui).clicked() {

@@ -154,7 +154,7 @@ impl StackDialog for MacroEditorDialog {
                     Stack::new().gap(Gap::Tight).fill_width().show(ui, |ui, _| {
                         let name_label = tl!("Script name").to_owned();
                         Field::new(name_label.clone()).show(ui, |ui, _| {
-                            TextField::new(name_label, Bind::bound(&mut self.name)).show(ui);
+                            TextField::new(name_label.clone(), Bind::bound(&mut self.name)).show(ui);
                         });
                         Row::new().gap(Gap::Tight).show(ui, |ui, _| {
                             let tpl_entries: Vec<Entry<usize>> =
