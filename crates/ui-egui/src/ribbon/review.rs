@@ -63,12 +63,21 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            stack_button(
-                Button::command(CommandRef::new("review.deleteComment"))
-                    .label(tl!("Delete").to_string())
-                    .tooltip(tl!("Delete Comment").to_string())
-                    .icon(IconId::new("deleteComment")),
+            SplitButton::<u8>::command(
+                CommandRef::new("review.deleteComment"),
+                SplitMenu::Body(Box::new(|ui, _| {
+                    MenuItem::command(CommandRef::new("review.deleteComment")).label(tl!("Delete").to_string()).show(ui);
+                    MenuItem::command(CommandRef::with_params("review.deleteComment", json!({"all": true})))
+                        .label(tl!("Delete All Comments in Document").to_string())
+                        .show(ui);
+                    MenuItem::command(CommandRef::with_params("review.deleteComment", json!({"resolved": true})))
+                        .label(tl!("Delete All Resolved Comments").to_string())
+                        .show(ui);
+                })),
             )
+            .label(tl!("Delete").to_string())
+            .tooltip(tl!("Delete Comment").to_string())
+            .icon(IconId::new("deleteComment"))
             .show(ui);
             stack_button(
                 Button::command(CommandRef::new("review.previousComment"))
