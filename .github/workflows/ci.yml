@@ -252,7 +252,7 @@ jobs:
           ) 2>&1 | tee /tmp/test-ui.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            grep -E -A 3 "FAILED|panicked at|assertion|left:|right:" /tmp/test-ui.log | tail -n 20 | while IFS= read -r line; do
+            grep -E "panicked at|assertion|left:|right:|FAILED$" /tmp/test-ui.log | tail -n 10 | while IFS= read -r line; do
               echo "::error title=test-ui::$line"
             done
             exit "$rc"

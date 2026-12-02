@@ -1046,6 +1046,21 @@ mod tests {
         Some(((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0))
     }
 
+    /// The centre of a pack row's `Install` that is on screen in the Add a language picker:
+    /// Folio's taller rows leave the lower rows below the list's visible edge, where a click
+    /// lands on nothing, so the topmost visible one is aimed at.
+    fn install_spot(tree: &egui::accesskit::TreeUpdate) -> Option<(f64, f64)> {
+        let (_, list) = tree.nodes.iter().find(|(_, n)| n.role() == egui::accesskit::Role::List && n.label() == Some("Languages"))?;
+        let lb = list.bounds()?;
+        tree.nodes
+            .iter()
+            .filter(|(_, n)| n.role() == egui::accesskit::Role::Button && n.label().is_some_and(|l| l.starts_with("Install")))
+            .filter_map(|(_, n)| n.bounds())
+            .filter(|b| b.x0 >= lb.x0 && b.x1 <= lb.x1 && b.y0 >= lb.y0 && b.y1 <= lb.y1)
+            .min_by(|a, b| a.y0.total_cmp(&b.y0))
+            .map(|b| ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0))
+    }
+
     /// [`spot`] once the widget has stopped moving: a notice that gains a line eases to its new height, and a
     /// press aimed at a button on its way misses it.
     fn settled_spot(a: &mut WordApp, ctx: &egui::Context, label: &str) -> Option<(f64, f64)> {
@@ -1626,7 +1641,7 @@ mod tests {
         let tree = settled(&mut a, &ctx);
         assert!(has(&tree, "Search") && has(&tree, "Refresh"), "{:?}", labels(&tree));
         assert!(labels(&tree).iter().any(|l| l.starts_with("Catalan")), "the packs are listed by name: {:?}", labels(&tree));
-        let install = spot(&tree, "Install").expect("a row offers Install");
+        let install = install_spot(&tree).expect("a row offers Install");
         as_agent(&mut a, &ctx, "ui.click", json!({"x": install.0, "y": install.1}));
         assert!(!backend.network.load(Ordering::Relaxed), "an agent's click in the picker leaves downloading off");
         assert!(packs::installing().is_empty());
@@ -1647,7 +1662,7 @@ mod tests {
             "the reason is as wide as Install and within the list's width: {why:?}, Install {button:?}, list {list:?}"
         );
         // The person's own click on the same row turns it on.
-        let install = spot(&tree, "Install").expect("the row still offers Install");
+        let install = install_spot(&tree).expect("the row still offers Install");
         user_click(&mut a, &ctx, install);
         assert!(backend.network.load(Ordering::Relaxed), "the person's click in the picker is the consent");
     }
@@ -1816,4 +1831,5 @@ mod tests {
         let grammar = json!({"kind": "grammar", "message": "Repeated word"});
         assert_eq!(crate::canvas::issue_heading(&grammar), tl!("Repeated word"));
     }
+
 }

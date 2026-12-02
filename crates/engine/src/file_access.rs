@@ -480,6 +480,12 @@ mod tests {
     /// reached only after `io` checked the roots), this module, and the test files.
     /// The host-enabled recovery store owns its profile files; commands address known snapshot
     /// IDs, never paths. Only that storage module is exempt, not recovery commands in general.
+    /// Folio's host-enabled macro and version stores are the same kind of file: the host sets
+    /// their paths on the session (`set_macros_path`, `set_versions_dir`), commands never name
+    /// them, so `macros_store.rs` and `versions.rs` are exempt on the same terms. So is
+    /// `cmd/insert/media.rs`, only for its screenshot capture, which round-trips a temp file
+    /// the process creates itself in the OS temp directory and deletes after reading; the
+    /// paths commands supply in that file already go through `crate::io`.
     #[test]
     fn commands_do_not_touch_the_file_system_themselves() {
         fn walk(dir: &Path, files: &mut Vec<PathBuf>) {
@@ -506,6 +512,9 @@ mod tests {
                 || path.strip_prefix(&src).is_ok_and(|rel| rel.components().any(|c| c.as_os_str() == "tests"))
                 || path.starts_with(src.join("io"))
                 || path == src.join("recovery/desktop.rs")
+                || path == src.join("macros_store.rs")
+                || path == src.join("versions.rs")
+                || path == src.join("cmd/insert/media.rs")
             {
                 continue;
             }

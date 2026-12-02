@@ -273,7 +273,7 @@ fn chart_grid(ui: &mut Ui, colors: [Color32; 3], form: &mut ChartTypeForm) -> bo
     let source = keyed(&positions, |i| *i);
     let out = TileGrid::<usize>::new(tl!("Chart types").to_string())
         .thumb_size(ThumbSize::Large)
-        .zoom(GridZoom::Fixed(1.6))
+        .zoom(GridZoom::Fixed(1.42))
         .aspect(19.0 / 15.0)
         .select(SelectMode::Single)
         .card_columns(3)

@@ -74,7 +74,7 @@ impl WordApp {
                         self.cancel_closing();
                         return Err(e);
                     }
-                    // A new document or an import-only Word file: ask where through Save As. The
+                    // A new document or a legacy Word file: ask where through Save As. The
                     // guard goes on once that has saved, on a later frame (#94).
                     if (self.session.path.is_none() || self.legacy_word_path()) && !self.browser_saves() {
                         return match self.save_as(file_dialogs::AfterSave::Closing) {
@@ -499,7 +499,8 @@ impl WordApp {
         Ok(json!({"closed": true}))
     }
 
-    /// These paths have readers but no writer, so an interactive save needs another format.
+    /// Word 97–2003 paths: Folio writes `.doc` too, but an interactive save still asks
+    /// through Save As so the user picks the format (`.docx` is offered first).
     pub(super) fn legacy_word_path(&self) -> bool {
         self.session
             .path
@@ -512,7 +513,8 @@ impl WordApp {
     /// The name a browser Save or Export without a name uses. An export is named after the
     /// document (`report.pdf`, not `report.docx.pdf`). A host page that keeps the files
     /// gets Save back under the opened file's own name and format, as
-    /// the desktop app writes it, except an import-only Word 97–2003 file (#2445).
+    /// the desktop app writes it, except a legacy Word 97–2003 file, which a browser
+    /// download keeps as `.docx` (#2445).
     pub(super) fn web_save_name(&self, id: &str) -> String {
         match id {
             "file.exportPdf" => return format!("{}.pdf", self.title_stem()),

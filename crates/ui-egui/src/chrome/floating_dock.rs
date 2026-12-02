@@ -11,6 +11,7 @@ use craft::ui::bars::{Bar, BarKind};
 use craft::ui::buttons::button::ButtonStyleKey;
 use craft::ui::buttons::{Button, IconButton, ToggleButton};
 use craft::ui::contract::overlay::{Anchor, Overlay, Place};
+use craft::ui::runtime::focus::FocusPolicy;
 use craft::ui::contract::{
     Bind, Common, Component, Container, ContainerProps, Cx, Gap, Mount, NoValue, Outcome, Pad, Props as _, Role, Show as _, ShowContainer as _,
     Sizing, TooltipSpec,
@@ -58,7 +59,13 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     }) else {
         return;
     };
-    let overlay = Overlay::floating().modeless().place(Place::anchored(Anchor::Corner(rect, Align2::CENTER_BOTTOM), Side::Above, Align::Center));
+    // No focus scope of its own: the framework counts every focus-scoped layer as taking the
+    // window's keys, and the dock is up whenever a document is, so with the pane scope Escape
+    // stopped leaving Full Screen, Focus and Read Mode anywhere in the window.
+    let overlay = Overlay::floating()
+        .modeless()
+        .focus(FocusPolicy::NONE)
+        .place(Place::anchored(Anchor::Corner(rect, Align2::CENTER_BOTTOM), Side::Above, Align::Center));
     let mut open_search = false;
     let mut hide_dock = false;
     let _ = QuickDockLayer::new(overlay).show(ui, |ui, _| {
