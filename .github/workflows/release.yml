@@ -82,7 +82,7 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}\.ci\craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
+          CRAFT_PROOF_EMBED: "en" # shipped builds embed English only; other locales install as language packs
           FOLIO_BUILD_SHA: ${{ github.sha }}
           WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
           WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
@@ -136,7 +136,7 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
+          CRAFT_PROOF_EMBED: "en"
           FOLIO_BUILD_SHA: ${{ github.sha }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
         run: |
@@ -193,7 +193,7 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
+          CRAFT_PROOF_EMBED: "en"
           FOLIO_BUILD_SHA: ${{ github.sha }}
         run: |
           version="${{ inputs.version }}"
@@ -246,7 +246,7 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
+          CRAFT_PROOF_EMBED: "en"
           FOLIO_BUILD_SHA: ${{ github.sha }}
         run: |
           version="${{ inputs.version }}"

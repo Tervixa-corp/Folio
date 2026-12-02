@@ -87,7 +87,7 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
+          CRAFT_PROOF_EMBED: "all"
           TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           set +e
