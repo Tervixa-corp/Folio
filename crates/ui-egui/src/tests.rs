@@ -2208,7 +2208,7 @@ fn the_default_app_button_shows_only_with_the_hosts_hook() {
         a.run("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| a);
         h.run_steps(4);
-        assert!(h.query_by_label("Show the community button in the title bar").is_some(), "hook {hook}: the Options page rendered");
+        assert!(h.query_by_label("Show Tervixa Forge link in the File menu").is_some(), "hook {hook}: the Options page rendered");
         // The row carries the label too (macOS shows it, with Finder's steps instead of a button): ask for the button.
         let button = h.query_all_by_role_and_label(egui::accesskit::Role::Button, LABEL).next().is_some();
         assert_eq!(button, hook, "hook {hook}: the button");
@@ -2297,8 +2297,13 @@ fn paragraph_alignment_keeps_the_canvas_focused_for_typing() {
         assert!(body_text(h.state()).ends_with(text), "{label}: typing continues in the document");
     }
 
-    // Every command button does the same, not only alignment: Bold, then type.
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Bold").click();
+    // Every command button does the same, not only alignment: Bold, then type. (The Quick
+    // Dock carries a Bold of its own at the foot of the page; the ribbon's is the topmost.)
+    let bold = h
+        .query_all(egui_kittest::kittest::By::new().role(egui::accesskit::Role::Button).label("Bold"))
+        .min_by(|a, b| a.rect().min.y.total_cmp(&b.rect().min.y))
+        .expect("the ribbon's Bold");
+    bold.click();
     h.step();
     assert!(h.state().canvas.focused(&h.ctx), "Bold: the canvas keeps keyboard focus");
     h.event(egui::Event::Text(" bold".into()));
@@ -2331,6 +2336,10 @@ fn clicks_on_ribbon_and_status_bar_chrome_keep_typing_in_the_document() {
     assert!(h.state().canvas.focused(&h.ctx), "the page starts with keyboard focus");
 
     // A Styles gallery tile: the framework gallery's tiles are its radio group's buttons.
+    // Folio's wider ribbon groups leave Styles collapsed to its group button at this width,
+    // so open the group first, as a person does, and pick the tile it shows.
+    h.get_by_role_and_label(Role::Button, "Styles").click();
+    h.step();
     h.get_by_role_and_label(Role::RadioButton, "Heading 1").click();
     type_after_click(&mut h, "Heading 1 tile", " gallery");
     let para = h.state().session.doc.para_at(&h.state().session.sel.focus).expect("caret paragraph");
@@ -2369,8 +2378,9 @@ fn clicks_on_ribbon_and_status_bar_chrome_keep_typing_in_the_document() {
     h.get_by_label(&lang_label).click();
     h.step();
     h.step();
-    // The framework's menus are its overlay layers, not egui popups.
-    let menu_open = |ctx: &egui::Context| craft::ui::runtime::overlay::any_open(ctx, craft::ui::runtime::overlay::OpenFilter::Any);
+    // The framework's menus are its overlay layers, not egui popups. Folio's Quick Dock is a
+    // layer too but never takes keys, so count the key-taking layers (popups and modals).
+    let menu_open = |ctx: &egui::Context| craft::ui::runtime::overlay::any_open(ctx, craft::ui::runtime::overlay::OpenFilter::Keys);
     assert!(menu_open(&h.ctx), "the language menu opened");
     // Bare status bar: past the language item, and past the missing-fonts item after it when the
     // document's fonts aren't installed (Aptos Display for Heading 1, on most machines without
@@ -4357,3 +4367,5 @@ fn touchpad_and_mouse_scroll_speed_scaling_and_preferences() {
     assert_eq!(restored.ui.touchpad_scroll_speed, ScrollSpeed::Fast);
     assert_eq!(restored.ui.scroll_speed, ScrollSpeed::Fast);
 }
+
+

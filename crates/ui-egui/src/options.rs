@@ -13,7 +13,7 @@ use craft::ui::form::{SliderField, SliderFieldLayout};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::list::{List, ListRow};
 use craft::ui::patterns::preferences::{
-    GroupSpec, PageSpec, PrefValue, PreferencesLayout, PreferencesModel, PreferencesPage, RowKind, RowSpec,
+    GroupSpec, PageSpec, PrefValue, PreferencesModel, PreferencesPage, RowKind, RowSpec,
 };
 use craft::ui::runtime::env::{LengthUnits, UnitKind, Units};
 use craft::ui::runtime::memory::Remember;
@@ -1017,49 +1017,24 @@ fn default_app_row(_app: &mut WordApp, _ui: &mut Ui) -> bool {
     false
 }
 
-/// Display titles for the Options quick-jump category bar.
-const PANE_LABELS: [(&str, &str); 8] = [
-    ("general", "General"),
-    ("display", "Display"),
-    ("proofing", "Proofing"),
-    ("save", "Save"),
-    ("language", "Language"),
-    ("accessibility", "Accessibility"),
-    ("advanced", "Advanced"),
-    ("agents", "Agents"),
-];
-
-/// Horizontal category pills that jump directly to the chosen card inside Options.
-fn category_jump_bar(ui: &mut Ui, selected: &mut String) {
-    Row::new().wrap(true).gap(Gap::Inline).show(ui, |ui, _| {
-        for &(id, title) in &PANE_LABELS {
-            if Button::new(tl!(title)).id_salt(("options-jump", id)).selected(selected.as_str() == id).show(ui).clicked() {
-                *selected = id.to_string();
-            }
-        }
-    });
-}
-
-/// The Options page.
+/// The Options page: upstream's paged preferences (one category at a time, the framework's
+/// own page list). Folio's cards-on-one-page layout was dropped: the framework's jump-to-card
+/// request is never consumed by its scroll bodies at the pinned craft rev, so the category
+/// pills highlighted without scrolling, and a requested pane opened at the wrong card.
 pub fn page(app: &mut WordApp, ui: &mut Ui) {
-    // The page title and lead description stay pinned above the scrolling settings cards.
+    // The page title, as the other File pages'.
     Text::new(tl!("Options")).role(TypeRole::Display).show(ui);
-    Text::new(tl!("Personalize appearance, editing behavior, proofing, language, and agent integrations."))
-        .role(TypeRole::Body)
-        .shade(Shade::Muted)
-        .show(ui);
-    let mut current = if PANES.contains(&app.ui.options_pane.as_str()) { app.ui.options_pane.clone() } else { "general".to_string() };
-    category_jump_bar(ui, &mut current);
+    let current = if PANES.contains(&app.ui.options_pane.as_str()) { app.ui.options_pane.clone() } else { "general".to_string() };
     let native = ui.ctx().native_pixels_per_point().unwrap_or(1.0);
     // The page says what the system answered, so it reads the resolved choice: the env's own
     // motion still holds `System` while that is followed.
     let motion_full = app.resolved_root().motion == MotionMode::Full;
-    // The page list is the state's; a command or quick-jump pill that set `current` wins.
+    // The page list is the state's; a command that set `options_pane` since the last pass wins.
     let mut state = std::mem::take(&mut app.options_state);
     state.selected = current;
     {
         let mut model = OptionsModel::new(app, native, motion_full);
-        PreferencesPage::new(Bind::bound(&mut state)).layout(PreferencesLayout::Cards).show(ui, &mut model);
+        PreferencesPage::new(Bind::bound(&mut state)).show(ui, &mut model);
     }
     if PANES.contains(&state.selected.as_str()) {
         app.ui.options_pane = state.selected.clone();

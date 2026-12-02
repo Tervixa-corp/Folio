@@ -206,8 +206,12 @@ fn imported_word_stale_save_as_never_writes_the_replacement_document() {
     }
 }
 
+/// Folio writes Word 97–2003 (`.doc`) as well as reading it, so a programmatic or explicit
+/// save of an imported `.doc` writes it in place and never opens a dialog. (An interactive
+/// Save still asks through Save As, which offers `.docx` first; see
+/// `imported_word_save_asks_for_docx_and_preserves_the_original`.)
 #[test]
-fn imported_word_programmatic_and_explicit_saves_never_open_dialogs() {
+fn imported_word_programmatic_and_explicit_saves_write_the_doc_without_dialogs() {
     let dir = scratch("imported-explicit");
     let original = dir.join("contract.doc");
     let bytes = legacy_word_bytes();
@@ -215,14 +219,21 @@ fn imported_word_programmatic_and_explicit_saves_never_open_dialogs() {
     let (mut a, files) = async_app();
     a.run("file.open", json!({"path": original.to_string_lossy()})).unwrap();
     a.run("text.insert", json!({"text": "Revised "})).unwrap();
-    let error = a.execute("file.save", json!({})).unwrap_err();
-    assert!(error.contains("can't save as `.doc`"), "{error}");
-    let error = a.run("file.save", json!({"path": original.to_string_lossy()})).unwrap_err();
-    assert!(error.contains("can't save as `.doc`"), "{error}");
-    assert!(files.requests().is_empty());
-    assert!(a.session.dirty);
+    let saved = a.execute("file.save", json!({})).unwrap();
+    assert_eq!(saved["saved"], true, "{saved}");
+    assert!(!a.session.dirty, "the in-place .doc save clears the dirty flag");
+    a.run("text.insert", json!({"text": "Again "})).unwrap();
+    let saved = a.run("file.save", json!({"path": original.to_string_lossy()})).unwrap();
+    assert_eq!(saved["saved"], true, "{saved}");
+    assert!(files.requests().is_empty(), "no save ever opened a dialog");
+    assert!(!a.session.dirty);
     assert_eq!(a.session.path.as_deref(), Some(original.as_path()));
-    assert_eq!(std::fs::read(&original).unwrap(), bytes);
+    // The file was rewritten in place, still as a Word 97–2003 document holding the edits.
+    let written = std::fs::read(&original).unwrap();
+    assert_ne!(written, bytes);
+    assert!(written.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]), "still an OLE .doc");
+    let text = saved_text(&original);
+    assert!(text.contains("Revised") && text.contains("Again"), "{text}");
     let _ = std::fs::remove_dir_all(dir);
 }
 

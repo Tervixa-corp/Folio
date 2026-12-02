@@ -150,12 +150,10 @@ fn sha1_digest(data: &[u8]) -> [u8; 20] {
     msg.extend_from_slice(&bit_len.to_be_bytes());
 
     let mut h: [u32; 5] = [0x6745_2301, 0xEFCD_AB89, 0x98BA_DCFE, 0x1032_5476, 0xC3D2_E1F0];
-    for chunk in msg.chunks_exact(64) {
+    for chunk in msg.as_chunks::<64>().0 {
         let mut w = [0u32; 80];
-        for (slot, word) in w.iter_mut().take(16).zip(chunk.chunks_exact(4)) {
-            if let Ok(arr) = <[u8; 4]>::try_from(word) {
-                *slot = u32::from_be_bytes(arr);
-            }
+        for (slot, word) in w.iter_mut().take(16).zip(chunk.as_chunks::<4>().0) {
+            *slot = u32::from_be_bytes(*word);
         }
         for i in 16..80 {
             let v = w.get(i - 3).copied().unwrap_or(0)
@@ -190,7 +188,7 @@ fn sha1_digest(data: &[u8]) -> [u8; 20] {
         ];
     }
     let mut out = [0u8; 20];
-    for (dest, word) in out.chunks_exact_mut(4).zip(h) {
+    for (dest, word) in out.as_chunks_mut::<4>().0.iter_mut().zip(h) {
         dest.copy_from_slice(&word.to_be_bytes());
     }
     out

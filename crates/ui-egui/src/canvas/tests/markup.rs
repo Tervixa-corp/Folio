@@ -535,11 +535,13 @@ fn right_click(h: &mut H, at: Pos2) {
     steps(h, 2);
 }
 
-/// Where the open context menu's entry holding `label` is (an entry's label also has its
-/// shortcut or submenu arrow, and the ribbon above the page may show the same name).
+/// Where the open context menu's entry holding `label` is. Entries are the menu's rows (the
+/// `MenuItem` role), so the ribbon's same-named buttons never match; the menu itself may open
+/// upwards from the click when Folio's taller rows leave too little room below it, so an
+/// entry's place says nothing about which menu it belongs to.
 fn menu_entry(h: &H, label: &str) -> Option<Pos2> {
-    let top = h.state().canvas.page_rects().next().map_or(0.0, |(_, r)| r.min.y);
-    h.query_all_by_label_contains(label).map(|n| n.rect()).find(|r| r.min.y >= top).map(|r| r.center())
+    let by = egui_kittest::kittest::By::new().role(egui::accesskit::Role::MenuItem).label_contains(label);
+    h.query_all(by).map(|n| n.rect().center()).next()
 }
 
 /// Picks `path` in the open context menu with the mouse: over each submenu on the way, then a
@@ -858,3 +860,4 @@ fn a_right_click_keeps_selected_cells_only_on_them() {
     assert_menu(&h, &["Split Cells"], true);
     assert_menu(&h, &["Merge Cells"], false);
 }
+

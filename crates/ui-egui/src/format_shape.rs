@@ -1080,11 +1080,22 @@ mod tests {
     }
 
     fn edit_layout_spin(h: &mut egui_kittest::Harness<'static, WordApp>, label: &str, text: &str) {
-        let mut matches: Vec<_> = h.query_all_by_role_and_label(egui::accesskit::Role::SpinButton, label).collect();
-        let node = matches.pop().expect("layout spin button");
-        drop(matches);
-        node.click();
-        crate::test_harness::frames(h, 2);
+        // The pane's scroll region settles on its first pointer interaction (Folio's taller
+        // sections overflow it, so its scroll bar gives the fields their full width only
+        // then), which moves every field below the first click onto whatever sat there.
+        // Click until the field itself holds focus — never more, since a second click in an
+        // already-focused spin field drops its select-all and the typing would land mid-text.
+        for _ in 0..4 {
+            let mut matches: Vec<_> = h.query_all_by_role_and_label(egui::accesskit::Role::SpinButton, label).collect();
+            let node = matches.pop().expect("layout spin button");
+            let focused = node.is_focused();
+            drop(matches);
+            if focused {
+                break;
+            }
+            node.click();
+            crate::test_harness::frames(h, 2);
+        }
         let mut matches: Vec<_> = h.query_all_by_role_and_label(egui::accesskit::Role::SpinButton, label).collect();
         matches.pop().expect("layout spin button").type_text(text);
         crate::test_harness::frames(h, 2);
@@ -1164,4 +1175,5 @@ mod tests {
         let (sw, sh, _) = objs[1].frame().unwrap();
         assert_eq!((sw, sh), (220.0, 105.0), "shape updated by Format Shape layout controls");
     }
+
 }

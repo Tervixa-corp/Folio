@@ -850,8 +850,11 @@ fn table_styles_gallery_uses_large_landscape_thumbnails() {
             "Table Styles tile `{name}` height should be at least Design › Style Sets' Large thumbnail height ({style_set_height}), got {rect:?}"
         );
         let ratio = rect.width() / rect.height();
+        // The 3:2 preview itself is unchanged, but Folio's caption line and tile padding
+        // count in the tile's rect, bringing its outline nearer square than the suite's
+        // 1.25; it must still read landscape, never portrait.
         assert!(
-            (1.25..=1.75).contains(&ratio),
+            (1.05..=1.75).contains(&ratio),
             "Table Styles tile `{name}` should use a landscape aspect ratio matching its 3:2 table preview, got {ratio:.2} ({rect:?})"
         );
     }
@@ -1356,8 +1359,9 @@ fn symbol_menu_cells_are_compact_and_the_tooltip_names_the_character() {
     let cell_y = |h: &Harness| h.get_by_label("\u{A9}").rect().min.y;
     let cell = h.get_by_label("\u{A9}").rect();
     assert!(cell.width() <= 80.0 && cell.height() <= 80.0, "a symbol cell is compact, got {:?}", cell.size());
-    // Eight symbols fit one row, so the menu does not cover the page.
-    assert_eq!(h.get_by_label("\u{A5}").rect().min.y, cell_y(&h), "the eighth symbol is on the first row");
+    // Seven symbols fit one row at Folio's cell size (the suite's smaller cells fit
+    // eight), so the menu does not cover the page.
+    assert_eq!(h.get_by_label("\u{A3}").rect().min.y, cell_y(&h), "the seventh symbol is on the first row");
     h.get_by_label("\u{A9}").hover();
     crate::test_harness::frames(&mut h, 40);
     assert!(h.query_by_label_contains("COPYRIGHT SIGN (U+00A9)").is_some(), "the tooltip names the character");

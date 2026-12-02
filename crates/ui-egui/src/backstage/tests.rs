@@ -839,8 +839,8 @@ fn export_error_belongs_to_its_window() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A File page's title is production's 26 pt, well above its section headings: the display role WordCraft's sizes
-/// give it, not the suite's 38 pt brand title.
+/// A File page's title is Folio's 30 pt display size, well above its section headings: the display role
+/// Folio's sizes give it, not the suite's 38 pt brand title.
 #[test]
 fn a_file_pages_title_is_productions_size() {
     use craft::theme::{Appearance, Contrast, Mode, Size, TextSize, TypeRole};
@@ -851,7 +851,7 @@ fn a_file_pages_title_is_productions_size() {
         let appearance = Appearance { mode: Mode::Light, contrast: Contrast::Standard, size, text_size: TextSize::default(), reduced_motion: false };
         let type_ = craft::theme::resolve_sized(theme, appearance, None, &sizes).tokens.typography;
         let (title, section) = (type_.get(TypeRole::Display), type_.get(TypeRole::Heading));
-        assert!((title.size - 26.0).abs() < 0.5, "the page title is 26 pt in {size:?}: {title:?}");
+        assert!((title.size - 30.0).abs() < 0.5, "the page title is 30 pt in {size:?}: {title:?}");
         assert!(title.size > section.size + 6.0, "the title stands above a section heading: {title:?} over {section:?}");
     }
 }
