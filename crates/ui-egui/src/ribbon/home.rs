@@ -12,7 +12,7 @@ use craft::ui::list::{ThumbAspect, ThumbSize};
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::primitives::{HAlign, TextRun};
 use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
-use wordcraft_doc::props::Align;
+use folio_doc::props::Align;
 
 use super::common::{icon_only, menu_button, stack_button};
 use super::underline::underline_menu;
@@ -144,7 +144,7 @@ fn text_effects_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
 pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // Read directly, not as a command: every command consumes the engine's pending undo joins, and
     // the ribbon draws between an input method's deletion and the commit that replaces it.
-    let st = wordcraft_engine::cmd::format::state(&app.session);
+    let st = folio_engine::cmd::format::state(&app.session);
     let flag = |k: &str| st.get(k).and_then(Value::as_bool).unwrap_or(false);
     row.group(ribbon_group("clipboard", "Clipboard", "paste", Some("edit.clipboardPane")), |ui| {
         // The face opens the menu and runs no command, so its tooltip adds Paste's key itself, as this
@@ -192,7 +192,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     let fmt = |s: f64| if s.fract() == 0.0 { format!("{s:.0}") } else { format!("{s}") };
                     let mut size = st.get("size").and_then(Value::as_f64).map(fmt).unwrap_or_default();
                     let sizes: Vec<Entry<String>> =
-                        wordcraft_engine::cmd::format::SIZES.iter().map(|s| Entry::new(fmt(f64::from(*s)), fmt(f64::from(*s)))).collect();
+                        folio_engine::cmd::format::SIZES.iter().map(|s| Entry::new(fmt(f64::from(*s)), fmt(f64::from(*s)))).collect();
                     let out = craft::ui::pickers::ComboBox::new(tl!("Font Size").to_string(), Bind::bound(&mut size), &sizes)
                         .tooltip(tl!("Font Size").to_string())
                         .show(ui);
@@ -275,8 +275,8 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     row.group(ribbon_group("paragraph", "Paragraph", "paragraph", Some("para.dialog")), |ui| {
-        let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
-        let lists = wordcraft_engine::cmd::para::list_buttons(&app.session.doc, rp.as_ref().and_then(|r| r.numbering));
+        let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| folio_engine::cmd::para::selection_para(&app.session));
+        let lists = folio_engine::cmd::para::list_buttons(&app.session.doc, rp.as_ref().and_then(|r| r.numbering));
         // Alignment is shown as it reads on the page, so Left and Right swap in a right-to-left paragraph.
         let (align, rtl) = rp.as_ref().map_or((Align::Left, false), |r| (r.align.visual(r.bidi), r.bidi));
         let marks = app.session.view.marks;
@@ -528,13 +528,13 @@ mod tests {
     use egui::vec2;
     use egui_kittest::kittest::{By, Queryable};
     use serde_json::json;
-    use wordcraft_engine::Session;
+    use folio_engine::Session;
 
     /// #7317: focusing a real ribbon control (`Bold` -> `Tab`) via keyboard shows its hint only
     /// after `tooltip::DELAY`, and hides it while a ribbon menu is open.
     #[test]
     fn keyboard_focus_shows_the_hint_after_a_delay_but_not_over_a_menu() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::from_text("Sample")), crate::Services::default());
         app.ui.language = "en".into();
         app.run("ui.tab", json!({"tab": "Home"})).unwrap();
         let mut h = crate::test_harness::builder().with_size(vec2(2560.0, 900.0)).build_ui_state(

@@ -4,8 +4,8 @@
 //! agents are unaffected. A string without a translation shows in English, so coverage can grow
 //! one entry at a time, and a missing translation never fails a build, a test or a release.
 //!
-//! The catalogs live in [storytold/craft-i18n](https://github.com/storytold/craft-i18n)
-//! (`locales/<locale>/common.tsv` and `wordcraft.tsv`), not in this repository. `build.rs` embeds
+//! The catalogs live in [the translation-data repository]
+//! (`locales/<locale>/common.tsv` and `folio.tsv`), not in this repository. `build.rs` embeds
 //! them from `CRAFT_I18N_DIR` (CI and releases check out the SHA in `craft-i18n.rev`); without it
 //! the build is English only. Lookup, fallback (`pt-br` → `pt` → English, app rows over shared
 //! ones), plurals, language names and locale matching are the `craft-i18n` crate's (craft-libs).
@@ -15,13 +15,13 @@
 //! catalog for it, and English otherwise. File ▸ Options ▸ Interface language picks one by hand.
 //!
 //! # Adding or changing a translation
-//! In craft-i18n: add rows to `locales/<locale>/wordcraft.tsv` (its `docs/integration.md`); they
+//! In craft-i18n: add rows to `locales/<locale>/folio.tsv` (its `docs/integration.md`); they
 //! show here once `craft-i18n.rev` moves to a commit that has them. A feature PR here adds the
 //! English only.
 //!
 //! # Adding a language
-//! 1. craft-i18n gets `locales/<code>/wordcraft.tsv` and the language's `@id language.name` row.
-//! 2. Add one row to [`LANGUAGES`]. Set its `editing_lang` only when `wordcraft-proof` can proof
+//! 1. craft-i18n gets `locales/<code>/folio.tsv` and the language's `@id language.name` row.
+//! 2. Add one row to [`LANGUAGES`]. Set its `editing_lang` only when `folio-proof` can proof
 //!    the language (Polish: `pl-PL`): new documents are then written in it.
 //!
 //! The Options dropdown and the system-language match pick it up from there.
@@ -62,7 +62,7 @@ pub fn catalogs() -> std::sync::Arc<I18n> {
 /// The `language` setting that follows the system.
 pub const AUTO: &str = "auto";
 
-/// One interface language WordCraft offers: what the app needs beyond the catalogs. Its name and
+/// One interface language Folio offers: what the app needs beyond the catalogs. Its name and
 /// translations come from craft-i18n.
 pub struct LangInfo {
     /// BCP 47 code, lowercase (`ja`, `zh-hans`). Also the `language` setting's value and the
@@ -71,11 +71,11 @@ pub struct LangInfo {
     /// Which CJK interface face comes first (Chinese text wants the Chinese face).
     pub prefer_hans: bool,
     /// The language (BCP 47) new blank documents are written in with this interface, for
-    /// languages WordCraft can proof; `None` keeps WordCraft's default, US English.
+    /// languages Folio can proof; `None` keeps Folio's default, US English.
     pub editing_lang: Option<&'static str>,
 }
 
-/// The languages WordCraft offers, when their catalogs are embedded. English first: it is the
+/// The languages Folio offers, when their catalogs are embedded. English first: it is the
 /// fallback and the source language.
 pub static LANGUAGES: [LangInfo; 29] = [
     LangInfo { code: "en", prefer_hans: false, editing_lang: None },
@@ -99,7 +99,7 @@ pub static LANGUAGES: [LangInfo; 29] = [
     // Serbian, Latin script; `sr-Latn-*` resolves here; a script is never
     // crossed, so Latin Serbian never shows Cyrillic.
     LangInfo { code: "sr-latn", prefer_hans: false, editing_lang: None },
-    // Polish; `pl`, `pl-PL` and `pl_PL.UTF-8` resolve here. WordCraft proofs Polish (spelling,
+    // Polish; `pl`, `pl-PL` and `pl_PL.UTF-8` resolve here. Folio proofs Polish (spelling,
     // grammar, hyphenation), so new documents are written in Polish with this interface.
     LangInfo { code: "pl", prefer_hans: false, editing_lang: Some("pl-PL") },
     LangInfo { code: "cs", prefer_hans: false, editing_lang: Some("cs-CZ") },
@@ -111,7 +111,7 @@ pub static LANGUAGES: [LangInfo; 29] = [
     LangInfo { code: "ru", prefer_hans: false, editing_lang: None },
     LangInfo { code: "tr", prefer_hans: false, editing_lang: Some("tr-TR") },
     // Italian; `it-IT`, `it-CH` and `it-*` resolve here. New documents are written in
-    // Italian: `wordcraft-proof` checks it (`ProofLang::It`).
+    // Italian: `folio-proof` checks it (`ProofLang::It`).
     LangInfo { code: "it", prefer_hans: false, editing_lang: Some("it-IT") },
     // Hungarian; `hu`, `hu-HU` and `hu_HU.UTF-8` resolve here.
     LangInfo { code: "hu", prefer_hans: false, editing_lang: None },
@@ -272,7 +272,7 @@ pub fn normalize_pref(pref: &str) -> Option<&'static str> {
     Lang::from_code(pref).map(Lang::code)
 }
 
-/// Portuguese other than Brazil's (`pt`, `pt-PT`, `pt_AO.UTF-8`): WordCraft has no catalog for
+/// Portuguese other than Brazil's (`pt`, `pt-PT`, `pt_AO.UTF-8`): Folio has no catalog for
 /// it (the European vocabulary differs), so it stays English rather than falling to `pt-br` as the
 /// crate's matching would.
 fn non_brazilian_portuguese(tag: &str) -> bool {
@@ -290,7 +290,7 @@ pub fn lang_from_tag(tag: &str) -> Option<Lang> {
     I18N.match_tag(tag).and_then(|lang| Lang::from_code(I18N.code(lang)))
 }
 
-/// The first of the system's preferred languages WordCraft has, in the user's order: someone
+/// The first of the system's preferred languages Folio has, in the user's order: someone
 /// who prefers French, then Japanese, gets Japanese rather than English.
 pub fn first_supported<'a>(tags: impl IntoIterator<Item = &'a str>) -> Option<Lang> {
     tags.into_iter().find_map(lang_from_tag)
@@ -309,7 +309,7 @@ pub fn system_lang() -> Lang {
 fn detect_system_lang() -> Lang {
     // An explicit override, then the platform's preferred UI languages (Windows display language,
     // macOS preferred languages, `LC_ALL`/`LC_MESSAGES`/`LANG` on Unix, the browser on the web).
-    if let Some(l) = std::env::var("WORDCRAFT_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
+    if let Some(l) = std::env::var("FOLIO_LANGUAGE").ok().and_then(|v| lang_from_tag(&v)) {
         return l;
     }
     let tags: Vec<String> = sys_locale::get_locales().take(16).collect();
@@ -319,14 +319,14 @@ fn detect_system_lang() -> Lang {
 /// The system region (#838): it picks the paper File › New starts on, the default measurement
 /// unit and the decimal separator, independently of the interface language (an English
 /// interface in Germany still gets A4 and centimetres). `en-US` in tests.
-pub fn system_region() -> wordcraft_engine::Region {
+pub fn system_region() -> folio_engine::Region {
     if cfg!(test) {
-        return wordcraft_engine::Region::default();
+        return folio_engine::Region::default();
     }
     // craft-i18n reads the platform's own settings (locale variables, the OS's region and
     // paper); the engine's region carries the same answers.
     let system = craft::i18n::Region::system();
-    let mut region = wordcraft_engine::Region::from_tag(&system.numbers);
+    let mut region = folio_engine::Region::from_tag(&system.numbers);
     region.letter = Some(system.paper == craft::i18n::Paper::Letter);
     region.inches = Some(system.measurement == craft::i18n::Measurement::Us);
     region
@@ -409,7 +409,7 @@ pub fn tr(lang: Lang, s: &str) -> &str {
 /// A style's name as the interface shows it: built-in styles (`Normal`, `Heading 2`, `TOC 3`) in
 /// the current language, styles the author made exactly as named. Display only: the document,
 /// commands and saved files keep the English name.
-pub fn style_name(style: &wordcraft_doc::Style) -> String {
+pub fn style_name(style: &folio_doc::Style) -> String {
     if style.builtin { builtin_style_name(&style.name) } else { style.name.clone() }
 }
 
@@ -447,7 +447,7 @@ pub fn prefixed(prefix: &str, rest: &str) -> String {
     fmt(t(&format!("{prefix} {{action}}")), &[("action", t(rest))])
 }
 
-/// A test language whose WordCraft catalog is `source` (catalog format), so tests of lookup code
+/// A test language whose Folio catalog is `source` (catalog format), so tests of lookup code
 /// don't depend on the embedded catalogs' wording. `code` selects code-specific rules such as
 /// Turkish casing.
 #[cfg(test)]
@@ -459,7 +459,7 @@ pub(crate) fn fixture_lang(code: &'static str, source: &'static str) -> Lang {
     Lang { lang, catalogs: Some(i18n) }
 }
 
-/// Installs a Host over a one-locale catalog whose WordCraft rows are `source`, binds that
+/// Installs a Host over a one-locale catalog whose Folio rows are `source`, binds that
 /// language, and returns it. A fixture's language index belongs to its own `I18n`, so the Host
 /// the framework reads must be built over that same catalog.
 #[cfg(test)]
@@ -483,7 +483,7 @@ pub(crate) fn embedded_host(ctx: &egui::Context) {
 
 #[cfg(test)]
 fn install_test_host(ctx: &egui::Context, i18n: std::sync::Arc<I18n>, lang: craft::i18n::Lang) {
-    craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft", name: "WordCraft", version: "0" }).i18n(i18n).lang(lang).install(ctx);
+    craft::host::Host::builder(craft::host::AppInfo { id: "folio", name: "Folio", version: "0" }).i18n(i18n).lang(lang).install(ctx);
 }
 
 /// For a test that needs the embedded catalogs: `false`, with a note, when none were embedded

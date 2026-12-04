@@ -82,7 +82,7 @@ pub(crate) fn scope() -> craft::ui::runtime::commands::CommandScope {
 }
 
 /// A personal template: what the gallery needs of a listing entry.
-type PersonalTemplate = wordcraft_engine::cmd::user_templates::PersonalTemplate;
+type PersonalTemplate = folio_engine::cmd::user_templates::PersonalTemplate;
 
 /// The templates folder setting and the listing File › New shows for it.
 #[derive(Clone)]
@@ -169,6 +169,13 @@ struct MenuChoice {
 /// document only the Home, New, Open and Options pages work. Back and Escape close it.
 pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let ctx = ui.ctx().clone();
+    // The page fades in over the document it covers (see `crate::motion`): the fade's scope is
+    // fed the open flag from `paint_window` on every pass, so this reads the same showing's
+    // progress and never restarts it.
+    let opening = crate::motion::fade(ui, app, "backstage", "open", 0.0);
+    if opening < 1.0 {
+        ui.set_opacity(opening);
+    }
     // No document open (#1129): only the pages that open or create one, and Options.
     let has_document = app.has_document();
     if !has_document && !works_without_document(&app.ui.backstage_page) {
@@ -197,7 +204,7 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let _ = Row::new().fill().show(ui, |ui, _| {
         side_menu(ui, band, &current, has_document, show_discord, &choice);
         let self_scrolls = matches!(current.as_str(), "print" | "options");
-        // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in WordCraft…).
+        // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in Folio…).
         // The page stands on the window's background (production's `t.ribbon`, #f9f9f9 light), not the white panel,
         // a page's margin off the window and the side menu (production's 40 pt sides, 30 pt top).
         let mut body = Stack::new().fill().pad(Pad::Page).gap(Gap::Stack).surface(SurfaceKind::Background);
@@ -207,6 +214,13 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
             body = body.scroll(Scroll::vertical());
         }
         let _ = body.show(ui, |ui, _| {
+            // A page switch fades the incoming page's body in over the one it replaces (see
+            // `crate::motion`): from a quarter rather than nothing, so the frame the two pages
+            // share — the side menu, outside this body — never blinks.
+            let page_fade = crate::motion::fade(ui, app, "backstage.page", &current, 0.25);
+            if page_fade < 1.0 {
+                ui.set_opacity(page_fade);
+            }
             ui.add_space(page_band);
             page_body(ui, app, &current);
         });
@@ -272,7 +286,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
             );
         })
         .show(ui, |ui, _| {
-            let _ = inspect::record(ui, egui::Id::unique("wordcraft-backstage-pages"), |ui| {
+            let _ = inspect::record(ui, egui::Id::unique("folio-backstage-pages"), |ui| {
                 // The rows are the side menu place's: production's 38 pt rows of 14 pt names.
                 with_env(
                     ui,

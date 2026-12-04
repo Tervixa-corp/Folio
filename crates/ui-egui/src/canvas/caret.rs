@@ -13,8 +13,8 @@ use craft::ui::primitives::{Draw, FaceRun, PaintShape, StrokeWidth, TextRun};
 use craft::ui::runtime::env::Label;
 use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx, TypeRole};
 use egui::{Color32, CornerRadius, Pos2, Rect, Response, Ui, pos2, vec2};
-use wordcraft_doc::{Path, Pos, StoryRef};
-use wordcraft_layout::DocLayout;
+use folio_doc::{Path, Pos, StoryRef};
+use folio_layout::DocLayout;
 
 use super::cursor::{caret_color_at, preedit_cursor_chars};
 use super::story::dims_body;
@@ -48,7 +48,7 @@ struct Placement {
 #[derive(Clone, Copy)]
 struct TypingFace {
     /// The face the run's font resolves to, not a fallback face that drew the character before the caret.
-    face: wordcraft_fonts::FaceRef,
+    face: folio_fonts::FaceRef,
     /// The run's size times the page's scale on screen.
     size: f32,
     /// The run's baseline on screen.
@@ -184,7 +184,7 @@ fn peer_flag_label(author: &str) -> String {
 }
 
 /// Resolves a remote peer's `(para, off)` against the local body story, clamping `off` to a valid UTF-8 boundary.
-fn clamped_peer_pos(doc: &wordcraft_doc::Document, para: usize, off: usize) -> Option<Pos> {
+fn clamped_peer_pos(doc: &folio_doc::Document, para: usize, off: usize) -> Option<Pos> {
     if u32::try_from(para).is_err() {
         return None;
     }
@@ -403,13 +403,13 @@ impl Outcome for CaretMarksOutput {
 
 /// The key a document face is drawn under among the context's document faces: one per loaded face, whose id is unique
 /// in the process and stands for its file, index and variation setting.
-pub(crate) fn face_key(face: wordcraft_fonts::FaceRef) -> String {
-    format!("wordcraft-face:{}", face.id())
+pub(crate) fn face_key(face: folio_fonts::FaceRef) -> String {
+    format!("folio-face:{}", face.id())
 }
 
 /// The bytes, index and variation setting of `face`, read the first time it is drawn. The framework's document-face
 /// registry keeps the faces within its byte budget.
-fn face_bytes(face: wordcraft_fonts::FaceRef) -> Option<FaceBytes> {
+fn face_bytes(face: folio_fonts::FaceRef) -> Option<FaceBytes> {
     let data = face.data();
     Some(FaceBytes::new(std::sync::Arc::from(data), face.index()).coords(face.coords.iter().copied()))
 }
@@ -537,7 +537,7 @@ mod tests {
 
     #[test]
     fn clamped_peer_pos_clamps_offset_to_valid_utf8_boundary() {
-        let doc = wordcraft_doc::Document::from_text("héllo world");
+        let doc = folio_doc::Document::from_text("héllo world");
         let exact = clamped_peer_pos(&doc, 0, 3).expect("valid paragraph");
         assert_eq!(exact.off, 3);
         // Byte 2 falls in the middle of 'é' (bytes 1..3), so clamping must back up to byte 1.
@@ -575,13 +575,13 @@ mod tests {
         use serde_json::json;
         use std::thread;
         use std::time::Duration;
-        use wordcraft_engine::Session;
+        use folio_engine::Session;
 
-        let mut host = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Hello Folio co-authors!")), crate::Services::default());
+        let mut host = WordApp::new(Session::new(folio_doc::Document::from_text("Hello Folio co-authors!")), crate::Services::default());
         let hosted = host.session.run("collab.host", &json!({"author": "Alice", "bind": "127.0.0.1:0"})).expect("host starts");
         let url = hosted["url"].as_str().expect("ws url").to_string();
 
-        let mut client = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut client = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
         client.session.run("collab.join", &json!({"url": url, "author": "Bob"})).expect("client joins");
 
         // Poll until the host has observed Bob's Hello presence frame.

@@ -6,7 +6,7 @@ use egui::Key;
 use egui::accesskit::Role;
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use wordcraft_engine::Session;
+use folio_engine::Session;
 
 use crate::{Services, WordApp};
 
@@ -53,7 +53,7 @@ fn current_font(h: &mut egui_kittest::Harness<'static, WordApp>) -> Option<Strin
 fn font_list_sections_skip_their_headings() {
     ensure_catalog_ready();
 
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), Services::default());
+    let mut app = WordApp::new(Session::new(folio_doc::Document::from_text("Sample")), Services::default());
     app.ui.language = "en".into();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|_| app);
     h.run_steps(4);
@@ -79,7 +79,7 @@ fn font_list_sections_skip_their_headings() {
     // as the initial document font too, distinct from `first_all`). Opening the list starts the
     // lead past "Recently Used Fonts" on `chosen_recent`; one Arrow-Down must skip the "All Fonts"
     // heading and land on `first_all`, so Enter switches the document font to `first_all`.
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), Services::default());
+    let mut app = WordApp::new(Session::new(folio_doc::Document::from_text("Sample")), Services::default());
     app.ui.language = "en".into();
     app.run("format.font", json!({"name": chosen_recent})).unwrap();
     assert_eq!(app.ui.font_picker.recent, [chosen_recent.as_str()]);

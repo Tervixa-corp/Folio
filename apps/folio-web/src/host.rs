@@ -1,18 +1,18 @@
-//! Host modes: a page that runs WordCraft (as an `<iframe>`, or in its own document) opens
+//! Host modes: a page that runs Folio (as an `<iframe>`, or in its own document) opens
 //! documents in it and stores what it saves instead of the browser downloading. The messages and
-//! the two transports are `craft-web-host`'s (storytold/craft-libs), the same contract as the
-//! other Craft apps' bridges, with the `wordcraft:` prefix. This module is WordCraft's part of it.
+//! the two transports are `craft-web-host`'s (the companion libraries), the same contract as the
+//! other apps' bridges, with the `folio:` prefix. This module is Folio's part of it.
 //!
 //! - `?host=parent` (an `<iframe>`, such as a Nextcloud app) talks to the same-origin parent over
 //!   `postMessage`; `data-host="page"` on the canvas (the page's own document, no iframe) uses
 //!   DOM `CustomEvent`s on the canvas instead. `?host=parent` wins when both are present. With no
 //!   parent, or a parent on another origin, there is no bridge: the normal app with downloads.
-//! - `wordcraft:ready` once the app is running and listening; send a file now. WordCraft reads
+//! - `folio:ready` once the app is running and listening; send a file now. Folio reads
 //!   bytes, so it says `file: false` and a host sends `bytes`.
-//! - `wordcraft:open` (from the host): `{ name, bytes }`. It opens like a document picked with
+//! - `folio:open` (from the host): `{ name, bytes }`. It opens like a document picked with
 //!   File › Open or dropped on the window; a file over [`MAX_OPEN_BYTES`] is refused before it is
 //!   copied.
-//! - `wordcraft:save` (to the host): `{ name, saveAs, bytes }` for every file WordCraft would
+//! - `folio:save` (to the host): `{ name, saveAs, bytes }` for every file Folio would
 //!   otherwise download. The host stores it and reports failures itself. `saveAs` says whether
 //!   the file becomes the document's file:
 //!   - Save: `false`. It writes the opened file under its own name and format, as the desktop
@@ -23,7 +23,7 @@
 //!     is now that file; the next Save sends its name with `false`.
 //!   - Save As or Export to a format that doesn't (PDF, Markdown, plain text), Export as PDF and
 //!     Export Page as PNG: `false`. They are copies; the document's file stays the same.
-//! - `wordcraft:dirty` whenever unsaved changes appear or go away, `wordcraft:failed` when the
+//! - `folio:dirty` whenever unsaved changes appear or go away, `folio:failed` when the
 //!   app couldn't start.
 //!
 //! In both host modes the host sends the document to edit, so no sample opens, saves are handed
@@ -41,7 +41,7 @@ use craft::host::{FileError, Files, PendingPick, PickId, PickRequest, Picked, Wr
 use craft::platform::browser_files::BrowserFiles;
 use craft::platform::open::{DroppedFile, IntakeSender};
 use craft::web_host::web::{FileData, Host, Message};
-use wordcraft_ui_egui::{Services, WordApp};
+use folio_ui_egui::{Services, WordApp};
 
 /// The app id in the host messages (`folio:ready`).
 const APP: &str = "folio";
@@ -67,7 +67,7 @@ pub struct Bridge {
 }
 
 impl Bridge {
-    /// The bridge for this page, or `None` when WordCraft isn't hosted: no `?host=parent` and no
+    /// The bridge for this page, or `None` when Folio isn't hosted: no `?host=parent` and no
     /// `data-host="page"` on the canvas, an unframed `?host=parent` page (it stays the normal app
     /// with downloads), or a parent on another origin.
     pub fn detect(canvas: &web_sys::HtmlCanvasElement) -> Option<Self> {
@@ -106,7 +106,7 @@ impl Bridge {
         self.host.post_save(&name, bytes, None, save_as)
     }
 
-    /// Hear `wordcraft:open` and queue the file like a dropped one.
+    /// Hear `folio:open` and queue the file like a dropped one.
     fn listen(&self, intake: IntakeSender) {
         self.host.listen(move |message| {
             if let Message::Open { name, data } = message {

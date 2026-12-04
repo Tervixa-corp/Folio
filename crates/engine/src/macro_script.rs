@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
+use folio_doc::StoryRef;
 
 use crate::{CmdError, Session};
 
@@ -528,8 +528,8 @@ fn eval_cond(session: &Session, cond: &str, vars: &BTreeMap<String, String>) -> 
 
 fn eval_metric_or_value(token: &str, body_text: &str, vars: &BTreeMap<String, String>) -> String {
     match token.to_ascii_lowercase().as_str() {
-        "words" => wordcraft_doc::count_words(body_text).to_string(),
-        "chars" => wordcraft_doc::count_chars(body_text).to_string(),
+        "words" => folio_doc::count_words(body_text).to_string(),
+        "chars" => folio_doc::count_chars(body_text).to_string(),
         _ => eval_expr(token, vars),
     }
 }
@@ -713,7 +713,7 @@ fn is_ident(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef};
+    use folio_doc::{Document, StoryRef};
 
     use crate::Session;
 

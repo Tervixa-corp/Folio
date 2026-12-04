@@ -1,4 +1,4 @@
-//! The hand-written MCP server core WordCraft had before it moved to `craft_mcp_server`, kept
+//! The hand-written MCP server core Folio had before it moved to `craft_mcp_server`, kept
 //! verbatim as the oracle the differential test compares the shared server against.
 
 use std::io::{BufRead, Write};
@@ -21,7 +21,7 @@ const INVALID_PARAMS: i64 = -32602;
 const INTERNAL_ERROR: i64 = -32603;
 const RESOURCE_NOT_FOUND: i64 = -32002;
 
-const INSTRUCTIONS: &str = "Folio is a word processor by Tervixa Corp (Microsoft Word compatible). Every action is a command: find ids and \
+const INSTRUCTIONS: &str = "Folio is a word processor by Tervixa Corp (Word compatible). Every action is a command: find ids and \
 parameters with list_commands and run them with execute (or several with batch). Positions are \
 {story:\"body\", path:[block,(row,cell,block)...], off:byteOffset}. Typical flow: new_document → type_text \
 \"Hello\" → execute text.newParagraph → execute para.style {style:\"Heading 1\"} → select_text {text:\"Hello\"} → \

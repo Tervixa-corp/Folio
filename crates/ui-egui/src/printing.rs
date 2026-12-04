@@ -129,12 +129,12 @@ pub(crate) fn print_page(app: &mut crate::WordApp, params: &Value) -> Result<Val
     }
     if let Some(value) = object.get("paper") {
         match value.as_str() {
-            Some(paper) if paper == NO_SCALING || wordcraft_geom::paper_by_name(paper).is_some() => next.paper = paper.to_owned(),
+            Some(paper) if paper == NO_SCALING || folio_geom::paper_by_name(paper).is_some() => next.paper = paper.to_owned(),
             _ => return Err("paper must be none or a Layout › Size name".into()),
         }
     }
     if let Some(value) = object.get("pages") {
-        let pages = value.as_str().filter(|pages| pages.chars().count() <= wordcraft_engine::print::MAX_SPEC_CHARS);
+        let pages = value.as_str().filter(|pages| pages.chars().count() <= folio_engine::print::MAX_SPEC_CHARS);
         next.pages = pages.ok_or("pages must be a page list of at most 500 characters")?.to_owned();
     }
     let restarts = next.range != app.print.settings.range || next.pages != app.print.settings.pages || next.parity != app.print.settings.parity;
@@ -237,7 +237,7 @@ pub(crate) fn printer_name(settings: &Settings) -> &str {
 }
 
 /// The spooler's job for `settings`: the app's choices, shrink-to-fit paper and the options list.
-// PLAN: assumed `craft::print` is reachable from ui-egui (the Job is built here, as apps/wordcraft/src/print.rs did).
+// PLAN: assumed `craft::print` is reachable from ui-egui (the Job is built here, as apps/folio/src/print.rs did).
 fn job_of(settings: &Settings, collate: bool, options: Vec<(String, String)>) -> craft::print::Job {
     craft::print::Job {
         printer: Some(printer_name(settings)).filter(|name| !name.is_empty()).map(str::to_owned),
@@ -262,7 +262,7 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
     let Some(spool) = app.services.print.clone() else {
         return Err("printing to the system print dialog isn't available here; export a PDF instead".into());
     };
-    // Save as PDF is WordCraft's own route, not the spooler's.
+    // Save as PDF is Folio's own route, not the spooler's.
     if app.printing.settings.destination == Destination::File {
         app.print_pdf_dialog();
         return Ok(json!({"saveAsPdf": true}));
@@ -302,17 +302,17 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
         app.session.doc.settings.page_picture = picture;
     }
     let result = pdf.and_then(|(bytes, plan)| {
-        if chooses && plan.chosen.checked_mul(settings.copies as usize).is_none_or(|pages| pages > wordcraft_engine::print::MAX_PRINT_PAGES) {
+        if chooses && plan.chosen.checked_mul(settings.copies as usize).is_none_or(|pages| pages > folio_engine::print::MAX_PRINT_PAGES) {
             return Err("the selected pages and copies exceed the print-job page limit".into());
         }
         let len = bytes.len();
         let mut print_options = Vec::new();
         let orientation = params.get("orientation").and_then(|v| v.as_str()).unwrap_or(&app.print.settings.orientation);
-        let mode = wordcraft_engine::print::imposition(params).map_err(|e| e.to_string())?;
-        let is_landscape = if mode != wordcraft_engine::print::Imposition::Single {
-            let markup = wordcraft_engine::cmd::file::export_options(&app.session, &pdf_params).markup;
+        let mode = folio_engine::print::imposition(params).map_err(|e| e.to_string())?;
+        let is_landscape = if mode != folio_engine::print::Imposition::Single {
+            let markup = folio_engine::cmd::file::export_options(&app.session, &pdf_params).markup;
             let lay = app.session.export_layout_with(markup);
-            wordcraft_engine::print::sheets(params, &lay, app.session.current_pages(&lay))
+            folio_engine::print::sheets(params, &lay, app.session.current_pages(&lay))
                 .map_err(|e| e.to_string())?
                 .first()
                 .is_some_and(|s| s.width > s.height)
@@ -325,7 +325,7 @@ pub fn submit(app: &mut crate::WordApp, params: &Value) -> Result<Value, String>
             lay.pages.first().is_some_and(|p| p.w > p.h)
         };
         // Scale to paper size: ask the printer for that paper too, so it takes it from the right tray.
-        if let Some(media) = wordcraft_engine::print::paper(params).ok().flatten().and_then(|(name, _, _)| pwg_media(name)) {
+        if let Some(media) = folio_engine::print::paper(params).ok().flatten().and_then(|(name, _, _)| pwg_media(name)) {
             print_options.push(("media".into(), media.into()));
         }
         if is_landscape {
@@ -359,7 +359,7 @@ mod tests {
     /// Every Layout › Size paper has a printer media name (#2108) the spooler accepts as a keyword.
     #[test]
     fn every_paper_size_has_a_media_name() {
-        for (name, _, _) in wordcraft_geom::PAPER_SIZES {
+        for (name, _, _) in folio_geom::PAPER_SIZES {
             let media = super::pwg_media(name).unwrap_or_else(|| panic!("{name} has no media name"));
             assert!(media.len() <= 64 && media.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b'/' | b':' | b'=' | b'"')), "{media}");
         }

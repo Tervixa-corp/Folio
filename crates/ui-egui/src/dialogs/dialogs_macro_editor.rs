@@ -12,7 +12,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::text::TextField;
 use egui::{Context, Ui};
 use serde_json::{Value, json};
-use wordcraft_engine::macro_script::SCRIPT_TEMPLATES;
+use folio_engine::macro_script::SCRIPT_TEMPLATES;
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -220,8 +220,8 @@ impl StackDialog for MacroEditorDialog {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef};
-    use wordcraft_engine::Session;
+    use folio_doc::{Document, StoryRef};
+    use folio_engine::Session;
 
     use crate::WordApp;
 

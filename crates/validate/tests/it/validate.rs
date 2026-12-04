@@ -1,4 +1,4 @@
-//! Integration tests for `wordcraft-validate`, one per contractual rule id. Every negative fixture
+//! Integration tests for `folio-validate`, one per contractual rule id. Every negative fixture
 //! asserts the rule id **and** the part it is reported against (F11), so a test can never pass on
 //! the right rule reported against the wrong part.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -11,7 +11,7 @@ use crate::common::{
     CT_TEMPLATE_MAIN, CT_WEB_SETTINGS, Doc, add_header, claim_entry_method, content_types_xml, corrupt_entry_data, document_xml, ns, rels_xml,
     replace_all, rich_content_types, utf16_le_with_bom,
 };
-use wordcraft_validate::{Evidence, Finding, Report, Severity, Verdict, validate_bytes, validate_path};
+use folio_validate::{Evidence, Finding, Report, Severity, Verdict, validate_bytes, validate_path};
 
 const W_NS: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const MC_NS: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
@@ -336,7 +336,7 @@ fn ct_dup_default() {
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "CT-DUP-DEFAULT", Some("[Content_Types].xml"));
     assert_eq!(f.severity, Severity::Error);
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::ByConstruction);
+    assert_eq!(f.evidence, folio_validate::Evidence::ByConstruction);
 }
 
 #[test]
@@ -372,7 +372,7 @@ fn xml_doctype_main_part_distinguishes_measured_forms() {
         (internal, "&greeting;", Verdict::Fail, Severity::Error, Evidence::Observed),
         (internal, "hello", Verdict::Fail, Severity::Error, Evidence::Observed),
         (r#"<!DOCTYPE w:document [<!ATTLIST w:document probe CDATA #IMPLIED>]>"#, "hello", Verdict::Fail, Severity::Error, Evidence::Observed),
-        (r#"<!DOCTYPE w:document SYSTEM 'wordcraft-test.dtd'>"#, "hello", Verdict::Fail, Severity::Error, Evidence::Observed),
+        (r#"<!DOCTYPE w:document SYSTEM 'folio-test.dtd'>"#, "hello", Verdict::Fail, Severity::Error, Evidence::Observed),
         ("<!DOCTYPE\tw:document>", "hello", Verdict::Pass, Severity::Warning, Evidence::ByConstruction),
     ] {
         let body = format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>");
@@ -445,7 +445,7 @@ fn xml_doctype_package_relationships_evidence_uses_the_relationships_role() {
     for (declaration, severity, evidence) in [
         (r#"<!DOCTYPE Relationships [<!ENTITY greeting "hello">]>"#, Severity::Error, Evidence::Observed),
         (r#"<!DOCTYPE Relationships [<!ATTLIST Relationship probe CDATA #IMPLIED>]>"#, Severity::Error, Evidence::Observed),
-        ("<!DOCTYPE Relationships SYSTEM 'wordcraft-test.dtd'>", Severity::Warning, Evidence::ByConstruction),
+        ("<!DOCTYPE Relationships SYSTEM 'folio-test.dtd'>", Severity::Warning, Evidence::ByConstruction),
     ] {
         let mut doc = Doc::minimal();
         doc.add_with_override(part, CT_STYLES, with_doctype(original.clone(), declaration));
@@ -641,7 +641,7 @@ fn xml_malformed_unreferenced_is_a_warning_and_verdict_stays_pass() {
     assert_eq!(report.verdict, Verdict::Pass);
     let f = assert_finding(&report, "XML-MALFORMED", Some("word/junk.xml"));
     assert_eq!(f.severity, Severity::Warning);
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed);
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed);
 }
 
 #[test]
@@ -821,7 +821,7 @@ fn rel_ref_missing() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "REL-REF-MISSING", Some("word/document.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Inferred);
+    assert_eq!(f.evidence, folio_validate::Evidence::Inferred);
 }
 
 #[test]
@@ -876,7 +876,7 @@ fn ct_mismatch_glossary_part_typed_as_main_fires_dup_main() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "CT-MISMATCH", Some("word/glossary.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed, "the glossary pairing carries the Word-web observation");
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed, "the glossary pairing carries the Word-web observation");
     assert_finding(&report, "CT-DUP-MAIN", Some("word/glossary.xml"));
     assert!(
         !report.findings.iter().any(|f| f.rule == "CT-DUP-MAIN" && f.part.as_deref() == Some("word/document.xml")),
@@ -927,7 +927,7 @@ fn ct_mismatch_comments_ids_typed_as_comments_extended() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "CT-MISMATCH", Some("word/commentsIds.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed, "the commentsIds pairing carries the Word-web observation");
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed, "the commentsIds pairing carries the Word-web observation");
 }
 
 /// The commentsExtended part declared with another catalogue type behind a correct
@@ -944,7 +944,7 @@ fn ct_mismatch_comments_extended_typed_as_comments() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "CT-MISMATCH", Some("word/commentsExtended.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed, "the commentsExtended pairing carries the Word-web observation");
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed, "the commentsExtended pairing carries the Word-web observation");
 }
 
 /// The people part declared `application/xml` behind a correct `people` relationship. CT-MISMATCH
@@ -958,7 +958,7 @@ fn ct_mismatch_people_typed_as_xml() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "CT-MISMATCH", Some("word/people.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed, "the people pairing carries the Word-web observation");
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed, "the people pairing carries the Word-web observation");
 }
 
 /// An inert second main-typed part produces coverage under a uniquely selected main.
@@ -1097,7 +1097,7 @@ fn ct_mismatch_glossary_owned_header_typed_as_xml() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "CT-MISMATCH", Some("word/headerGloss.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::MsDocumented, "the header row is the Part 1 catalogue, not an oracle observation");
+    assert_eq!(f.evidence, folio_validate::Evidence::MsDocumented, "the header row is the Part 1 catalogue, not an oracle observation");
 }
 
 /// A footer relationship owned by the glossary document targets a part typed with the settings
@@ -1233,7 +1233,7 @@ fn id_comment_dup() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "ID-COMMENT-DUP", Some("word/comments.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed);
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed);
 }
 
 #[test]
@@ -1329,7 +1329,7 @@ fn note_dup() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Fail);
     let f = assert_finding(&report, "NOTE-DUP", Some("word/footnotes.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::MsDocumented);
+    assert_eq!(f.evidence, folio_validate::Evidence::MsDocumented);
 }
 
 #[test]
@@ -1563,7 +1563,7 @@ fn commentex_link() {
     let report = validate(&d);
     assert_eq!(report.verdict, Verdict::Pass);
     let f = assert_finding(&report, "COMMENTEX-LINK", Some("word/commentsExtended.xml"));
-    assert!(f.evidence == wordcraft_validate::Evidence::Inferred);
+    assert!(f.evidence == folio_validate::Evidence::Inferred);
     assert!(report.checks_run.contains(&"COMMENTEX-LINK"), "the rule runs when commentsExtended.xml exists");
 }
 
@@ -1648,7 +1648,7 @@ fn struct_end_p_cell_ending_in_nested_table() {
     let report = validate(&d);
     let finding = assert_finding(&report, "STRUCT-END-P", Some("word/document.xml"));
     assert_eq!(finding.severity, Severity::Error);
-    assert_eq!(finding.evidence, wordcraft_validate::Evidence::Observed);
+    assert_eq!(finding.evidence, folio_validate::Evidence::Observed);
     assert_eq!(report.findings.len(), 1);
     assert!(!has(&report, "STRUCT-TC-NO-P"));
 
@@ -2077,7 +2077,7 @@ fn comment_range_unpaired_start_in_main() {
     let report = validate(&d);
     let f = assert_finding(&report, "COMMENT-RANGE-UNPAIRED", Some("word/document.xml"));
     assert_eq!(f.severity, Severity::Warning, "{:?}", report.findings);
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::MsDocumented);
+    assert_eq!(f.evidence, folio_validate::Evidence::MsDocumented);
     assert_eq!(report.findings.iter().filter(|f| f.rule == "COMMENT-RANGE-UNPAIRED").count(), 1, "{:?}", report.findings);
 }
 
@@ -2237,7 +2237,7 @@ fn paraid_dup_in_one_part() {
     let report = validate(&d);
     let f = assert_finding(&report, "PARAID-DUP", Some("word/document.xml"));
     assert_eq!(f.severity, Severity::Warning, "{:?}", report.findings);
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::MsDocumented);
+    assert_eq!(f.evidence, folio_validate::Evidence::MsDocumented);
     assert_eq!(report.findings.iter().filter(|f| f.rule == "PARAID-DUP").count(), 1, "{:?}", report.findings);
 }
 
@@ -2729,7 +2729,7 @@ fn header_source_present_fires() {
     let d = settings_doc(r#"<w:mailMerge><w:mainDocumentType w:val="formLetters"/><w:headerSource r:id="rId1"/></w:mailMerge>"#);
     let report = validate(&d);
     let f = assert_finding(&report, "HEADERSOURCE-PRESENT", Some("word/settings.xml"));
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed);
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed);
 }
 
 /// A mailMerge without headerSource is clean, and a headerSource
@@ -3246,7 +3246,7 @@ fn unused_media_magic_warns() {
     assert_eq!(report.verdict, Verdict::Pass);
     let f = assert_finding(&report, "MEDIA-MAGIC", Some("word/media/pic.png"));
     assert_eq!(f.severity, Severity::Warning);
-    assert_eq!(f.evidence, wordcraft_validate::Evidence::Observed);
+    assert_eq!(f.evidence, folio_validate::Evidence::Observed);
 }
 
 #[test]
@@ -3894,13 +3894,13 @@ fn renamed_item_props_part_gets_schema_note() {
 
 #[test]
 fn corpus_hook() {
-    let Ok(dir) = std::env::var("WORDCRAFT_VALIDATE_CORPUS") else {
+    let Ok(dir) = std::env::var("FOLIO_VALIDATE_CORPUS") else {
         return;
     };
-    let files = docx_files(Path::new(&dir)).expect("WORDCRAFT_VALIDATE_CORPUS directory is readable");
+    let files = docx_files(Path::new(&dir)).expect("FOLIO_VALIDATE_CORPUS directory is readable");
     assert!(
         !files.is_empty(),
-        "WORDCRAFT_VALIDATE_CORPUS is set to {dir} but it contains no .docx files; an empty configured corpus is a broken gate"
+        "FOLIO_VALIDATE_CORPUS is set to {dir} but it contains no .docx files; an empty configured corpus is a broken gate"
     );
     let mut checked = 0;
     for path in files {
@@ -3909,7 +3909,7 @@ fn corpus_hook() {
         assert_ne!(report.verdict, Verdict::Incomplete, "{} was not fully checked: {:?}", path.display(), report.coverage_notes);
         checked += 1;
     }
-    eprintln!("wordcraft-validate corpus: {checked} documents, no Corrupt/Error findings");
+    eprintln!("folio-validate corpus: {checked} documents, no Corrupt/Error findings");
 }
 
 #[test]

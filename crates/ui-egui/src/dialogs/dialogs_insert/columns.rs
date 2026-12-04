@@ -45,7 +45,7 @@ pub struct DropCapForm {
     settings: FontPickerSettings,
     /// The interface length unit the distance shows in.
     #[serde(skip)]
-    unit: Option<wordcraft_geom::Unit>,
+    unit: Option<folio_geom::Unit>,
 }
 
 impl DropCapForm {
@@ -54,7 +54,7 @@ impl DropCapForm {
         if !crate::app::command_board::command_enabled(app, "insert.dropCap") {
             return None;
         }
-        let st = wordcraft_engine::cmd::insert::drop_cap_state(&app.session);
+        let st = folio_engine::cmd::insert::drop_cap_state(&app.session);
         Some(DropCapForm {
             position: st.position.into(),
             font: st.font.clone().unwrap_or_else(|| st.text_font.clone()),
@@ -154,11 +154,11 @@ impl WordForm for DropCapForm {
 /// The Columns dialog's opening state: the section's columns, the Apply to choices and the one
 /// chosen at first.
 pub(super) fn read(app: &WordApp) -> (TextColumns, Vec<ColumnsApply>, ColumnsApply, f32) {
-    let sp = wordcraft_engine::cmd::page::sect(&app.session);
+    let sp = folio_engine::cmd::page::sect(&app.session);
     let c = &sp.columns;
     let count = c.count.clamp(1, 12);
     let sections = app.session.doc.sections().len() > 1;
-    let selection = wordcraft_engine::cmd::page::selection_sectionable(&app.session);
+    let selection = folio_engine::cmd::page::selection_sectionable(&app.session);
     let unequal = c.widths.len() == count as usize && count > 1;
     let mut choices = vec![ColumnsApply::Document, ColumnsApply::Forward];
     if sections {
@@ -237,7 +237,7 @@ fn settle_columns(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Sett
             let mut params = columns_params(&cols, apply);
             // `layout.columns` sets every field the section has and takes a missing one as its default (36 pt
             // spacing, no separator), so what the dialog left alone is the section's own value, sent back.
-            let section = wordcraft_engine::cmd::page::sect(&app.session).columns;
+            let section = folio_engine::cmd::page::sect(&app.session).columns;
             if let Some(m) = params.as_object_mut() {
                 m.entry("separator").or_insert(json!(section.separator));
                 if !m.contains_key("widths") {

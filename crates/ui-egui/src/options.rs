@@ -1,6 +1,6 @@
 //! File › Options (#485): a page list on the left (General, Display, Proofing, Save, Language,
 //! Accessibility, Advanced, Agents), the chosen page's settings on the right, shown through the
-//! framework's `PreferencesPage`. Only settings WordCraft carries out are shown. Every row applies
+//! framework's `PreferencesPage`. Only settings Folio carries out are shown. Every row applies
 //! at once through the command agents use (`file.options` and the `ui.*`/`view.*` commands), so a
 //! setting an agent changes and the same setting changed here take one path. Settings the app keeps
 //! outside the engine are written directly by [`OptionsModel::set`].
@@ -23,8 +23,8 @@ use craft::ui::style::{SurfaceKind, TypeRole};
 use craft::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::options::{MAX_INITIALS_CHARS, MAX_WORD_CHARS, PANES};
-use wordcraft_geom::Unit;
+use folio_engine::cmd::options::{MAX_INITIALS_CHARS, MAX_WORD_CHARS, PANES};
+use folio_geom::Unit;
 
 use crate::WordApp;
 
@@ -139,8 +139,8 @@ impl Strings {
     fn build(app: &mut WordApp, native: f32) -> Strings {
         use crate::i18n::{AUTO, Lang};
         use crate::theme::InterfaceSize;
-        use wordcraft_engine::cmd::view::PaperColor;
-        use wordcraft_layout::NumeralMode;
+        use folio_engine::cmd::view::PaperColor;
+        use folio_layout::NumeralMode;
 
         let drawn = InterfaceSize::AUTO.drawn_percent_within(native, app.auto_scale_limit);
         // The template keeps the percent sign outside its placeholder, so `fmt` isolates the number
@@ -313,7 +313,7 @@ impl PreferencesModel for OptionsModel<'_> {
         let s = &self.strings;
         let prefs = &app.session.prefs;
         let marks = prefs.marks;
-        let protected = wordcraft_engine::cmd::protect::enforced(&app.session.doc);
+        let protected = folio_engine::cmd::protect::enforced(&app.session.doc);
         let settings = &app.session.doc.settings;
         let browser = app.autosave_block() == Some(crate::AutoSaveBlock::Browser);
         let b = |key, label, on| RowSpec::new(key, label, RowKind::Bool(on));
@@ -641,7 +641,7 @@ impl PreferencesModel for OptionsModel<'_> {
             ("general.darkPage", Bool(v)) => self.run("view.darkMode", json!({"value": v})),
             ("general.startScreen", Bool(v)) => self.run("ui.startScreen", json!({"value": v})),
             ("general.userName", Text(t)) => {
-                if !wordcraft_engine::cmd::protect::enforced(&self.app.session.doc) {
+                if !folio_engine::cmd::protect::enforced(&self.app.session.doc) {
                     self.app.session.author = t;
                 }
             }
@@ -778,7 +778,7 @@ impl OptionsModel<'_> {
 
     /// The Read Aloud speed: a slider with its number, as the player's.
     fn read_aloud_speed(&mut self, ui: &mut Ui) -> bool {
-        use wordcraft_engine::speech::{MAX_RATE, MIN_RATE};
+        use folio_engine::speech::{MAX_RATE, MIN_RATE};
         let rate = f64::from(self.app.session.read_aloud.rate());
         let out = SliderField::new(tl!("Speed"), Bind::given(rate), f64::from(MIN_RATE)..=f64::from(MAX_RATE))
             .step(0.05)
@@ -841,7 +841,7 @@ impl OptionsModel<'_> {
     /// The custom dictionary: the words Add to Dictionary kept, each with a Remove button, and a
     /// field to add one.
     fn custom_dictionary(&mut self, ui: &mut Ui) -> bool {
-        let words = wordcraft_engine::proof::user_dictionary();
+        let words = folio_engine::proof::user_dictionary();
         if words.is_empty() {
             Text::new(tl!("No words yet. Add to Dictionary on a misspelled word puts it here.")).role(TypeRole::Caption).shade(Shade::Faint).show(ui);
         }
@@ -927,7 +927,7 @@ fn agents_page(ui: &mut Ui) {
 /// a dozen raw "no dictionary found" lines.
 fn dictionary_files(ui: &mut Ui) {
     let direction = if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
-    let found_list = wordcraft_engine::packs::dictionaries_found();
+    let found_list = folio_engine::packs::dictionaries_found();
     let total = found_list.len();
     let mut missing = 0usize;
     for found in found_list.iter() {
@@ -958,8 +958,8 @@ fn dictionary_files(ui: &mut Ui) {
 }
 
 /// The interface name of a language with a Hunspell dictionary.
-fn language_name(lang: wordcraft_engine::proof::ProofLang) -> &'static str {
-    use wordcraft_engine::proof::ProofLang;
+fn language_name(lang: folio_engine::proof::ProofLang) -> &'static str {
+    use folio_engine::proof::ProofLang;
     match lang {
         ProofLang::Pl => tl!("Polish"),
         ProofLang::Pt => tl!("Portuguese (Brazil)"),
@@ -985,7 +985,7 @@ fn language_name(lang: wordcraft_engine::proof::ProofLang) -> &'static str {
     }
 }
 
-/// File ▸ Options ▸ General: make WordCraft the default app for Word documents (#295). Only where
+/// File ▸ Options ▸ General: make Folio the default app for Word documents (#295). Only where
 /// the host can (`Services::make_default_app`: Windows opens Default apps, Linux and BSD use
 /// `xdg-mime`); macOS shows how to do it in Finder, the web shows nothing.
 #[cfg(not(target_arch = "wasm32"))]
@@ -1025,6 +1025,12 @@ pub fn page(app: &mut WordApp, ui: &mut Ui) {
     // The page title, as the other File pages'.
     Text::new(tl!("Options")).role(TypeRole::Display).show(ui);
     let current = if PANES.contains(&app.ui.options_pane.as_str()) { app.ui.options_pane.clone() } else { "general".to_string() };
+    // Switching panes fades the incoming pane in over the outgoing one (see `crate::motion`):
+    // from a third, so the page around it never blinks.
+    let pane_fade = crate::motion::fade(ui, app, "options.pane", &current, 0.3);
+    if pane_fade < 1.0 {
+        ui.set_opacity(pane_fade);
+    }
     let native = ui.ctx().native_pixels_per_point().unwrap_or(1.0);
     // The page says what the system answered, so it reads the resolved choice: the env's own
     // motion still holds `System` while that is followed.

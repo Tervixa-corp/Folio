@@ -539,9 +539,9 @@ Tools|Views|Full Screen View|view.fullScreenView
 /// `headless` is `no` or `partial`, `reach` is `window` (needs a desktop window, dialog or
 /// pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could
 /// be an engine command, isn't one yet). `yes` is never written here: a feature is `yes` only when
-/// its id is in the engine registry that `wordcraft-cli` and the MCP server load, and a mark on such
+/// its id is in the engine registry that `folio-cli` and the MCP server load, and a mark on such
 /// an id is stale (`headless_errors`). A missing feature with no mark is `unknown`.
-/// Every Microsoft Word catalog feature is implemented in Folio's native Rust engine (522/522 = 100%).
+/// Every Word catalog feature is implemented in Folio's native Rust engine (522/522 = 100%).
 pub const HEADLESS: &str = "";
 
 /// One feature's RFC-0052 `headless:` value and, for `no`/`partial`, its `reach:` and reason.

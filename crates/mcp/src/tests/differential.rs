@@ -98,9 +98,9 @@ fn script() -> Vec<Step> {
     s.push(step(br#"{"jsonrpc":"2.0","method":"ping"}"#.to_vec()));
     // resources.
     s.push(step(req(json!(300), "resources/list", json!({}))));
-    s.push(step(req(json!(301), "resources/read", json!({"uri": "wordcraft://document"}))));
-    s.push(step(req(json!(302), "resources/read", json!({"uri": "wordcraft://commands"}))));
-    s.push(step(req(json!(303), "resources/read", json!({"uri": "wordcraft://nothing"}))));
+    s.push(step(req(json!(301), "resources/read", json!({"uri": "folio://document"}))));
+    s.push(step(req(json!(302), "resources/read", json!({"uri": "folio://commands"}))));
+    s.push(step(req(json!(303), "resources/read", json!({"uri": "folio://nothing"}))));
     // unknown methods, malformed messages, notifications.
     s.push(step(req(json!(310), "nope", json!({}))));
     s.push(step(req(json!(311), "tools/nope", Value::Null)));
@@ -302,7 +302,7 @@ fn resources_read_without_a_uri_is_not_found() {
 }
 
 /// Difference 3 (accepted): the shared core serves `prompts/list` (empty) where the old server
-/// said "method not found"; WordCraft has no prompts, and `prompts/get` stays not found.
+/// said "method not found"; Folio has no prompts, and `prompts/get` stays not found.
 #[test]
 fn prompts_list_is_empty_and_prompts_get_is_not_found() {
     let mut new = Server::new(Box::new(Headless::default()));

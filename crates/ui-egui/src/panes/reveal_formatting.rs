@@ -25,9 +25,9 @@ struct RevealState {
 /// Draws the Reveal Formatting task pane body.
 pub(super) fn reveal_formatting(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    let inspected = wordcraft_engine::cmd::inspector::inspect(&app.session);
-    let fmt = wordcraft_engine::cmd::format::state(&app.session);
-    let sect = wordcraft_engine::cmd::page::sect(&app.session);
+    let inspected = folio_engine::cmd::inspector::inspect(&app.session);
+    let fmt = folio_engine::cmd::format::state(&app.session);
+    let sect = folio_engine::cmd::page::sect(&app.session);
     let font_lines = collect_font_lines(&fmt, &inspected);
     let para_lines = collect_para_lines(&inspected);
     let sect_lines = collect_section_lines(&sect);
@@ -142,7 +142,7 @@ fn collect_para_lines(inspected: &Value) -> Vec<(String, String)> {
     out
 }
 
-fn collect_section_lines(sect: &wordcraft_doc::SectionProps) -> Vec<(String, String)> {
+fn collect_section_lines(sect: &folio_doc::SectionProps) -> Vec<(String, String)> {
     let orient = if sect.landscape { tl!("Landscape") } else { tl!("Portrait") };
     vec![
         (tl!("Page").to_owned(), format!("{:.0} × {:.0} pt ({orient})", sect.page_w, sect.page_h)),

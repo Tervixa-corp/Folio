@@ -1,4 +1,4 @@
-//! The bridge to a running WordCraft app: a control-channel client over loopback TCP. Native only
+//! The bridge to a running Folio app: a control-channel client over loopback TCP. Native only
 //! (the control channel and its client do not build for wasm32).
 
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, ToSocketAddrs};
@@ -22,12 +22,12 @@ struct Token {
 /// Looks up the control token for an address (`HOST:PORT`).
 type TokenFinder = Box<dyn Fn(&str) -> Result<Token, Connect> + Send>;
 
-/// The environment variable names of the control channel (`WORDCRAFT_CONTROL_TOKEN`, …).
+/// The environment variable names of the control channel (`FOLIO_CONTROL_TOKEN`, …).
 fn env_names() -> EnvNames {
-    EnvNames::for_app("WORDCRAFT")
+    EnvNames::for_app("FOLIO")
 }
 
-/// The control token: `env` (`WORDCRAFT_CONTROL_TOKEN`) when set and not empty, else the app's
+/// The control token: `env` (`FOLIO_CONTROL_TOKEN`) when set and not empty, else the app's
 /// token file for `port` in `settings`. The error says where it looked. A missing token file means
 /// the app has not started (it writes the file before it serves, and removes it on exit), so it
 /// reads as unreachable and a lazy bridge keeps retrying (#4078).
@@ -37,7 +37,7 @@ fn lookup_token(env: Option<String>, settings: Option<&Path>, port: Option<u16>)
     let file = match (&supplied, settings.zip(port)) {
         (Some(_), _) => None,
         (None, Some((dir, port))) => {
-            let path = wordcraft_control_key::key_path(dir, port);
+            let path = folio_control_key::key_path(dir, port);
             if !path.is_file() {
                 return Err(Connect::Unreachable(format!(
                     "no control token yet: set {}, or start the app with --control {port} (it writes {})",
@@ -64,10 +64,10 @@ fn port_of(addr: &str) -> Option<u16> {
 
 /// The token for the app at `addr`, from the environment or the app's token file.
 fn find_token(addr: &str) -> Result<Token, Connect> {
-    lookup_token(std::env::var(env_names().token).ok(), wordcraft_control_key::settings_dir().as_deref(), port_of(addr))
+    lookup_token(std::env::var(env_names().token).ok(), folio_control_key::settings_dir().as_deref(), port_of(addr))
 }
 
-/// The only address the app's control server binds (`apps/wordcraft/src/control_server.rs`).
+/// The only address the app's control server binds (`apps/folio/src/control_server.rs`).
 const APP_IP: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
 /// The host part of `addr` (`HOST:PORT`, `[V6]:PORT`), without brackets.
@@ -127,7 +127,7 @@ enum Connect {
     Token(String),
 }
 
-/// A running WordCraft app, reached through its loopback control port.
+/// A running Folio app, reached through its loopback control port.
 pub struct Remote {
     addr: String,
     client: Option<ControlClient>,
@@ -331,15 +331,15 @@ mod tests {
 
     #[test]
     fn token_from_env_then_token_file() {
-        let dir = std::env::temp_dir().join(format!("wordcraft-mcp-token-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("folio-mcp-token-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let path = wordcraft_control_key::key_path(&dir, 7981);
+        let path = folio_control_key::key_path(&dir, 7981);
         // Neither: the app has not started; the error names the variable and the file it looked for.
         let Connect::Unreachable(e) = lookup_token(None, Some(&dir), Some(7981)).unwrap_err() else {
             panic!("a missing token file must read as unreachable");
         };
-        assert!(e.contains("WORDCRAFT_CONTROL_TOKEN") && e.contains(&path.display().to_string()), "{e}");
+        assert!(e.contains("FOLIO_CONTROL_TOKEN") && e.contains(&path.display().to_string()), "{e}");
         // The token file, trimmed; an empty variable does not count.
         write_token_file(&path, format!("  {}\n", tok('a')));
         let file = Token { value: tok('a'), from_file: true };
@@ -471,7 +471,7 @@ mod tests {
     fn a_lazy_remote_serves_once_the_app_opens() {
         // The app is not running, so it has written no token file: the call fails, but the server
         // stays up and says it will retry.
-        let dir = std::env::temp_dir().join(format!("wordcraft-mcp-lazy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("folio-mcp-lazy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut r = Remote::lazy("127.0.0.1:1");
@@ -482,7 +482,7 @@ mod tests {
         assert!(r.describe().contains("will connect to"));
         // The app opens later and writes its token file: the next call connects and answers.
         let app = fake_app(|_| true, |_| ok(7));
-        write_token_file(&wordcraft_control_key::key_path(&dir, app.port), tok('1'));
+        write_token_file(&folio_control_key::key_path(&dir, app.port), tok('1'));
         r.addr = format!("127.0.0.1:{}", app.port);
         assert_eq!(r.call("document.inspect", json!({})).unwrap(), json!(7));
         assert!(r.key_warning().is_none());

@@ -28,9 +28,9 @@ pub(crate) struct PasteSpecialForm {
 }
 
 impl PasteSpecialForm {
-    /// The form for a clipboard `payload` (`text`, `html`, `rtf`; empty is WordCraft's own copy).
+    /// The form for a clipboard `payload` (`text`, `html`, `rtf`; empty is Folio's own copy).
     pub(crate) fn read(app: &WordApp, payload: &Value) -> Self {
-        let formats: Vec<String> = wordcraft_engine::cmd::paste::available(&app.session, payload).into_iter().map(str::to_string).collect();
+        let formats: Vec<String> = folio_engine::cmd::paste::available(&app.session, payload).into_iter().map(str::to_string).collect();
         let mut kept = json!({});
         for k in ["text", "html", "rtf", "picture"] {
             if let Some(t) = payload.get(k).and_then(Value::as_str) {
@@ -72,7 +72,7 @@ impl WordForm for PasteSpecialForm {
         RadioGroup::new(Label::from(tl!("Paste as:")), Bind::bound(&mut self.choice)).show(ui, |ui, _| {
             Stack::new().show(ui, |ui, cx| {
                 for (at, f) in formats.iter().enumerate() {
-                    let label = wordcraft_engine::cmd::paste::FORMATS.iter().find(|(id, _)| id == f).map(|(_, l)| *l).unwrap_or(f.as_str());
+                    let label = folio_engine::cmd::paste::FORMATS.iter().find(|(id, _)| id == f).map(|(_, l)| *l).unwrap_or(f.as_str());
                     cx.labelled(ui, at, Label::from(tl!(label).to_owned()), SideLabel::new().layout(FieldLayout::After), Radio::new(at));
                 }
             });
@@ -101,7 +101,7 @@ impl WordForm for PasteSpecialForm {
     }
 }
 
-/// Opens Paste Special over the clipboard payload in `params` (an empty object for WordCraft's own copy).
+/// Opens Paste Special over the clipboard payload in `params` (an empty object for Folio's own copy).
 pub(crate) fn open(app: &mut WordApp, _name: &str, params: &Value, parent: Option<DialogId>) -> Option<DialogId> {
     let form = PasteSpecialForm::read(app, params);
     Some(open_form(app, parent, form))

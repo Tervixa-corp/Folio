@@ -77,7 +77,7 @@ fn text_before_caret(s: &Session) -> String {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef};
+    use folio_doc::{Document, StoryRef};
 
     use crate::Session;
     use crate::dictate::DictateBackend;

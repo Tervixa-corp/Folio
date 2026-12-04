@@ -10,7 +10,7 @@ use craft::ui::display::Divider;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
 use craft::ui::text::NumberField;
-use wordcraft_doc::{PartKind, StoryRef};
+use folio_doc::{PartKind, StoryRef};
 
 use super::common::{menu_button, stack_button};
 use super::{WordApp, json};
@@ -18,7 +18,7 @@ use crate::undo_marks::apply_edits;
 
 /// Draws the contextual Header & Footer ribbon tab.
 pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    let sect = wordcraft_engine::cmd::page::sect(&app.session);
+    let sect = folio_engine::cmd::page::sect(&app.session);
     let in_footer = matches!(
         app.session.sel.focus.story,
         StoryRef::Part(id) if app.session.doc.parts.get(&id).is_some_and(|p| p.kind == PartKind::Footer)
@@ -119,7 +119,7 @@ pub(super) fn header_footer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             stack_button(
                 Button::command(CommandRef::with_params("layout.linkToPrevious", json!({"footer": in_footer})))
                     .label(tl!("Link to Previous").to_owned())
-                    .icon(IconId::new("wordcraft.link")),
+                    .icon(IconId::new("folio.link")),
             )
             .show(ui);
         });

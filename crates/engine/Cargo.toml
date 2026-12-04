@@ -1,9 +1,9 @@
 [package]
-name = "wordcraft-engine"
+name = "folio-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft engine: session, selection, undo, the command registry (every action is a command), Word's command catalog, file I/O dispatch"
+description = "Folio engine: session, selection, undo, the command registry (every action is a command), Word's command catalog, file I/O dispatch"
 
 [lints]
 workspace = true
@@ -18,16 +18,16 @@ test-support = []
 craft-mime.workspace = true
 craft-keymap.workspace = true
 craft-codepage.workspace = true
-wordcraft-geom = { workspace = true, features = ["image"] }
-wordcraft-doc = { workspace = true }
-wordcraft-fonts = { workspace = true }
-wordcraft-layout = { workspace = true }
-wordcraft-render = { workspace = true }
-wordcraft-proof = { workspace = true }
-wordcraft-docx = { workspace = true }
-wordcraft-docbin = { workspace = true }
-wordcraft-pdf = { workspace = true }
-wordcraft-formats = { workspace = true }
+folio-geom = { workspace = true, features = ["image"] }
+folio-doc = { workspace = true }
+folio-fonts = { workspace = true }
+folio-layout = { workspace = true }
+folio-render = { workspace = true }
+folio-proof = { workspace = true }
+folio-docx = { workspace = true }
+folio-docbin = { workspace = true }
+folio-pdf = { workspace = true }
+folio-formats = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -64,8 +64,8 @@ libc = { workspace = true }
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 
 [dev-dependencies]
-wordcraft-doc = { workspace = true, features = ["test-support"] }
-wordcraft-formats = { workspace = true, features = ["test-support"] }
+folio-doc = { workspace = true, features = ["test-support"] }
+folio-formats = { workspace = true, features = ["test-support"] }
 encoding_rs = { workspace = true }
 craft-zip = { workspace = true }
 cfb = { workspace = true }

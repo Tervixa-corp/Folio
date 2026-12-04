@@ -9,14 +9,14 @@ use craft::ui::sections::GroupBox;
 use craft::ui::style::TypeRole;
 use egui::Ui;
 use serde_json::{Value, json};
-use wordcraft_doc::{Path, Pos, StoryRef};
+use folio_doc::{Path, Pos, StoryRef};
 
 use super::WordApp;
 
 /// Draws the Reviewing Pane body.
 pub(super) fn reviewing(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    let changes = wordcraft_engine::cmd::review::change_items(&app.session);
+    let changes = folio_engine::cmd::review::change_items(&app.session);
     let comment_count = app.session.doc.comments.len();
     let (ins, del, fmt) = count_kinds(&changes);
     let mut action: Option<ReviewAction> = None;
@@ -160,15 +160,15 @@ fn parse_pos(v: Option<&Value>) -> Option<Pos> {
 fn apply_review_action(app: &mut WordApp, action: ReviewAction) {
     match action {
         ReviewAction::Jump(a, b) => {
-            app.session.sel = wordcraft_engine::Selection { anchor: a, focus: b };
+            app.session.sel = folio_engine::Selection { anchor: a, focus: b };
             app.canvas.scroll_to_caret = true;
         }
         ReviewAction::Accept(a, b) => {
-            app.session.sel = wordcraft_engine::Selection { anchor: a, focus: b };
+            app.session.sel = folio_engine::Selection { anchor: a, focus: b };
             let _ = app.run("review.accept", json!({}));
         }
         ReviewAction::Reject(a, b) => {
-            app.session.sel = wordcraft_engine::Selection { anchor: a, focus: b };
+            app.session.sel = folio_engine::Selection { anchor: a, focus: b };
             let _ = app.run("review.reject", json!({}));
         }
         ReviewAction::AcceptAll => {

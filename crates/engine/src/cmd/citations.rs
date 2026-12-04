@@ -3,10 +3,10 @@
 //! of authorities, footnote options.
 
 use serde_json::{Value, json};
-use wordcraft_doc::collate::{SortKey, heading_letter, sort_key};
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
-use wordcraft_doc::{Block, Document, Paragraph, Path, Pos, Source, StoryRef};
+use folio_doc::collate::{SortKey, heading_letter, sort_key};
+use folio_doc::para::InlineObject;
+use folio_doc::props::{CharProps, TabAlign, TabLeader, TabStop};
+use folio_doc::{Block, Document, Paragraph, Path, Pos, Source, StoryRef};
 
 use super::references::FieldCode;
 use super::{delete_selection, sel_result};

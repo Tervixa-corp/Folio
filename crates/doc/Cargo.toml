@@ -1,9 +1,9 @@
 [package]
-name = "wordcraft-doc"
+name = "folio-doc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft document model: stories, paragraphs, runs, tables, sections, styles, numbering, fields, notes, comments, revisions; edit primitives"
+description = "Folio document model: stories, paragraphs, runs, tables, sections, styles, numbering, fields, notes, comments, revisions; edit primitives"
 
 [lints]
 workspace = true
@@ -17,7 +17,7 @@ test-support = ["craft-zip/test-support"]
 
 [dependencies]
 craft-codepage = { workspace = true }
-wordcraft-geom = { workspace = true }
+folio-geom = { workspace = true }
 craft-zip = { workspace = true }
 base64 = { workspace = true }
 log = { workspace = true }

@@ -75,7 +75,7 @@ pub(super) fn thesaurus(app: &mut WordApp, ui: &mut Ui) {
             return;
         }
 
-        let (syns, ants) = wordcraft_engine::cmd::review::thesaurus_lookup(&term);
+        let (syns, ants) = folio_engine::cmd::review::thesaurus_lookup(&term);
         let mut drill: Option<String> = None;
 
         GroupBox::new(format!("{} ({})", tl!("Synonyms"), syns.len()), None).show(ui, |ui, _| {
@@ -173,7 +173,7 @@ fn replace_with_word(app: &mut WordApp, word: &str) {
             let mut end = a;
             start.off = wa;
             end.off = wb;
-            app.session.sel = wordcraft_engine::Selection { anchor: start, focus: end };
+            app.session.sel = folio_engine::Selection { anchor: start, focus: end };
         }
     }
     let _ = app.run("text.insert", json!({"text": word}));

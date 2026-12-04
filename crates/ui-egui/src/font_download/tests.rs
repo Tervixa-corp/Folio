@@ -1,22 +1,22 @@
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use wordcraft_engine::Session;
+use folio_engine::Session;
 
 use super::*;
 
 /// Aptos is installed on this machine: nothing is missing, so there is nothing to tell.
 fn aptos_installed() -> bool {
-    wordcraft_fonts::FontDb::global().families().iter().any(|f| f.eq_ignore_ascii_case("Aptos"))
+    folio_fonts::FontDb::global().families().iter().any(|f| f.eq_ignore_ascii_case("Aptos"))
 }
 
-/// A document with text in Aptos (which Microsoft gives away) and in a font nobody has,
+/// A document with text in Aptos (which its publisher gives away) and in a font nobody has,
 /// opened from a file when `opened`.
 fn app(opened: bool) -> WordApp {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
     a.session.run("format.font", &json!({"name": "Aptos"})).unwrap();
     a.session.run("text.insert", &json!({"text": "Lanterns"})).unwrap();
     a.session.run("text.newParagraph", &json!({})).unwrap();
-    a.session.run("format.font", &json!({"name": "Wordcraft Nowhere Face"})).unwrap();
+    a.session.run("format.font", &json!({"name": "Folio Nowhere Face"})).unwrap();
     a.session.run("text.insert", &json!({"text": "Harbour"})).unwrap();
     if opened {
         a.session.path = Some("letter.docx".into());
@@ -59,7 +59,7 @@ fn an_opened_document_missing_a_downloadable_font_is_told_about_once() {
     }
     let mut h = harness(app(true));
     let Some((fonts, dont_show)) = the_box(&h) else { panic!("no box: {:?}", shown(&h)) };
-    // Only the font that can be downloaded, with what it is drawn in and Microsoft's page.
+    // Only the font that can be downloaded, with what it is drawn in and the vendor's page.
     assert_eq!(fonts.len(), 1, "{fonts:?}");
     assert_eq!((fonts[0].font.as_str(), fonts[0].publisher.as_str()), ("Aptos", "Microsoft"));
     assert!(fonts[0].url.starts_with("https://www.microsoft.com/"), "{}", fonts[0].url);
@@ -111,7 +111,7 @@ fn the_box_comes_up_only_where_the_host_asked_for_it() {
 #[test]
 fn a_new_document_is_not_told_about() {
     let h = harness(app(false));
-    assert_eq!(shown(&h), None, "its fonts are WordCraft's choice");
+    assert_eq!(shown(&h), None, "its fonts are Folio's choice");
 }
 
 #[test]
@@ -173,9 +173,9 @@ fn a_document_a_script_opened_is_not_told_about() {
 
 #[test]
 fn a_document_with_nothing_to_download_says_so_when_asked() {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Lanterns")), crate::Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::from_text("Lanterns")), crate::Services::default());
     a.session.run("select.all", &json!({})).unwrap();
-    a.session.run("format.font", &json!({"name": "Wordcraft Nowhere Face"})).unwrap();
+    a.session.run("format.font", &json!({"name": "Folio Nowhere Face"})).unwrap();
     a.session.path = Some("letter.docx".into());
     a.tell_about_font_downloads();
     let mut h = harness(a);
@@ -212,7 +212,7 @@ fn fonts_of_one_download_are_listed_together() {
 #[test]
 fn many_downloads_in_a_short_window_leave_the_opt_out_and_close_on_screen() {
     for height in [600.0, 400.0] {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Lanterns")), crate::Services::default());
+        let mut a = WordApp::new(Session::new(folio_doc::Document::from_text("Lanterns")), crate::Services::default());
         let fonts: Vec<Row> = (0..LISTED)
             .map(|i| Row {
                 font: format!("Harbour Face {i}"),
@@ -241,11 +241,11 @@ fn many_downloads_in_a_short_window_leave_the_opt_out_and_close_on_screen() {
 /// A font whose publisher limits its use says so on its card, and has a card of its own.
 #[test]
 fn a_font_with_a_limited_licence_says_so() {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Lanterns")), crate::Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::from_text("Lanterns")), crate::Services::default());
     a.session.run("select.all", &json!({})).unwrap();
     a.session.run("format.font", &json!({"name": "Segoe UI Variable"})).unwrap();
     let layout = a.session.layout();
-    if !wordcraft_engine::cmd::font::missing_fonts(&a.session.doc, &layout).iter().any(|f| f.font == "Segoe UI Variable") {
+    if !folio_engine::cmd::font::missing_fonts(&a.session.doc, &layout).iter().any(|f| f.font == "Segoe UI Variable") {
         return; // Installed here: not missing.
     }
     let font_box = FontBox::new(rows(&mut a), false);
@@ -278,7 +278,7 @@ fn each_download_is_one_row() {
         restricted: false,
     };
     for width in [1440.0, 520.0] {
-        let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut a = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
         let fonts = vec![row("Aptos", "Carlito", "https://a"), row("Cascadia Code", "Liberation Mono", "https://c")];
         open_with(&mut a, None, FontBox::new(fonts, false), DialogHooks { prepare: None, settle });
         let h = harness_sized(a, egui::vec2(width, 900.0));
@@ -307,7 +307,7 @@ fn a_long_unbroken_name_stays_inside_its_card() {
         url: "https://a".into(),
         restricted: false,
     };
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
     open_with(&mut a, None, FontBox::new(vec![row], false), DialogHooks { prepare: None, settle });
     let h = harness_sized(a, egui::vec2(700.0, 900.0));
     let button = h.query_all_by_role_and_label(egui::accesskit::Role::Button, "Download").next().expect("button").rect();

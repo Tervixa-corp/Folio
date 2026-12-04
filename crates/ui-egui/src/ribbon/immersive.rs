@@ -9,7 +9,7 @@ use craft::ui::buttons::{Arrangement, Button, ToggleButton};
 use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::layout_components::Stack;
 use craft::ui::menu::MenuItem;
-use wordcraft_engine::cmd::view::ReadPageColor;
+use folio_engine::cmd::view::ReadPageColor;
 
 use super::common::menu_button;
 use super::{WordApp, json};

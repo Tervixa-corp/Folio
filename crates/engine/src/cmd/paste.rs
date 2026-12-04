@@ -1,7 +1,7 @@
 //! Paste Special: paste the clipboard in a chosen format (formatted, RTF, HTML, picture,
 //! unformatted), and the formatted content Paste and Merge Formatting take from other programs.
 //!
-//! The clipboard can hold several representations of the same content. WordCraft's own copy keeps
+//! The clipboard can hold several representations of the same content. Folio's own copy keeps
 //! a rich fragment; the system clipboard gives text, and callers (agents, the CLI, a front end
 //! with a richer clipboard) may pass `html`, `rtf` or a `picture` too. Text that is itself RTF or
 //! HTML source can also be pasted as that format. Paste keeps the source formatting of another
@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use wordcraft_doc::edit::Fragment;
-use wordcraft_doc::{Block, Document, Paragraph};
+use folio_doc::edit::Fragment;
+use folio_doc::{Block, Document, Paragraph};
 
 use super::{delete_selection, sel_result};
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -41,7 +41,7 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-/// Clipboard text from the params (system clipboard), else WordCraft's own copy.
+/// Clipboard text from the params (system clipboard), else Folio's own copy.
 fn clip_text(s: &Session, v: &Value) -> Option<String> {
     match p::str(v, "text") {
         Some(t) => Some(t.replace("\r\n", "\n")),
@@ -78,7 +78,7 @@ fn extract_body(html: &str) -> Option<&str> {
     if tag_end <= end { html.get(tag_end..end) } else { None }
 }
 
-/// Whether the supplied HTML string matches WordCraft's session clipboard HTML,
+/// Whether the supplied HTML string matches Folio's session clipboard HTML,
 /// accounting for macOS arboard wrapping.
 fn html_matches_clipboard(h: &str, clip: &str) -> bool {
     if h == clip {
@@ -90,7 +90,7 @@ fn html_matches_clipboard(h: &str, clip: &str) -> bool {
     extract_body(h).is_some_and(|body| body == clip || body.trim() == clip.trim())
 }
 
-/// Whether the clipboard payload matches WordCraft's session clipboard copy, so the session's
+/// Whether the clipboard payload matches Folio's session clipboard copy, so the session's
 /// formatted fragment can be used.
 pub(crate) fn matches_session_clipboard(s: &Session, v: &Value) -> bool {
     let text = p::str(v, "text").map(|t| t.replace("\r\n", "\n"));
@@ -160,7 +160,7 @@ fn paste_special(s: &mut Session, v: &Value) -> CmdResult {
         return Ok(json!({"formats": formats_json(&ids)}));
     };
     let fmt = match fmt.to_ascii_lowercase().as_str() {
-        "formatted" | "keep" | "wordcraft" => "formatted",
+        "formatted" | "keep" | "folio" => "formatted",
         "rtf" => "rtf",
         "html" => "html",
         "picture" | "png" | "image" => "picture",
@@ -188,7 +188,7 @@ fn paste_special(s: &mut Session, v: &Value) -> CmdResult {
         }
         "formatted" => s.clipboard.clone().ok_or_else(|| CmdError::Failed("the clipboard is empty".into()))?,
         "html" => adopt(s, import_html(&src)),
-        _ => adopt(s, wordcraft_formats::rtf::import(src.as_bytes()).map_err(|e| CmdError::Failed(format!("bad RTF: {e}")))?),
+        _ => adopt(s, folio_formats::rtf::import(src.as_bytes()).map_err(|e| CmdError::Failed(format!("bad RTF: {e}")))?),
     };
     insert(s, frag)?;
     let mut r = sel_result(s)?;
@@ -200,12 +200,12 @@ fn paste_special(s: &mut Session, v: &Value) -> CmdResult {
 const BLOCKQUOTE_INDENT: f32 = 36.0;
 
 /// Another program's HTML clipboard payload as a document. A `<blockquote>` there is how
-/// LibreOffice (and many web pages) write a paragraph indented on both sides, not a quotation
+/// other editors (and many web pages) write a paragraph indented on both sides, not a quotation
 /// (#1270): it pastes as a Normal paragraph indented by the page's `blockquote` margins, else half
 /// an inch each side, rather than in the (centred, italic) Quote style. Opening an .html file keeps
 /// `<blockquote>` as Quote, so HTML round-trips.
 fn import_html(html: &str) -> Document {
-    let mut doc = wordcraft_formats::html::import(html_fragment(html));
+    let mut doc = folio_formats::html::import(html_fragment(html));
     let (left, right) = blockquote_margins(html);
     for b in &mut doc.body {
         each_para(Arc::make_mut(b), 0, &mut |p| {
@@ -220,10 +220,10 @@ fn import_html(html: &str) -> Document {
     doc
 }
 
-/// The left and right margins (points) the payload's `<style>` sheets give `blockquote` — LibreOffice
+/// The left and right margins (points) the payload's `<style>` sheets give `blockquote` — other editors
 /// writes `blockquote { margin-left: 1cm; margin-right: 1cm }` — else [`BLOCKQUOTE_INDENT`].
 fn blockquote_margins(html: &str) -> (f32, f32) {
-    let len = |v: &str| wordcraft_formats::html::css_len_pt(v).map(|x| x.clamp(0.0, 1584.0));
+    let len = |v: &str| folio_formats::html::css_len_pt(v).map(|x| x.clamp(0.0, 1584.0));
     let (mut left, mut right) = (BLOCKQUOTE_INDENT, BLOCKQUOTE_INDENT);
     let lower = html.to_ascii_lowercase();
     let mut rest = lower.as_str();
@@ -299,7 +299,7 @@ pub fn rich_fragment(s: &mut Session, v: &Value) -> Option<Fragment> {
         Some(d) => d,
         None => {
             let rtf = fits("rtf").filter(|t| looks_like_rtf(t))?;
-            wordcraft_formats::rtf::import(rtf.as_bytes()).ok().filter(has_content)?
+            folio_formats::rtf::import(rtf.as_bytes()).ok().filter(has_content)?
         }
     };
     Some(adopt(s, doc))
@@ -307,13 +307,13 @@ pub fn rich_fragment(s: &mut Session, v: &Value) -> Option<Fragment> {
 
 /// What a Paste brings in.
 pub enum Pasted {
-    /// WordCraft's own copy, or another program's HTML or RTF: it keeps the formatting it carries.
+    /// Folio's own copy, or another program's HTML or RTF: it keeps the formatting it carries.
     Fragment(Fragment),
     /// The system clipboard's text, lines separated by `\n`.
     Text(String),
 }
 
-/// What Paste inserts: WordCraft's own copy while the system clipboard still holds it, else
+/// What Paste inserts: Folio's own copy while the system clipboard still holds it, else
 /// another program's formatted copy (HTML, RTF), else the system clipboard's text. A front end
 /// that knows another program owns the clipboard passes `privateClipboard: false`, which keeps
 /// the fragment out even when the text matches.
@@ -384,7 +384,7 @@ pub fn merge_formatting(s: &Session, frag: &mut Fragment) {
                     run.props.italic = Some(true);
                     run.props.italic_cs = Some(true);
                 }
-                if src.underline.is_some_and(|u| u != wordcraft_doc::props::Underline::None) {
+                if src.underline.is_some_and(|u| u != folio_doc::props::Underline::None) {
                     run.props.underline = src.underline;
                 }
                 if src.strike == Some(true) {
@@ -423,7 +423,7 @@ pub fn insert_as_is(s: &mut Session, mut frag: Fragment) -> Result<(), CmdError>
         // What the last command cut, pasted again: the two ends of a move.
         let r = match super::moves::take_paste(s, &frag) {
             Some(r) => r,
-            None => super::new_revision(s, wordcraft_doc::RevisionKind::Insert),
+            None => super::new_revision(s, folio_doc::RevisionKind::Insert),
         };
         rid = Some(r);
         for b in &mut frag.blocks {
@@ -508,7 +508,7 @@ fn adopt(s: &mut Session, src: Document) -> Fragment {
             has_picture |= p
                 .objects
                 .iter()
-                .any(|o| matches!(o, wordcraft_doc::InlineObject::Image { float, .. } if float.wrap == wordcraft_doc::para::Wrap::Inline));
+                .any(|o| matches!(o, folio_doc::InlineObject::Image { float, .. } if float.wrap == folio_doc::para::Wrap::Inline));
         });
     }
     if has_picture {

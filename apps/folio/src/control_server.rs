@@ -52,7 +52,7 @@ pub fn start(options: &ControlOptions, port: u16, host: WindowHost, settings: Op
             return None;
         }
     };
-    let created = settings.filter(|_| options.token.is_none() && options.token_file.is_none()).map(|dir| wordcraft_control_key::key_path(dir, port));
+    let created = settings.filter(|_| options.token.is_none() && options.token_file.is_none()).map(|dir| folio_control_key::key_path(dir, port));
     // The port was free, so no other run owns a file left here.
     remove(created.as_deref());
     let effective = ControlOptions { token_file: created.clone().or_else(|| options.token_file.clone()), ..options.clone() };
@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn the_token_file_is_written_after_the_bind_and_removed_on_exit() {
-        let dir = std::env::temp_dir().join(format!("wordcraft-control-life-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("folio-control-life-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let options = ControlOptions::default();
 
@@ -103,7 +103,7 @@ mod tests {
         // Bound: the default file holds the token that opens the port.
         let (_rx, control) = start(&options, 0, host(), Some(&dir)).unwrap();
         let path = control.created.clone().unwrap();
-        assert_eq!(path, wordcraft_control_key::key_path(&dir, 0));
+        assert_eq!(path, folio_control_key::key_path(&dir, 0));
         let token = std::fs::read_to_string(&path).unwrap();
         #[cfg(unix)]
         {

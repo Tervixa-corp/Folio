@@ -5,18 +5,18 @@ its own PR.
 
 ## 1. craft-libs prerequisites (base `next`)
 
-- **Hidden root window** (storytold/craft-libs#584, [ADR 0001](../adr/0001-hidden-root-window.md)): the root
+- **Hidden root window** (the companion libraries#584, [ADR 0001](../adr/0001-hidden-root-window.md)): the root
   OS window can close or hide while document windows stay open, and adopts nothing.
 - **Test kit with any number of windows** (C5-8): `craft_ui_test_kit::windows::Windows` keeps focus and close
   events per child, so three-window tests can target one child.
 - Not in scope: the cursor on non-root windows (C5-5, `cursor::image_target`) gets its own issue.
 
-## 2. Repin craft-libs in WordCraft
+## 2. Repin craft-libs in Folio
 
-Brings storytold/craft-libs#3290 (one modal stack across windows) and the two changes above. Stage 3 of
+Brings the companion libraries#3290 (one modal stack across windows) and the two changes above. Stage 3 of
 #7671 does this repin.
 
-## 3. WordCraft PR (Fixes #7822)
+## 3. Folio PR (Fixes #7822)
 
 Code is in `crates/ui-egui/src/` unless noted.
 
@@ -34,5 +34,5 @@ Code is in `crates/ui-egui/src/` unless noted.
 
 Tests: the table in the specification, in `windows/tests.rs` and `documents.rs`.
 
-Checks: `cargo fmt --all --check`, `cargo clippy -p wordcraft-ui-egui --all-targets -- -D warnings`,
-`cargo test -p wordcraft-ui-egui`, `cargo xtask layers`, `cargo xtask wasm`.
+Checks: `cargo fmt --all --check`, `cargo clippy -p folio-ui-egui --all-targets -- -D warnings`,
+`cargo test -p folio-ui-egui`, `cargo xtask layers`, `cargo xtask wasm`.

@@ -152,8 +152,8 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     // The launcher opens the Size dialog: scale, Lock aspect ratio, the original size (#2573).
     row.group(RibbonGroup::new("picture.size", tl!("Size"), crate::icons::spec("size")).launcher(CommandRef::new("picture.size")), |ui| {
-        let (media, w0, h0, crop0, alt0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
-            Some((_, wordcraft_doc::para::InlineObject::Image { media, w, h, alt, crop, .. })) => (media, w, h, crop, alt),
+        let (media, w0, h0, crop0, alt0) = match folio_engine::cmd::objects::selected(&app.session) {
+            Some((_, folio_doc::para::InlineObject::Image { media, w, h, alt, crop, .. })) => (media, w, h, crop, alt),
             _ => (String::new(), 0.0, 0.0, [0.0; 4], String::new()),
         };
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -166,7 +166,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Row::new().show(ui, |ui, _| {
                 ToggleButton::command(CommandRef::new("ui.crop"))
                     .label(tl!("Crop"))
-                    .icon(IconId::new("wordcraft.crop"))
+                    .icon(IconId::new("folio.crop"))
                     .selected(crate::crop::active(app).is_some())
                     .show(ui);
                 for (i, side) in ["L", "T", "R", "B"].into_iter().enumerate() {

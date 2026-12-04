@@ -101,7 +101,7 @@ fn sync_contextual_tab(app: &mut WordApp) {
     toggle(app.session.math.is_some(), "Equation", &mut app.equation_prev_tab, &mut app.ui.tab);
     toggle(app.session.in_header_footer(), "Header & Footer", &mut app.canvas.hf_prev_tab, &mut app.ui.tab);
     toggle(app.session.view.immersive_reader, "Immersive Reader", &mut app.canvas.immersive_prev_tab, &mut app.ui.tab);
-    toggle(app.session.view.mode == wordcraft_layout::ViewMode::Outline, "Outlining", &mut app.outline_prev_tab, &mut app.ui.tab);
+    toggle(app.session.view.mode == folio_layout::ViewMode::Outline, "Outlining", &mut app.outline_prev_tab, &mut app.ui.tab);
 }
 
 /// Draws the Read toolbar or the full ribbon, switching to and from contextual tabs and showing
@@ -139,7 +139,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
             // A custom tab's name is the user's own text: shown as typed.
             let label = if *custom { name.clone() } else { tl!(name.as_str()).to_string() };
             let tab = RibbonTab::new(name.clone(), label);
-            let contextual = wordcraft_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
+            let contextual = folio_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
             if contextual { tab.contextual() } else { tab }
         })
         .collect();
@@ -156,7 +156,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         // The strip lays these out start to end, so Share, the old strip's outermost button, comes last. Comments and
         // Editing are plain (ghost) buttons, as in v0.18.1; Share is a filled accent button.
         StripEnd::command(tl!("Comments").to_string(), IconSpec::svg(IconId::new("comment")), CommandRef::new("view.commentsPane")),
-        StripEnd::menu(editing_label.to_string(), IconSpec::svg(IconId::new("wordcraft.pencil")), &modes),
+        StripEnd::menu(editing_label.to_string(), IconSpec::svg(IconId::new("folio.pencil")), &modes),
         StripEnd::command(
             tl!("Share").to_string(),
             IconSpec::svg(IconId::new("share")),
@@ -169,6 +169,12 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     let qat_shown = app.ui.quick_access_toolbar;
     // The collapse state is written through `ui.collapseRibbon`, the one write path, when the strip toggles it.
     let mut collapsed = app.ui.ribbon_collapsed;
+    // A tab switch fades the ribbon in over the tab it replaced instead of cutting (see
+    // `crate::motion`): from just under half, so the strip the two tabs share never blinks out.
+    let tab_fade = crate::motion::fade(ui, app, "ribbon.tab", &app.ui.tab, 0.45);
+    if tab_fade < 1.0 {
+        ui.set_opacity(tab_fade);
+    }
     let out = Ribbon::new(tl!("Ribbon").to_string(), &tabs, Bind::given(app.ui.tab.clone()))
         .trailing(&ends)
         .minimised(Bind::bound(&mut collapsed))

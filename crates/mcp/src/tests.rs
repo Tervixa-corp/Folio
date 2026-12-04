@@ -139,7 +139,7 @@ fn resources() {
     let mut s = Server::new(Box::new(Headless::default()));
     let l = call(&mut s, 1, "resources/list", json!({}));
     assert_eq!(l["result"]["resources"].as_array().unwrap().len(), 2);
-    let r = call(&mut s, 2, "resources/read", json!({"uri": "wordcraft://document"}));
+    let r = call(&mut s, 2, "resources/read", json!({"uri": "folio://document"}));
     assert!(r["result"]["contents"][0]["text"].as_str().unwrap().contains("blocks"));
 }
 
@@ -153,7 +153,7 @@ impl crate::backend::Backend for FakeApp {
     fn call(&mut self, method: &str, params: Value) -> Result<Value, String> {
         self.calls.lock().unwrap().push((method.to_string(), params.clone()));
         match method {
-            "ui.render" | "ui.screenshot" => Ok(json!({"png": wordcraft_engine::cmd::insert::base64_encode(b"\x89PNG"), "width": 1, "height": 1})),
+            "ui.render" | "ui.screenshot" => Ok(json!({"png": folio_engine::cmd::insert::base64_encode(b"\x89PNG"), "width": 1, "height": 1})),
             other => Err(format!("unexpected {other}")),
         }
     }
@@ -178,7 +178,7 @@ fn render_and_screenshot_through_the_app_use_no_temp_file() {
         let content = &r["result"]["content"];
         assert_eq!(r["result"]["isError"], false, "{tool}: {r}");
         assert_eq!(content[0]["type"], "image", "{tool}");
-        assert_eq!(content[0]["data"], wordcraft_engine::cmd::insert::base64_encode(b"\x89PNG"), "{tool}");
+        assert_eq!(content[0]["data"], folio_engine::cmd::insert::base64_encode(b"\x89PNG"), "{tool}");
         let (m, params) = calls.lock().unwrap().pop().expect("one call");
         assert_eq!(m, method);
         assert!(params.get("path").is_none(), "{tool} asked for a file: {params}");
@@ -251,7 +251,7 @@ fn type_text_paragraphs_are_one_undo_step_with_a_line_cap() {
     assert!(!tool(&mut s, "get_text", json!({}))["text"].as_str().unwrap().contains("Line"));
 
     // One line over the engine's cap ("x\n" repeated gives a last, empty line): refused, nothing typed.
-    let many = "x\n".repeat(wordcraft_engine::cmd::text::MAX_TYPED_PARAGRAPHS);
+    let many = "x\n".repeat(folio_engine::cmd::text::MAX_TYPED_PARAGRAPHS);
     let r = call(&mut s, 12, "tools/call", json!({"name": "type_text", "arguments": {"text": many, "paragraphs": true}}));
     assert_eq!(r["result"]["isError"], true, "{r}");
     assert!(r["result"]["content"][0]["text"].as_str().unwrap().contains("at most 10000 paragraphs"), "{r}");
@@ -368,7 +368,7 @@ fn insert_table_fills_a_table_and_survives_docx() {
     let mut s = Server::new(Box::new(Headless::default()));
     tool(&mut s, "new_document", json!({}));
     tool(&mut s, "insert_table", json!({"values": [["Month", "Cases"], ["January", 12], ["February", 7]], "header": true, "style": "TableGrid"}));
-    let path = std::env::temp_dir().join(format!("wordcraft-mcp-table-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("folio-mcp-table-{}.docx", std::process::id()));
     let path_str = path.to_str().expect("utf-8 path").to_string();
     tool(&mut s, "save_document", json!({"path": path_str}));
     let mut s2 = Server::new(Box::new(Headless::default()));
@@ -385,7 +385,7 @@ fn insert_table_fills_a_table_and_survives_docx() {
     h.session.run("file.open", &json!({"path": path_str})).expect("reopened");
     let _ = std::fs::remove_file(&path);
     let table = h.session.doc.body.iter().find_map(|b| match &**b {
-        wordcraft_doc::Block::Table(t) => Some(t.clone()),
+        folio_doc::Block::Table(t) => Some(t.clone()),
         _ => None,
     });
     let table = table.expect("a table");

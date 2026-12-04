@@ -19,13 +19,13 @@ pub fn use_settings_dir(dir: PathBuf) -> Result<(), String> {
 /// `$XDG_CONFIG_HOME/folio` or `~/.config/folio`.
 /// A folder chosen by the app through [`use_settings_dir`] wins: it is a launch decision, not
 /// an environment variable a child or a wrapper might have inherited. `FOLIO_PROFILE_DIR`
-/// (or legacy `WORDCRAFT_PROFILE_DIR`) overrides the entire folder for isolated runs otherwise.
+/// (or legacy `FOLIO_PROFILE_DIR`) overrides the entire folder for isolated runs otherwise.
 pub fn settings_dir() -> Option<PathBuf> {
     if let Some(path) = CHOSEN.get() {
         return Some(path.clone());
     }
     if let Some(path) = std::env::var_os("FOLIO_PROFILE_DIR")
-        .or_else(|| std::env::var_os("WORDCRAFT_PROFILE_DIR"))
+        .or_else(|| std::env::var_os("FOLIO_PROFILE_DIR"))
         .filter(|p| !p.is_empty())
     {
         return Some(PathBuf::from(path));
@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn key_file_per_instance() {
-        let dir = Path::new("/settings/wordcraft");
+        let dir = Path::new("/settings/folio");
         assert_eq!(key_path_for(dir, Some("1234"), 7981), dir.join("control-key.1234"));
         assert_eq!(key_path_for(dir, None, 7981), dir.join("control-key.local-7981"));
         assert_eq!(key_path_for(dir, None, 7982), dir.join("control-key.local-7982"));

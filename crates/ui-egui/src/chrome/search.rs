@@ -18,7 +18,7 @@ use crate::WordApp;
 /// The search's entries and their index, kept between passes. Building the index folds every command's labels, so it
 /// is built again only when the commands or the interface language change, not in every pass the field shows.
 pub(crate) struct SearchCache {
-    registry: Arc<wordcraft_engine::Registry>,
+    registry: Arc<folio_engine::Registry>,
     lang: &'static str,
     entries: Vec<HelpEntry>,
     pub(crate) index: Arc<SearchIndex>,
@@ -93,7 +93,7 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, compact: bool) -> egui::Rect 
     let ((rect, out, cache), _) = inspect::record(ui, crate::keytips::search_region(), |ui| {
         let mut rect = None;
         if compact {
-            let button = IconButton::new(IconId::new("wordcraft.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
+            let button = IconButton::new(IconId::new("folio.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
             if button.response.clicked() {
                 open = true;
             }
@@ -125,7 +125,7 @@ mod tests {
     /// #7983: a search result names the ribbon place of its command.
     #[test]
     fn search_entries_show_the_ribbon_location() {
-        let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Services::default());
+        let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Services::default());
         let entries = super::help_entries(&app);
         let bold = entries.iter().find(|e| e.command().id == "format.bold").expect("format.bold is searchable");
         assert!(!bold.path().is_empty(), "the entry has a path");

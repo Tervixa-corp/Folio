@@ -2,9 +2,9 @@ use super::*;
 use craft::ui::dialog::{DialogId, HeldOk};
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value as Json, json};
-use wordcraft_doc::Pos;
-use wordcraft_doc::props::Align;
-use wordcraft_engine::Session;
+use folio_doc::Pos;
+use folio_doc::props::Align;
+use folio_engine::Session;
 
 use super::bookmarks::bookmark_names;
 use super::find::goto_page;
@@ -21,11 +21,11 @@ use craft::pages::{Orientation, PageSetup, PageVerticalAlign};
 // ---------------------------------------------------------------- helpers
 
 fn body_of(app: &WordApp) -> String {
-    app.session.doc.plain_text(wordcraft_doc::StoryRef::Body)
+    app.session.doc.plain_text(folio_doc::StoryRef::Body)
 }
 
 fn app_with(text: &str) -> WordApp {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
     let _ = app.run("document.setText", json!({"text": text}));
     app
 }
@@ -38,7 +38,7 @@ fn app_in_focus(text: &str) -> WordApp {
     app
 }
 
-fn props(app: &WordApp) -> wordcraft_doc::props::ParaProps {
+fn props(app: &WordApp) -> folio_doc::props::ParaProps {
     app.session.doc.para_at(&app.session.sel.focus).map(|p| p.props.clone()).unwrap_or_default()
 }
 
@@ -155,8 +155,8 @@ fn apply_font(h: &mut egui_kittest::Harness<'_, WordApp>, edit: impl FnOnce(&mut
     confirm(h, id);
 }
 
-fn para_props(app: &WordApp, i: usize) -> wordcraft_doc::props::ParaProps {
-    app.session.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(i)).map(|p| p.props.clone()).unwrap_or_default()
+fn para_props(app: &WordApp, i: usize) -> folio_doc::props::ParaProps {
+    app.session.doc.para(folio_doc::StoryRef::Body, &folio_doc::Path::top(i)).map(|p| p.props.clone()).unwrap_or_default()
 }
 
 /// Three paragraphs, the first centred, indented, 30 pt after, kept with the next and with a
@@ -170,7 +170,7 @@ fn mixed_selection() -> WordApp {
     app
 }
 
-fn char_props_at_start(app: &WordApp) -> wordcraft_doc::props::CharProps {
+fn char_props_at_start(app: &WordApp) -> folio_doc::props::CharProps {
     app.session.doc.para_at(&Pos::body(0, 0)).map(|p| p.props_of_char(0).clone()).unwrap_or_default()
 }
 
@@ -178,10 +178,10 @@ fn char_props_at_start(app: &WordApp) -> wordcraft_doc::props::CharProps {
 
 /// Paste Special lists and pastes the same formats the engine chose: the clipboard ownership
 /// result must survive into the dialog's payload, or another program's copy could be replaced
-/// by WordCraft's own fragment.
+/// by Folio's own fragment.
 #[test]
 fn paste_special_dialog_keeps_the_clipboard_ownership_result() {
-    let a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("")), crate::Services::default());
+    let a = WordApp::new(Session::new(folio_doc::Document::from_text("")), crate::Services::default());
     let form = super::paste_special::PasteSpecialForm::read(&a, &json!({"text": "Bold", "privateClipboard": false}));
     // The form's fields as automation reads them.
     let form = serde_json::to_value(&form).unwrap();
@@ -195,7 +195,7 @@ fn paste_special_dialog_keeps_the_clipboard_ownership_result() {
 /// preview left over for the page to show on top of it.
 #[test]
 fn the_table_grid_previews_the_hovered_table_until_the_click() {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Lanterns")), crate::Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::from_text("Lanterns")), crate::Services::default());
     a.run("ui.tab", json!({"tab": "Insert"})).unwrap();
     let mut h = app_harness(a);
     h.run_steps(4);
@@ -416,7 +416,7 @@ fn shortcut_text_is_swallowed_once() {
 /// command itself remains parameterised for scripts, agents and other programmatic callers.
 #[test]
 fn screen_paper_color_search_result_opens_general_options() {
-    use wordcraft_engine::cmd::view::PaperColor;
+    use folio_engine::cmd::view::PaperColor;
 
     let mut h = app_harness(app_in_focus("Unchanged document"));
     // Frames as the app's driver runs them: the picked result's command reaches the app through the input hook.
@@ -541,7 +541,7 @@ fn paragraph_dialog_leaves_what_the_selected_paragraphs_differ_in() {
     apply_paragraph(&mut h, |f| f.space_before = Some(6.0));
     assert_eq!(h.state().session.undo_depth(), depth + 1, "one undo step");
     for (i, was) in was.iter().enumerate() {
-        assert_eq!(para_props(h.state(), i), wordcraft_doc::props::ParaProps { space_before: Some(6.0), ..was.clone() }, "paragraph {i}");
+        assert_eq!(para_props(h.state(), i), folio_doc::props::ParaProps { space_before: Some(6.0), ..was.clone() }, "paragraph {i}");
     }
     let _ = h.state_mut().run("edit.undo", json!({}));
     assert_eq!((0..3).map(|i| para_props(h.state(), i)).collect::<Vec<_>>(), was, "undo takes all of it back");
@@ -636,7 +636,7 @@ fn paragraph_dialog_ok_keeps_what_it_shows() {
 
 #[test]
 fn paragraph_dialog_keeps_fixed_line_spacing() {
-    use wordcraft_doc::props::LineSpacing;
+    use folio_doc::props::LineSpacing;
     for (cmd, rule) in [(json!({"exactly": 24}), LineSpacing::Exactly(24.0)), (json!({"atLeast": 24}), LineSpacing::AtLeast(24.0))] {
         // OK without changes, and OK after changing only Keep with next (#467).
         let mut app = app_with("Example");
@@ -693,7 +693,7 @@ fn paragraph_dialog_special_box_opens_from_the_paragraph_in_the_measurement_unit
     use craft::text::ui::character::SpecialIndent;
     let mut app = app_with("Some text");
     let _ = app.run("para.set", json!({"props": {"indentFirst": 28.35}}));
-    app.session.prefs.units = Some(wordcraft_geom::Unit::Centimeters);
+    app.session.prefs.units = Some(folio_geom::Unit::Centimeters);
     let mut h = app_harness(app);
     h.run_steps(2);
     // The dialog holds points; the unit it shows them in is the one it opened with.
@@ -705,7 +705,7 @@ fn paragraph_dialog_special_box_opens_from_the_paragraph_in_the_measurement_unit
     let set = props(h.state()).indent_first.unwrap_or_default();
     assert!((set - 56.69).abs() < 0.05, "2 cm is {set} pt");
     // In points: the same indent, and Hanging keeps it, below 0.
-    h.state_mut().session.prefs.units = Some(wordcraft_geom::Unit::Points);
+    h.state_mut().session.prefs.units = Some(folio_geom::Unit::Points);
     h.run_steps(2);
     let shown = shown_paragraph(&mut h);
     assert!(shown.by.is_some_and(|by| (by - set).abs() < 0.01), "in points: {:?}", shown.by);
@@ -796,7 +796,7 @@ fn font_dialog_sets_the_asian_and_latin_fonts_separately() {
 /// while modeless dialogs (Find/Replace) leave it open.
 #[test]
 fn a_modal_dialog_closes_the_context_menu() {
-    let mut h = app_harness(WordApp::new(Session::new(wordcraft_doc::Document::from_text("Kilns")), crate::Services::default()));
+    let mut h = app_harness(WordApp::new(Session::new(folio_doc::Document::from_text("Kilns")), crate::Services::default()));
     h.run_steps(6);
 
     let find_id = open_named(&mut h, "find", json!({}));
@@ -829,7 +829,7 @@ fn font_dialog_ok_keeps_what_the_user_left_alone() {
     let c = char_props_at_start(h.state());
     assert_eq!(c.size, Some(14.0));
     assert_eq!((c.small_caps, c.caps, c.hidden, c.spacing), (Some(true), Some(true), Some(true), Some(2.0)));
-    assert_eq!(c.underline, Some(wordcraft_doc::props::Underline::Double));
+    assert_eq!(c.underline, Some(folio_doc::props::Underline::Double));
     // A field the user does change still applies.
     apply_font(&mut h, |f| f.small_caps = false);
     let c = char_props_at_start(h.state());
@@ -878,7 +878,7 @@ fn font_dialog_sets_kerning_for_fonts() {
 fn font_dialog_formats_a_bullet_and_hands_it_back() {
     use crate::dialogs_bullet::DefineBulletForm;
     type Bullet = FormHost<DefineBulletForm>;
-    let back = |button: &str, edit: bool| -> (DefineBulletForm, wordcraft_doc::props::CharProps) {
+    let back = |button: &str, edit: bool| -> (DefineBulletForm, folio_doc::props::CharProps) {
         let mut app = app_with("Example");
         let _ = app.run("para.bullets", json!({"kind": "▪"}));
         let mut h = app_harness(app);
@@ -1059,18 +1059,18 @@ fn page_setup_rtl_large_margin_can_be_edited_again_after_blur() {
 fn page_setup_reads_the_paper_size() {
     let mut h = app_harness(app_with("Page"));
     h.run_steps(2);
-    let sect = |h: &egui_kittest::Harness<'_, WordApp>| wordcraft_engine::cmd::page::sect(&h.state().session);
+    let sect = |h: &egui_kittest::Harness<'_, WordApp>| folio_engine::cmd::page::sect(&h.state().session);
     let (w, ht) = opened_paper(&mut h);
     assert!((w - sect(&h).page_w).abs() < 0.01 && (ht - sect(&h).page_h).abs() < 0.01, "{w}×{ht}");
-    assert!(wordcraft_geom::paper_name(w, ht).is_some(), "a new document has a named size");
+    assert!(folio_geom::paper_name(w, ht).is_some(), "a new document has a named size");
     let _ = h.state_mut().run("layout.size", json!({"name": "A4"}));
     let _ = h.state_mut().run("layout.orientation", json!({"value": "landscape"}));
     let (w, ht) = opened_paper(&mut h);
     assert!(w > ht, "landscape shows the wide side as the width: {w}×{ht}");
-    assert_eq!(wordcraft_geom::paper_name(w, ht), Some("A4"));
+    assert_eq!(folio_geom::paper_name(w, ht), Some("A4"));
     let _ = h.state_mut().run("layout.size", json!({"width": 300.0, "height": 500.0}));
     let (w, ht) = opened_paper(&mut h);
-    assert_eq!(wordcraft_geom::paper_name(w, ht), None, "Custom size");
+    assert_eq!(folio_geom::paper_name(w, ht), None, "Custom size");
 }
 
 /// #1433: a custom width and height applied with OK set the section's size (before the
@@ -1080,7 +1080,7 @@ fn page_setup_reads_the_paper_size() {
 fn page_setup_applies_a_custom_paper_size() {
     let size_steps = |app: &WordApp| app.session.undo_labels().iter().filter(|l| l.as_str() == "Size").count();
     let sect = |app: &WordApp| {
-        let s = wordcraft_engine::cmd::page::sect(&app.session);
+        let s = folio_engine::cmd::page::sect(&app.session);
         (s.page_w.round(), s.page_h.round(), s.landscape)
     };
     // OK on an unchanged dialog leaves the size alone.
@@ -1117,7 +1117,7 @@ fn page_setup_applies_a_custom_paper_size() {
 fn page_setup_refuses_margins_that_dont_fit_and_applies_smaller_ones_first() {
     let mut h = app_harness(app_with("Page"));
     h.run_steps(2);
-    let before = wordcraft_engine::cmd::page::sect(&h.state().session);
+    let before = folio_engine::cmd::page::sect(&h.state().session);
     let undo = h.state().session.undo_depth();
     let id = open_named(&mut h, "pageSetup", json!({}));
     if let Some(d) = h.state_mut().dialog_host.get_mut_by_id::<PageSetupHost>(id) {
@@ -1128,7 +1128,7 @@ fn page_setup_refuses_margins_that_dont_fit_and_applies_smaller_ones_first() {
     assert!(is_open(h.state(), "pageSetup"), "stays open");
     let held = h.state().dialog_host.held_state(id);
     assert!(matches!(held, Some(HeldOk::Refused(_))), "with a message");
-    assert_eq!((wordcraft_engine::cmd::page::sect(&h.state().session), h.state().session.undo_depth()), (before, undo), "nothing applied");
+    assert_eq!((folio_engine::cmd::page::sect(&h.state().session), h.state().session.undo_depth()), (before, undo), "nothing applied");
 
     if let Some(d) = h.state_mut().dialog_host.get_mut_by_id::<PageSetupHost>(id) {
         set_margins(&mut d.setup, (18.0, 18.0, 18.0, 18.0));
@@ -1136,7 +1136,7 @@ fn page_setup_refuses_margins_that_dont_fit_and_applies_smaller_ones_first() {
     h.run_steps(2);
     confirm(&mut h, id);
     assert!(!is_open(h.state(), "pageSetup"));
-    let s = wordcraft_engine::cmd::page::sect(&h.state().session);
+    let s = folio_engine::cmd::page::sect(&h.state().session);
     assert_eq!((s.page_w.round(), s.page_h.round(), s.margin_left.round(), s.margin_top.round()), (100.0, 500.0, 18.0, 18.0));
 }
 
@@ -1144,7 +1144,7 @@ fn page_setup_refuses_margins_that_dont_fit_and_applies_smaller_ones_first() {
 /// size first; the margins first; margins of 0 in between), and Undo restores the section.
 #[test]
 fn page_setup_ok_is_one_undo_step() {
-    let sect = |h: &egui_kittest::Harness<'_, WordApp>| wordcraft_engine::cmd::page::sect(&h.state().session);
+    let sect = |h: &egui_kittest::Harness<'_, WordApp>| folio_engine::cmd::page::sect(&h.state().session);
     let apply = |h: &mut egui_kittest::Harness<'_, WordApp>, (w, ht): (f32, f32), (t, b, l, r): (f32, f32, f32, f32)| {
         page_setup(h, |f| {
             set_paper(f, (w, ht));
@@ -1228,7 +1228,7 @@ fn page_setup_different_first_page_leaves_the_title_page_unnumbered() {
     h.run_steps(2);
     confirm(&mut h, id);
     let s = &mut h.state_mut().session;
-    let sect = wordcraft_engine::cmd::page::sect(s);
+    let sect = folio_engine::cmd::page::sect(s);
     assert!(sect.title_page);
     assert!(!s.doc.settings.even_odd_headers, "left as it was");
     assert_eq!(s.undo_depth(), depth + 1, "one undo step");
@@ -1241,11 +1241,11 @@ fn page_setup_different_first_page_leaves_the_title_page_unnumbered() {
 /// sends only its own command, in one undo step, and leaves the other two as they were.
 #[test]
 fn page_setup_each_layout_value_sends_only_its_own_command() {
-    use wordcraft_doc::section::PageVAlign;
+    use folio_doc::section::PageVAlign;
     for case in 0..3 {
         let mut h = app_harness(app_with("Body"));
         h.run_steps(2);
-        let sect = |h: &egui_kittest::Harness<'_, WordApp>| wordcraft_engine::cmd::page::sect(&h.state().session);
+        let sect = |h: &egui_kittest::Harness<'_, WordApp>| folio_engine::cmd::page::sect(&h.state().session);
         let before = sect(&h);
         let depth = h.state().session.undo_depth();
         page_setup(&mut h, |f| match case {
@@ -1279,11 +1279,11 @@ fn page_setup_each_layout_value_sends_only_its_own_command() {
 /// that can't go down a level (the one before it isn't deeper) is left as it is.
 #[test]
 fn text_pane_tab_demotes_and_shift_tab_promotes_the_focused_item() {
-    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let mut app = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
     app.run("insert.smartArt", json!({"layout": "hierarchy"})).unwrap();
     app.run("smartArt.textPane", json!({"value": true})).unwrap();
     let levels = |app: &WordApp| {
-        wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session).map(|g| g.items.iter().map(|i| i.level).collect::<Vec<u8>>())
+        folio_engine::cmd::smart_art::selected_smart_art(&app.session).map(|g| g.items.iter().map(|i| i.level).collect::<Vec<u8>>())
     };
     assert_eq!(levels(&app), Some([0, 1, 2, 1, 2, 2].to_vec()), "Lead, Design, Sketches, Build, Code, Tests");
     let mut h = app_harness(app);
@@ -1461,8 +1461,8 @@ fn custom_property_rename_keeps_bookmark_link_through_docx() {
         assert_eq!(changed[0].name, name);
         assert_eq!(changed.len(), 1);
         assert_eq!(changed[0].link_target.as_deref(), linked.then_some("OriginalBookmark"));
-        let bytes = wordcraft_engine::io::save_bytes("linked.docx", &h.state().session.doc).unwrap();
-        let reopened = wordcraft_engine::io::open_bytes("linked.docx", &bytes).unwrap();
+        let bytes = folio_engine::io::save_bytes("linked.docx", &h.state().session.doc).unwrap();
+        let reopened = folio_engine::io::open_bytes("linked.docx", &bytes).unwrap();
         assert_eq!(reopened.custom_props, changed);
         h.state_mut().session.run("edit.undo", &json!({})).unwrap();
         assert_eq!(h.state().session.doc.custom_props, original);
@@ -1490,9 +1490,9 @@ fn the_custom_properties_dialog_cancel_changes_nothing_and_refuses_bad_names() {
     assert!(notice_shown(&h), "a whitespace name shows the message");
     assert!(h.query_by_label("Status = draft").is_some(), "nothing was added");
     // The Name box caps typing at Word's limit.
-    set_text_field(&mut h, "Name:", &"x".repeat(wordcraft_engine::cmd::file::MAX_CUSTOM_NAME + 20));
+    set_text_field(&mut h, "Name:", &"x".repeat(folio_engine::cmd::file::MAX_CUSTOM_NAME + 20));
     let typed = h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Name:").value().unwrap_or_default();
-    assert_eq!(typed.chars().count(), wordcraft_engine::cmd::file::MAX_CUSTOM_NAME, "the Name box stops at the limit");
+    assert_eq!(typed.chars().count(), folio_engine::cmd::file::MAX_CUSTOM_NAME, "the Name box stops at the limit");
     // A valid entry, so Cancel has something to discard.
     set_text_field(&mut h, "Name:", "Reviewer");
     set_text_field(&mut h, "Value:", "Ada");
@@ -1522,7 +1522,7 @@ fn the_custom_properties_dialog_cancel_changes_nothing_and_refuses_bad_names() {
 fn the_custom_properties_dialog_leaves_imported_non_text_properties_alone() {
     let mut app = app_with("Report body");
     let _ = app.run("file.properties", json!({"custom": {"Status": "draft"}}));
-    app.session.doc.custom_props.push(wordcraft_doc::CustomProp { name: "Count".into(), kind: "i4".into(), value: "7".into(), ..Default::default() });
+    app.session.doc.custom_props.push(folio_doc::CustomProp { name: "Count".into(), kind: "i4".into(), value: "7".into(), ..Default::default() });
     let mut h = custom_properties(app);
     assert!(h.query_by_label("Count = 7").is_some(), "the imported property is listed");
     // Add with its name is refused rather than replacing it with text.
@@ -1566,8 +1566,8 @@ fn modal_dialogs_block_the_window_behind_them() {
     // Every pick the app asks for is recorded, none answered.
     let files = std::sync::Arc::new(craft::host::ScriptedFiles::held());
     let host =
-        craft::host::Host::builder(craft::host::AppInfo { id: "wordcraft-test", name: "WordCraft", version: "0" }).files(files.clone()).build();
-    let a = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default()).with_host(std::sync::Arc::new(host));
+        craft::host::Host::builder(craft::host::AppInfo { id: "folio-test", name: "Folio", version: "0" }).files(files.clone()).build();
+    let a = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default()).with_host(std::sync::Arc::new(host));
     let mut h = app_harness(a);
     h.run_steps(6);
     // A new window's page takes the keyboard from the first click or command; here nothing has asked for it yet.
@@ -1606,7 +1606,7 @@ fn modal_dialogs_block_the_window_behind_them() {
 /// Dismissing a dialog opened from a non-canvas command or control returns keyboard focus to the page (#7458).
 #[test]
 fn dismissing_a_dialog_from_non_canvas_control_returns_keyboard_focus_to_page() {
-    let mut h = app_harness(WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default()));
+    let mut h = app_harness(WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default()));
     h.run_steps(6);
 
     // 1. Move focus to a control outside the canvas (Navigation pane search box)
@@ -2014,7 +2014,7 @@ fn dialogs_their_tabs_and_colour_fields_say_what_they_are() {
     use egui::accesskit::Role;
     let mut app = app_with("Lanterns");
     // The framework palette lists the document theme; use a known colour rather than its default.
-    app.session.doc.settings.theme_colors = vec![wordcraft_doc::Rgb(0xC0, 0, 0)];
+    app.session.doc.settings.theme_colors = vec![folio_doc::Rgb(0xC0, 0, 0)];
     let mut h = app_harness(app);
     open_named(&mut h, "paragraph", json!({}));
     assert!(h.query_by_role_and_label(Role::Dialog, "Paragraph").is_some(), "Paragraph is a dialog");
@@ -2041,7 +2041,7 @@ fn colour_fields_say_their_label_and_colour_in_the_interface_language() {
     use egui::accesskit::Role;
     let mut app = app_with("Lanterns");
     // The framework palette lists the document theme; use a known colour rather than its default.
-    app.session.doc.settings.theme_colors = vec![wordcraft_doc::Rgb(0xC0, 0, 0)];
+    app.session.doc.settings.theme_colors = vec![folio_doc::Rgb(0xC0, 0, 0)];
     let mut h = app_harness(app);
     for (dialog, names) in [("font", vec!["Font color: Automatic"]), ("borders", vec!["Color: Automatic"]), ("shading", vec!["Fill No Color"])] {
         let ctx = h.ctx.clone();
@@ -2143,7 +2143,7 @@ fn the_shake_comes_back_to_rest() {
 #[test]
 fn unsaved_changes_dialog_shakes_on_outside_click_and_clears_on_close() {
     for animations in ["on", "off"] {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
         app.run("text.insert", json!({"text": "Unsaved"})).unwrap();
         app.run("ui.animations", json!({"value": animations})).unwrap();
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(|_| app);
@@ -2243,7 +2243,7 @@ fn unsaved_changes_dialog_shakes_on_outside_click_and_clears_on_close() {
 /// clicking outside the dialog shakes it; closing clears nudge so reopening within 0.4s opens still.
 #[test]
 fn modal_dialog_with_open_popup_does_not_shake_on_inside_click_but_shakes_on_outside_click() {
-    let app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let app = WordApp::new(Session::new(folio_doc::Document::new()), crate::Services::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_eframe(|_| app);
     h.run_steps(6);
     let id = super::open(h.state_mut(), "font", &json!({})).expect("font dialog opens");
@@ -2339,7 +2339,7 @@ fn modal_dialog_with_open_popup_does_not_shake_on_inside_click_but_shakes_on_out
 fn manage_styles_opens_on_caret_style() {
     let mut app = app_with("Title line\nBody line");
     app.run("para.style", json!({"style": "Heading2"})).unwrap();
-    let list = wordcraft_engine::cmd::para::manage_list(&app.session, false);
+    let list = folio_engine::cmd::para::manage_list(&app.session, false);
     let first_id = list.as_array().and_then(|a| a.first()).and_then(|v| v.get("id")).and_then(Json::as_str).unwrap_or_default();
     assert_ne!(first_id, "Heading2", "Heading2 must not be the first style so the test checks caret selection");
 

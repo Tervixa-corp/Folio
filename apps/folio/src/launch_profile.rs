@@ -111,12 +111,12 @@ pub fn prepare(mut launch: Launch, validate: impl FnOnce(&Path) -> Result<PathBu
     Ok(launch)
 }
 
-/// The root the Launcher hands a nightly on this platform, in that platform's own spelling: `C:\NightlyData\profiles\wordcraft`
-/// on Windows, `/nightly-data/profiles/wordcraft` elsewhere. A test that fixtures the hand-off uses this rather than a
+/// The root the Launcher hands a nightly on this platform, in that platform's own spelling: `C:\NightlyData\profiles\folio`
+/// on Windows, `/nightly-data/profiles/folio` elsewhere. A test that fixtures the hand-off uses this rather than a
 /// literal, because a root literal in the other platform's spelling is not absolute here and `parse` refuses it (#7849).
 #[cfg(test)]
 pub(crate) fn launcher_root() -> &'static str {
-    if cfg!(windows) { r"C:\NightlyData\profiles\wordcraft" } else { "/nightly-data/profiles/wordcraft" }
+    if cfg!(windows) { r"C:\NightlyData\profiles\folio" } else { "/nightly-data/profiles/folio" }
 }
 
 /// Resolve the selected private root before the caller's first startup effect.
@@ -177,7 +177,7 @@ mod tests {
     /// instead of run against a directory this platform never meant.
     #[test]
     fn a_root_absolute_only_in_the_other_platforms_spelling_is_refused() {
-        let foreign = if cfg!(windows) { "/nightly-data/profiles/wordcraft" } else { r"C:\NightlyData\profiles\wordcraft" };
+        let foreign = if cfg!(windows) { "/nightly-data/profiles/folio" } else { r"C:\NightlyData\profiles\folio" };
         let argv = args(&["--launch-profile", VERSION, "--profile-root", foreign, "--"]);
         assert!(parse(argv).is_err(), "the other platform's root spelling must not stand in: {foreign}");
     }

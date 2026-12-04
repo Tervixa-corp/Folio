@@ -56,9 +56,9 @@ const GATED_UI_COMMANDS: &[(&str, &str)] = &[
 /// Word feature catalog entries whose command is not yet registered in `registry`: each gets a
 /// catalog entry without a chord (preventing unregistered-command warnings) and a disabled state
 /// until an engine command takes its id.
-fn unimplemented_catalog_commands(registry: &wordcraft_engine::Registry) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+fn unimplemented_catalog_commands(registry: &folio_engine::Registry) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
     let mut seen = HashSet::new();
-    wordcraft_engine::catalog::CATALOG.lines().filter_map(move |line| {
+    folio_engine::catalog::CATALOG.lines().filter_map(move |line| {
         let mut parts = line.split('|');
         let _tab = parts.next()?;
         let _group = parts.next()?;
@@ -91,7 +91,7 @@ fn with_word_chords(catalog: AppCatalog) -> AppCatalog {
 /// stale; only the per-frame `CATALOG.lines()` parsing, `i18n` hint formatting, and full
 /// `CommandStates` map rebuild are skipped when nothing changed.
 pub(crate) struct CommandStatesCache {
-    registry: Arc<wordcraft_engine::Registry>,
+    registry: Arc<folio_engine::Registry>,
     lang: &'static str,
     /// `(id, location, label, prebuilt CommandRef, last (enabled, reason))` for every registered
     /// engine command, in registry order.
@@ -109,7 +109,7 @@ pub(crate) struct CommandStatesCache {
 }
 
 impl CommandStatesCache {
-    fn new(registry: Arc<wordcraft_engine::Registry>, lang: &'static str) -> Self {
+    fn new(registry: Arc<folio_engine::Registry>, lang: &'static str) -> Self {
         let registered = registry.all().iter().map(|spec| (spec.id, spec.location, spec.label, CommandRef::new(spec.id), None)).collect();
         let ui_commands = ["ui.collapseRibbon", "ui.resetInterfaceSize", "ui.print", "ui.printSubmit"]
             .into_iter()
@@ -122,7 +122,7 @@ impl CommandStatesCache {
         CommandStatesCache { registry, lang, registered, ui_commands, unimplemented, commands_dialog, unavailable_hint, hints: HashMap::new() }
     }
 
-    fn matches(&self, registry: &Arc<wordcraft_engine::Registry>, lang: &'static str) -> bool {
+    fn matches(&self, registry: &Arc<folio_engine::Registry>, lang: &'static str) -> bool {
         self.lang == lang && Arc::ptr_eq(&self.registry, registry)
     }
 
@@ -396,7 +396,7 @@ mod tests {
     use craft::behavior::{EditEvent, EditEvents, GestureId, Mixed};
     use craft::ui::runtime::commands::{CommandRef, FirePhase, FireSource, Fired};
     use craft::ui::runtime::frame::FrameOutput;
-    use wordcraft_engine::Session;
+    use folio_engine::Session;
 
     use super::{WordApp, json};
 
@@ -405,7 +405,7 @@ mod tests {
     /// Commit adds no step (S-L364).
     #[test]
     fn a_fired_undo_takes_back_the_running_gesture_first() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "Hello"})).unwrap();
         app.run("select.text", json!({"text": "Hello"})).unwrap();
         let before = app.session.undo_depth();
@@ -438,7 +438,7 @@ mod tests {
     /// (522/522 = 100%) and publishes an enabled state in the command board.
     #[test]
     fn unimplemented_catalog_commands_publish_disabled_state() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::new()), Default::default());
         let _ = app.command_input();
         assert!(
             super::unimplemented_catalog_commands(&app.session.registry).next().is_none(),
@@ -470,7 +470,7 @@ mod tests {
     /// table/context transitions and document-open state changes.
     #[test]
     fn command_input_cache_tracks_state_transitions_and_is_noop_when_idle() {
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::new()), Default::default());
         let _ = app.command_input();
         let rev_after_first = app.command_states.revision();
         assert!(
@@ -507,7 +507,7 @@ mod tests {
         // longer registered.
         app.no_document = None;
         let full_registry = app.session.registry.clone();
-        app.session.registry = std::sync::Arc::new(wordcraft_engine::Registry::new(vec![wordcraft_engine::CommandSpec::new(
+        app.session.registry = std::sync::Arc::new(folio_engine::Registry::new(vec![folio_engine::CommandSpec::new(
             "test.ephemeral",
             "Ephemeral",
             "Home",

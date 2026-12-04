@@ -2,8 +2,8 @@
 
 use serde_json::{Value, json};
 use std::sync::Arc;
-use wordcraft_doc::props::{Border, BorderStyle, Borders, CharProps, LineSpacing, Rgb, TextColor};
-use wordcraft_doc::{Watermark, styles};
+use folio_doc::props::{Border, BorderStyle, Borders, CharProps, LineSpacing, Rgb, TextColor};
+use folio_doc::{Watermark, styles};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -148,7 +148,7 @@ fn theme(s: &mut Session, v: &Value) -> CmdResult {
 fn style_set(s: &mut Session, v: &Value) -> CmdResult {
     let name = p::req_str(v, "name")?;
     let accent = s.doc.settings.theme_colors.get(4).copied().unwrap_or(styles::HEADING_BLUE);
-    let mut fresh = wordcraft_doc::StyleSheet::builtin();
+    let mut fresh = folio_doc::StyleSheet::builtin();
     let line = Border { style: BorderStyle::Single, width: 0.75, color: Some(accent), space: 1.0 };
     for st in &mut fresh.styles {
         let heading = st.id.starts_with("Heading") || st.id == "Title";
@@ -169,7 +169,7 @@ fn style_set(s: &mut Session, v: &Value) -> CmdResult {
                 st.chr.italic = Some(true);
                 st.chr.italic_cs = Some(true);
             }
-            "centered" if heading => st.para.align = Some(wordcraft_doc::Align::Center),
+            "centered" if heading => st.para.align = Some(folio_doc::Align::Center),
             "minimalist" if heading => {
                 st.chr.caps = Some(true);
                 st.chr.spacing = Some(1.0);
@@ -238,7 +238,7 @@ fn scale_font_sizes(s: &mut Session, v: &Value) -> CmdResult {
     };
     let st = Arc::make_mut(&mut s.doc.styles);
     // An unset document default resolves to the fallback size; make it explicit so inheriting styles follow.
-    st.default_chr.size = Some(scale(st.default_chr.size.unwrap_or(wordcraft_doc::props::DEFAULT_FONT_SIZE)));
+    st.default_chr.size = Some(scale(st.default_chr.size.unwrap_or(folio_doc::props::DEFAULT_FONT_SIZE)));
     st.default_chr.size_cs = st.default_chr.size_cs.map(scale);
     for style in &mut st.styles {
         scale_chr(&mut style.chr);
@@ -311,8 +311,8 @@ fn theme_accent(theme_name: &str) -> Rgb {
     THEMES.iter().find(|t| t.0.eq_ignore_ascii_case(base)).or_else(|| THEMES.first()).map_or(Rgb(0x15, 0x60, 0x82), |t| t.3[0])
 }
 
-fn effect_for_preset(name: &str, accent: Rgb) -> (&'static str, wordcraft_doc::effects::ShapeEffects) {
-    use wordcraft_doc::effects::{Glow, Shadow, ShapeEffects};
+fn effect_for_preset(name: &str, accent: Rgb) -> (&'static str, folio_doc::effects::ShapeEffects) {
+    use folio_doc::effects::{Glow, Shadow, ShapeEffects};
     match name.trim().to_ascii_lowercase().as_str() {
         "none" | "clear" | "off" => ("None", ShapeEffects::default()),
         "moderate" => (
@@ -358,12 +358,12 @@ fn effect_for_preset(name: &str, accent: Rgb) -> (&'static str, wordcraft_doc::e
     }
 }
 
-fn apply_effect_to_obj(obj: &mut wordcraft_doc::para::InlineObject, fx: wordcraft_doc::effects::ShapeEffects, depth: usize) -> usize {
+fn apply_effect_to_obj(obj: &mut folio_doc::para::InlineObject, fx: folio_doc::effects::ShapeEffects, depth: usize) -> usize {
     if depth > 16 {
         return 0;
     }
     match obj {
-        wordcraft_doc::para::InlineObject::Shape { freeform, effects, .. } => {
+        folio_doc::para::InlineObject::Shape { freeform, effects, .. } => {
             // Never alter hand-drawn ink strokes.
             if freeform.as_ref().is_some_and(|f| f.ink.is_some()) {
                 return 0;
@@ -371,7 +371,7 @@ fn apply_effect_to_obj(obj: &mut wordcraft_doc::para::InlineObject, fx: wordcraf
             *effects = fx;
             1
         }
-        wordcraft_doc::para::InlineObject::Group { children, .. } => {
+        folio_doc::para::InlineObject::Group { children, .. } => {
             let mut n = 0;
             for child in children {
                 n += apply_effect_to_obj(&mut child.obj, fx, depth + 1);
@@ -391,8 +391,8 @@ pub(crate) fn effects(s: &mut Session, v: &Value) -> CmdResult {
     let base = s.doc.settings.theme_name.split(" (").next().unwrap_or("Craft").trim().to_string();
     s.doc.settings.theme_name = if preset_name == "None" { base } else { format!("{base} ({preset_name})") };
 
-    let stories: Vec<wordcraft_doc::StoryRef> = std::iter::once(wordcraft_doc::StoryRef::Body)
-        .chain(s.doc.parts.keys().copied().map(wordcraft_doc::StoryRef::Part))
+    let stories: Vec<folio_doc::StoryRef> = std::iter::once(folio_doc::StoryRef::Body)
+        .chain(s.doc.parts.keys().copied().map(folio_doc::StoryRef::Part))
         .collect();
     let mut updated = 0usize;
     for story in stories {
@@ -423,8 +423,8 @@ pub(crate) fn effects(s: &mut Session, v: &Value) -> CmdResult {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::Document;
-    use wordcraft_doc::para::InlineObject;
+    use folio_doc::Document;
+    use folio_doc::para::InlineObject;
 
     use crate::Session;
 
@@ -438,7 +438,7 @@ mod tests {
         assert_eq!(r["shapesUpdated"], json!(1));
         assert!(s.doc.settings.theme_name.contains("Intense"));
 
-        let para = s.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let para = s.doc.para(folio_doc::StoryRef::Body, &folio_doc::Path::top(0)).unwrap();
         let fx = match para.objects.first() {
             Some(InlineObject::Shape { effects, .. }) => *effects,
             other => panic!("expected shape, got {other:?}"),
@@ -449,7 +449,7 @@ mod tests {
         // Clearing via "None" removes effects.
         let cleared = s.run("design.effects", &json!({"name": "None"})).unwrap();
         assert_eq!(cleared["effect"], json!("None"));
-        let para_after = s.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let para_after = s.doc.para(folio_doc::StoryRef::Body, &folio_doc::Path::top(0)).unwrap();
         let fx_after = match para_after.objects.first() {
             Some(InlineObject::Shape { effects, .. }) => *effects,
             other => panic!("expected shape, got {other:?}"),
@@ -458,7 +458,7 @@ mod tests {
 
         // Undo restores the Intense preset.
         s.run("edit.undo", &json!({})).unwrap();
-        let para_undone = s.doc.para(wordcraft_doc::StoryRef::Body, &wordcraft_doc::Path::top(0)).unwrap();
+        let para_undone = s.doc.para(folio_doc::StoryRef::Body, &folio_doc::Path::top(0)).unwrap();
         let fx_undone = match para_undone.objects.first() {
             Some(InlineObject::Shape { effects, .. }) => *effects,
             other => panic!("expected shape, got {other:?}"),

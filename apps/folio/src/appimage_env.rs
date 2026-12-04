@@ -2,8 +2,8 @@
 //!
 //! The AppImage runtime gives the program it starts `APPIMAGE` (the image's file), `APPDIR` (where
 //! it is mounted), `ARGV0` and `OWD`, and whatever that program starts inherits them. So an AppImage
-//! app that opens a document through `xdg-open` starts an installed WordCraft with *its* `APPIMAGE`,
-//! and the self-update, which trusts that variable, replaces the other app's file with WordCraft.
+//! app that opens a document through `xdg-open` starts an installed Folio with *its* `APPIMAGE`,
+//! and the self-update, which trusts that variable, replaces the other app's file with Folio.
 //!
 //! This copy is in the image only when its executable is under `APPDIR`. Otherwise the variables
 //! are another program's, and the process starts over without them, before anything reads them.
@@ -21,7 +21,7 @@ const RUNTIME_VARS: [&str; 4] = ["APPIMAGE", "APPDIR", "ARGV0", "OWD"];
 
 /// Whether the executable runs from the image mounted at `appdir`. Anything unclear counts as not:
 /// the update then goes through the package or the plain file this copy really is, and at worst
-/// says it can't, where the other answer would overwrite a file that isn't WordCraft's.
+/// says it can't, where the other answer would overwrite a file that isn't Folio's.
 fn runs_from_image(exe: Option<&Path>, appdir: Option<&OsStr>) -> bool {
     let (Some(exe), Some(appdir)) = (exe, appdir) else { return false };
     let appdir = Path::new(appdir);
@@ -67,7 +67,7 @@ mod tests {
     impl Tmp {
         /// An empty folder named after `test` and this process, made afresh.
         fn new(test: &str) -> Tmp {
-            let dir = std::env::temp_dir().join(format!("wordcraft-appimage-{test}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("folio-appimage-{test}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             Tmp(dir)
@@ -86,7 +86,7 @@ mod tests {
         let dir = root.join(name);
         std::fs::create_dir_all(dir.join("usr/bin")).unwrap();
         let dir = dir.canonicalize().unwrap();
-        let exe = dir.join("usr/bin/wordcraft");
+        let exe = dir.join("usr/bin/folio");
         (dir, exe)
     }
 
@@ -110,7 +110,7 @@ mod tests {
     fn an_installed_executable_is_not_in_another_programs_mount() {
         let tmp = Tmp::new("other");
         let (other, _) = mount(&tmp.0, ".mount_other");
-        assert!(!runs_from_image(Some(Path::new("/usr/bin/wordcraft")), Some(other.as_os_str())));
+        assert!(!runs_from_image(Some(Path::new("/usr/bin/folio")), Some(other.as_os_str())));
     }
 
     /// Paths compare by component: one mount's name can start with another's.

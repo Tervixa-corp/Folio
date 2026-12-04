@@ -3,7 +3,7 @@
 //! A clipboard holding just a picture (a screenshot, a browser's Copy Image) or a copied picture
 //! file pastes nothing through egui's text-only paste. The picture is read through the installed
 //! clipboard, whose reads are bounded by its limits (the clipboard comes from other programs);
-//! this module keeps WordCraft's own rules for copied files and inserts the result with
+//! this module keeps Folio's own rules for copied files and inserts the result with
 //! `insert.picture`, one undoable step like any inserted picture.
 
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ pub fn png_from_rgba(width: usize, height: usize, rgba: Vec<u8>) -> Result<Vec<u
         return Err("the clipboard picture is too large to paste".into());
     };
     let img = image::RgbaImage::from_raw(w, h, rgba).ok_or("the clipboard picture is damaged (its size doesn't match its pixels)")?;
-    wordcraft_geom::picture::encode_png(&image::DynamicImage::ImageRgba8(img)).map_err(|e| format!("couldn't read the clipboard picture: {e}"))
+    folio_geom::picture::encode_png(&image::DynamicImage::ImageRgba8(img)).map_err(|e| format!("couldn't read the clipboard picture: {e}"))
 }
 
 fn is_picture_file(path: &Path) -> bool {
@@ -86,7 +86,7 @@ pub(crate) fn paste(app: &mut WordApp) -> Option<Result<Value, String>> {
         None => match clip.read_image() {
             Ok(None) => return None,
             Ok(Some(image)) => match png_from_rgba(image.width as usize, image.height as usize, image.rgba) {
-                Ok(png) => app.execute("insert.picture", json!({"data": wordcraft_engine::cmd::insert::base64_encode(&png)})),
+                Ok(png) => app.execute("insert.picture", json!({"data": folio_engine::cmd::insert::base64_encode(&png)})),
                 Err(e) => {
                     log::warn!("clipboard picture: {e}");
                     app.status(e.clone());
@@ -117,14 +117,14 @@ pub(crate) fn clipboard_png(app: &WordApp) -> Option<Vec<u8>> {
         return png_from_rgba(image.width as usize, image.height as usize, image.rgba).ok();
     }
     let path = clip.read_files().ok().flatten()?.into_iter().take(MAX_FILES).find(|p| is_picture_file(p))?;
-    read_picture_file(&path, MAX_FILE_BYTES.min(wordcraft_engine::cmd::paste::MAX_PICTURE_BYTES as u64 / 4 * 3))
+    read_picture_file(&path, MAX_FILE_BYTES.min(folio_engine::cmd::paste::MAX_PICTURE_BYTES as u64 / 4 * 3))
 }
 
 /// The bytes of the regular file at `path` when it holds at most `limit` of them; `None` for
 /// anything else, such as a device like `/dev/zero` that never ends (#3692). A file that says it
 /// is larger is refused before any of it is read.
 fn read_picture_file(path: &Path, limit: u64) -> Option<Vec<u8>> {
-    wordcraft_engine::io::read_regular_file_within(path, limit)
+    folio_engine::io::read_regular_file_within(path, limit)
 }
 
 /// Paste text naming copied picture files: insert the pictures when the clipboard holds those
@@ -180,7 +180,7 @@ mod tests {
         assert_eq!((r["width"].as_f64(), r["height"].as_f64()), (Some(30.0), Some(15.0)));
         assert_eq!(pictures(&mut a), 1);
         let media = a.session.doc.media.values().next().unwrap();
-        assert_eq!(wordcraft_render::image_size(media), Some((40, 20)));
+        assert_eq!(folio_render::image_size(media), Some((40, 20)));
         a.run("edit.undo", json!({})).unwrap();
         assert_eq!(pictures(&mut a), 0);
         // `/tmp/…` has no drive, so it isn't absolute on Windows.

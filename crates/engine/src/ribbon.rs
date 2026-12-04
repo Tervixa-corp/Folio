@@ -463,7 +463,7 @@ mod tests {
     #[test]
     fn outlining_is_a_reserved_contextual_tab() {
         assert!(CONTEXTUAL_TABS.contains(&"Outlining"));
-        let mut s = crate::Session::new(wordcraft_doc::Document::new());
+        let mut s = crate::Session::new(folio_doc::Document::new());
         let r = s.run("tools.customizeRibbon", &json!({"newTab": {"name": "Outlining"}})).unwrap();
         assert_eq!(r["tab"], "Outlining 2", "newTab disambiguates reserved contextual tab names");
         assert!(s.run("tools.customizeRibbon", &json!({"rename": {"tab": "Outlining 2", "to": "Outlining"}})).is_err());
@@ -473,7 +473,7 @@ mod tests {
     /// through the command (as agents do) without opening the dialog.
     #[test]
     fn layout_changes_through_the_command() {
-        let mut s = crate::Session::new(wordcraft_doc::Document::new());
+        let mut s = crate::Session::new(folio_doc::Document::new());
         let mut run = |v: Value| s.run("tools.customizeRibbon", &v);
         let r = run(json!({"newTab": {"name": "Mine", "after": "Home"}, "hide": "Draw"})).unwrap();
         assert_eq!(r["tab"], "Mine");

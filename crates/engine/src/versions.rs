@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use wordcraft_doc::Document;
+use folio_doc::Document;
 
 /// Maximum number of snapshots retained per document on disk.
 pub const MAX_VERSIONS: usize = 25;
@@ -114,7 +114,7 @@ pub(crate) fn load_versions(_dir: &Path, _doc_path: &Path) -> Vec<(String, Strin
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef};
+    use folio_doc::{Document, StoryRef};
 
     use crate::Session;
 

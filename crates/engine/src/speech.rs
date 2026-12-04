@@ -23,8 +23,8 @@
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
-use wordcraft_doc::para::{COLUMN_BREAK, LINE_BREAK, OBJ, PAGE_BREAK};
-use wordcraft_doc::{Document, InlineObject, Pos};
+use folio_doc::para::{COLUMN_BREAK, LINE_BREAK, OBJ, PAGE_BREAK};
+use folio_doc::{Document, InlineObject, Pos};
 
 /// Longest sentence handed to the speech program (longer ones are split at a space).
 const MAX_SENTENCE: usize = 600;
@@ -194,7 +194,7 @@ impl Spans {
 /// and `ko`, kana to Japanese, Han letters alone to Chinese. `None` for Latin text (the script
 /// doesn't say which language) and text without letters. Mixed text goes to its largest non-Latin
 /// script once that script has a real share of the letters (a fifth), even when Latin letters
-/// outnumber it ("Я открыл Microsoft Word and PowerPoint"): the default voice would spell those
+/// outnumber it ("Я открыл Word and PowerPoint"): the default voice would spell those
 /// letters out, while a Russian voice reads the English words well enough. Ties go to the script
 /// listed first.
 pub fn detect_language(text: &str) -> Option<&'static str> {
@@ -641,7 +641,7 @@ impl State {
 pub enum Backend {
     /// The system's speech program.
     System,
-    /// Silent; a sentence lasts until something interrupts it (tests, `WORDCRAFT_SPEECH=off`).
+    /// Silent; a sentence lasts until something interrupts it (tests, `FOLIO_SPEECH=off`).
     Hold,
     /// Silent; every sentence finishes at once (tests).
     Instant,
@@ -679,7 +679,7 @@ pub struct ReadAloud {
 
 impl Default for ReadAloud {
     fn default() -> Self {
-        let off = cfg!(test) || std::env::var("WORDCRAFT_SPEECH").is_ok_and(|v| v == "off");
+        let off = cfg!(test) || std::env::var("FOLIO_SPEECH").is_ok_and(|v| v == "off");
         ReadAloud {
             shared: Arc::new((
                 Mutex::new(Shared {

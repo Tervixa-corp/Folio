@@ -4,16 +4,16 @@
 //! Export writes UTF-8 with CRLF line ends; list paragraphs get their label and a tab, table
 //! cells are separated by tabs.
 
-use wordcraft_doc::Document;
+use folio_doc::Document;
 
-pub use wordcraft_doc::encoding::cp1252;
+pub use folio_doc::encoding::cp1252;
 
 use crate::model::{FBlock, ListCounter, from_doc};
 
 #[cfg(test)]
 mod legacy_oracle_tests;
 
-// Detection is shared with the other Craft apps. WordCraft's `cp1252` and encoding_rs agree on
+// Detection is shared with the other Craft apps. Folio's `cp1252` and encoding_rs agree on
 // every byte (pinned by `legacy_oracle_tests`), so a Windows-1252 guess needs no local mapping.
 pub use craft_mime::detect::{decode, is_text, legacy};
 
@@ -33,7 +33,7 @@ pub fn import(bytes: &[u8]) -> Document {
 }
 
 /// [`import`] onto `page`: plain text gives no page size (#1381).
-pub fn import_on(bytes: &[u8], page: &wordcraft_doc::SectionProps) -> Document {
+pub fn import_on(bytes: &[u8], page: &folio_doc::SectionProps) -> Document {
     let mut doc = import(bytes);
     doc.last_section = page.clone();
     doc
@@ -78,7 +78,7 @@ fn blocks_text(blocks: &[FBlock], out: &mut Vec<String>, lists: &mut ListCounter
 
 /// UTF-8 text, CRLF line ends.
 pub fn export(doc: &Document) -> Vec<u8> {
-    let Ok(shared) = wordcraft_docx::to_shared_model(doc) else {
+    let Ok(shared) = folio_docx::to_shared_model(doc) else {
         return Vec::new();
     };
     let flow = from_doc(&shared);

@@ -33,16 +33,16 @@ jobs:
         include:
           - suite: Core Crates (geom, doc, docx, pdf, formats, proof, validate, mcp, xtask)
             packages: >-
-              -p wordcraft-geom -p wordcraft-doc -p wordcraft-docx
-              -p wordcraft-pdf -p wordcraft-formats -p wordcraft-proof
-              -p wordcraft-validate -p wordcraft-control-key
-              -p wordcraft-mcp -p xtask
-          - suite: Engine (wordcraft-engine)
-            packages: -p wordcraft-engine
-          - suite: Layout (wordcraft-layout)
-            packages: -p wordcraft-layout
-          - suite: UI & Apps (wordcraft-ui-egui, folio-cli, folio)
-            packages: -p wordcraft-ui-egui -p folio-cli -p folio
+              -p folio-geom -p folio-doc -p folio-docx
+              -p folio-pdf -p folio-formats -p folio-proof
+              -p folio-validate -p folio-control-key
+              -p folio-mcp -p xtask
+          - suite: Engine (folio-engine)
+            packages: -p folio-engine
+          - suite: Layout (folio-layout)
+            packages: -p folio-layout
+          - suite: UI & Apps (folio-ui-egui, folio-cli, folio)
+            packages: -p folio-ui-egui -p folio-cli -p folio
     steps:
       - name: Checkout Folio
         uses: actions/checkout@v6

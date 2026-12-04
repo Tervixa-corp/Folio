@@ -17,9 +17,9 @@ use craft::ui::InstallSpec;
 use craft::ui::shell::embed;
 use craft::window::system::NoWindows;
 use wasm_bindgen::JsCast as _;
-use wordcraft_engine::Session;
-use wordcraft_ui_egui::prefs::Prefs;
-use wordcraft_ui_egui::{Services, WordApp};
+use folio_engine::Session;
+use folio_ui_egui::prefs::Prefs;
+use folio_ui_egui::{Services, WordApp};
 
 mod font_store;
 const CANVAS_ID: &str = "folio_canvas";
@@ -36,10 +36,10 @@ pub fn start() {
             log::error!("missing <canvas id=\"{CANVAS_ID}\">");
             return;
         };
-        // Host modes (`craft-web-host`): `?host=parent`, a same-origin page framing WordCraft, opens documents in
+        // Host modes (`craft-web-host`): `?host=parent`, a same-origin page framing Folio, opens documents in
         // it and stores what it saves (`host`); unframed there is no parent, so that URL on its
         // own stays the normal app with downloads. `data-host="page"` on the canvas opts a page
-        // in instead: it runs WordCraft in its own document and talks over DOM `CustomEvent`s
+        // in instead: it runs Folio in its own document and talks over DOM `CustomEvent`s
         // on the canvas (`host`). The host guards leaving the page, so this one doesn't.
         let bridge = crate::host::Bridge::detect(&canvas);
         let app_bridge = bridge.clone();
@@ -76,19 +76,19 @@ pub fn start() {
 
                     // The browser's locale picks the new document's paper, the units and the
                     // decimal separator (#838).
-                    let region = wordcraft_ui_egui::i18n::system_region();
+                    let region = folio_ui_egui::i18n::system_region();
 
                     // The stored interface language picks the fonts' script coverage, so the settings open first.
                     let (settings, report) = crate::prefs::open();
                     if report.has_problems() {
                         log::warn!("preferences: {report:?}");
                     }
-                    let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+                    let lang = folio_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
                     let spec = InstallSpec::new(craft::host::target::ShellInfo::current(), Arc::new(NoWindows))
                         .app_id("folio")
                         .system(SystemReader::start(waker(&ctx)))
                         .clipboard(Clipboard::new(event_clipboard));
-                    if let Err(e) = embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)) {
+                    if let Err(e) = embed::install(&ctx, spec, &folio_ui_egui::ui_fonts(lang)) {
                         log::error!("folio-web: the UI runtime did not install: {e:?}");
                     }
 
@@ -103,8 +103,8 @@ pub fn start() {
                         if app_bridge.is_some() { Arc::new(crate::host::HostedFiles::new(browser.clone())) } else { browser.clone() };
 
                     let host = Arc::new(
-                        Host::builder(wordcraft_ui_egui::APP)
-                            .i18n(wordcraft_ui_egui::i18n::catalogs())
+                        Host::builder(folio_ui_egui::APP)
+                            .i18n(folio_ui_egui::i18n::catalogs())
                             .files(files)
                             .settings(Arc::new(settings.clone()))
                             .lang(lang.craft_lang())
@@ -115,7 +115,7 @@ pub fn start() {
 
                     // In host mode the parent sends the document to edit; no sample meanwhile.
                     let sample = app_bridge.is_none() && query().contains("sample");
-                    let doc = if sample { wordcraft_engine::sample::sample_document() } else { wordcraft_engine::blank_document(&region) };
+                    let doc = if sample { folio_engine::sample::sample_document() } else { folio_engine::blank_document(&region) };
                     let mut session = Session::new(doc);
                     session.system_region = region;
                     let messages = Rc::new(RefCell::new(Vec::new()));
@@ -324,7 +324,7 @@ fn load_system_fonts(ctx: egui::Context, messages: Rc<RefCell<Vec<String>>>) {
         let query_fn = match js_sys::Reflect::get(&window, &wasm_bindgen::JsValue::from_str("queryLocalFonts")) {
             Ok(val) if val.is_function() => js_sys::Function::from(val),
             _ => {
-                messages.borrow_mut().push(wordcraft_ui_egui::i18n::t("Local font access is not supported by your browser.").to_string());
+                messages.borrow_mut().push(folio_ui_egui::i18n::t("Local font access is not supported by your browser.").to_string());
                 ctx.request_repaint();
                 return;
             }
@@ -333,7 +333,7 @@ fn load_system_fonts(ctx: egui::Context, messages: Rc<RefCell<Vec<String>>>) {
             Ok(p) => js_sys::Promise::from(p),
             Err(e) => {
                 log::warn!("queryLocalFonts call failed: {e:?}");
-                messages.borrow_mut().push(wordcraft_ui_egui::i18n::t("Local font access was denied.").to_string());
+                messages.borrow_mut().push(folio_ui_egui::i18n::t("Local font access was denied.").to_string());
                 ctx.request_repaint();
                 return;
             }
@@ -342,7 +342,7 @@ fn load_system_fonts(ctx: egui::Context, messages: Rc<RefCell<Vec<String>>>) {
             Ok(val) => val,
             Err(e) => {
                 log::warn!("queryLocalFonts promise rejected: {e:?}");
-                messages.borrow_mut().push(wordcraft_ui_egui::i18n::t("Local font access was denied.").to_string());
+                messages.borrow_mut().push(folio_ui_egui::i18n::t("Local font access was denied.").to_string());
                 ctx.request_repaint();
                 return;
             }
@@ -374,14 +374,14 @@ fn load_system_fonts(ctx: egui::Context, messages: Rc<RefCell<Vec<String>>>) {
             };
             // Skip a face too big on its own or for what is left of the budget, before reading it.
             let size = blob.size().clamp(0.0, usize::MAX as f64) as usize;
-            if size > wordcraft_fonts::MAX_FONT_FILE_BYTES || total_bytes.saturating_add(size) > MAX_SYSTEM_FONT_BYTES {
+            if size > folio_fonts::MAX_FONT_FILE_BYTES || total_bytes.saturating_add(size) > MAX_SYSTEM_FONT_BYTES {
                 continue;
             }
             let Ok(array_buffer) = wasm_bindgen_futures::JsFuture::from(blob.array_buffer()).await else {
                 continue;
             };
             let bytes = js_sys::Uint8Array::new(&array_buffer).to_vec();
-            if bytes.len() > wordcraft_fonts::MAX_FONT_FILE_BYTES {
+            if bytes.len() > folio_fonts::MAX_FONT_FILE_BYTES {
                 continue;
             }
             total_bytes = total_bytes.saturating_add(bytes.len());
@@ -390,17 +390,17 @@ fn load_system_fonts(ctx: egui::Context, messages: Rc<RefCell<Vec<String>>>) {
                 .and_then(|v| v.as_string())
                 .unwrap_or_else(|| format!("local-font-{i}"));
             let name = format!("{ps_name}.ttf");
-            match wordcraft_fonts::FontDb::global().install_font(&name, &bytes) {
+            match folio_fonts::FontDb::global().install_font(&name, &bytes) {
                 Ok(_) => loaded += 1,
-                Err(wordcraft_fonts::UserFontError::AlreadyAvailable(_)) => {}
+                Err(folio_fonts::UserFontError::AlreadyAvailable(_)) => {}
                 Err(e) => log::warn!("local font {name} skipped: {e}"),
             }
         }
         if loaded > 0 {
-            let msg = wordcraft_ui_egui::i18n::fmt(wordcraft_ui_egui::i18n::t("Loaded {count} system fonts."), &[("count", &loaded.to_string())]);
+            let msg = folio_ui_egui::i18n::fmt(folio_ui_egui::i18n::t("Loaded {count} system fonts."), &[("count", &loaded.to_string())]);
             messages.borrow_mut().push(msg);
         } else {
-            messages.borrow_mut().push(wordcraft_ui_egui::i18n::t("All system fonts are already available.").to_string());
+            messages.borrow_mut().push(folio_ui_egui::i18n::t("All system fonts are already available.").to_string());
         }
         ctx.request_repaint();
     });

@@ -9,31 +9,31 @@ schedule. The installed policy
 Its `producer_workflow_id` is the registration of `nightly.yml` on main, read with:
 
 ```bash
-gh api repos/storytold/wordcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/Tervixa-corp/Folio/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
 permissions are for its isolated attester; its compiler narrows to contents and Actions read
 only, with no OIDC, attestation write, release environment or platform signing secrets.
 Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the craft-common-actions
-main commit that merged [#371](https://github.com/storytold/craft-common-actions/pull/371) (the
+main commit that merged [#371] (the
 candidate is admitted on the built commit's own Sonar analysis, not main's latest) after
-[#370](https://github.com/storytold/craft-common-actions/pull/370) (the Windows and macOS nightly
+[#370] (the Windows and macOS nightly
 registry rows for the 14 apps) and
-[#369](https://github.com/storytold/craft-common-actions/pull/369) (shared helper checkouts kept out
+[#369] (shared helper checkouts kept out
 of the app's clean-source check, and macOS on `macos-15`), following
-[#364](https://github.com/storytold/craft-common-actions/pull/364) (the signer may run on the
-policy's signer branch) and [#363](https://github.com/storytold/craft-common-actions/pull/363) (the
+[#364] (the signer may run on the
+policy's signer branch) and [#363] (the
 multi-app pipeline, which makes the signer's `app-name` input required and admits any reviewed
 registry app), with #342 (`a4f6fd51`, policy v3 and the `platforms` input) and #339 (`605d5876`)
 earlier. Both callers name it in `uses` and `tooling-revision`. A pin is reviewed source
 availability, not provider, queue, native signing or crypto qualification.
 
 **Registry admission.** Craft-common-actions #363 ("run the shared nightly pipeline for any reviewed
-registry app") is in the pin, and `nightly-apps.json` admits `storytold/wordcraft`. Both callers'
+registry app") is in the pin, and `nightly-apps.json` admits `Tervixa-corp/Folio`. Both callers'
 `uses`, `tooling-revision` and the policy pins move together to the same reviewed revision. The
 signer also requires the policy's `platforms` map to equal the app's admitted targets, so
-WordCraft's `windows-x86_64` and `macos-aarch64` rows need the targets and entrypoints that a
+Folio's `windows-x86_64` and `macos-aarch64` rows need the targets and entrypoints that a
 craft-common-actions follow-up adds; until it merges, the first signer run stops at admission.
 
 **First runs.** The first runs are manual dispatches in this order: `nightly.yml` on main (only a
@@ -58,7 +58,7 @@ publication.
 
 **Registry admission.** The signer requires the protected policy's `platforms` map to equal the
 run app's admitted targets in craft-common-actions' `nightly-apps.json`, and it refuses rather
-than sign a subset. WordCraft's row admits `linux-x86_64`; the matching `windows-x86_64` and
+than sign a subset. Folio's row admits `linux-x86_64`; the matching `windows-x86_64` and
 `macos-aarch64` targets and entrypoints are a craft-common-actions follow-up, and the first
 signer run stops at admission until they merge.
 
@@ -85,14 +85,14 @@ Read on 2026-11-24; re-read anything that may have moved (and fill in `producer_
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1408489772` | `gh api repos/storytold/wordcraft --jq .id` |
-| `producer_workflow_id` | `429734489` | `gh api repos/storytold/wordcraft/actions/workflows/nightly.yml --jq .id` |
+| `repository_id` | `1408489772` | `gh api repos/Tervixa-corp/Folio --jq .id` |
+| `producer_workflow_id` | `429734489` | `gh api repos/Tervixa-corp/Folio/actions/workflows/nightly.yml --jq .id` |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (craft-common-actions #371 after #370, #369 and #364) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (Windows Authenticode subject, Linux OpenPGP fingerprint, macOS Apple Team ID `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135788`), `gate / gate (ubuntu-24.04)` | Workflow list API; always-run main push gate job |
-| `candidate_policy.sonar` | `storytold` / `storytold_wordcraft`, app `12526` | `sonar-project.properties` |
+| `candidate_policy.sonar` | `tervixa` / `tervixa_folio`, app `12526` | `sonar-project.properties` |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Standard Storytold SonarCloud quality gate |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` | Refresh from SonarCloud before `nightly-signer` is advanced to it |
 
@@ -103,11 +103,11 @@ those values in the same reviewed change that `nightly-signer` is then advanced 
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `WordCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `Folio unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level registration on `nightly-signer`, enabled for manual dispatch,
   and only ever fast-forwards to reviewed main commits. It rejects wrong repository/event/actual
-  branch, including same-name tags. Its constant whole-run concurrency (`wordcraft-nightly-release`,
+  branch, including same-name tags. Its constant whole-run concurrency (`folio-nightly-release`,
   `queue: max`, `cancel-in-progress: false`) is distinct from stable. The caller itself passes no
   credentials; only the shared callee's sign jobs bind the `release` environment, which trusts `release` and
   `nightly-signer`.
@@ -115,7 +115,7 @@ those values in the same reviewed change that `nightly-signer` is then advanced 
   off (`false &&`) and forwards only a first-attempt scheduled producer to `nightly-sign.yml` on
   `nightly-signer`. No schedule is registered until activation is reviewed.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
-  `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable commit**;
+  `the shared CI actions`. Both must resolve to a **real reviewed public immutable commit**;
   the defining workflow SHA and tooling input must match.
 - `packaging/windows/sign.ps1 -Required` is the app-owned Windows adapter, invoked only from the
   immutable release execution SHA checkout.
@@ -126,13 +126,13 @@ those values in the same reviewed change that `nightly-signer` is then advanced 
 - Both callers share one full 40-char commit pin in `uses` and `tooling-revision`.
 - Both callers keep their exact context guards (reading all continuation lines), have no cache
   actions/options or secrets, and register no schedule.
-- `nightly-sign.yml` keeps its literal `wordcraft-nightly-release` concurrency group, `queue: max`,
+- `nightly-sign.yml` keeps its literal `folio-nightly-release` concurrency group, `queue: max`,
   and `cancel-in-progress: false`.
 - `manual-actors` in `nightly.yml` and `manual_actors` in `.github/nightly-signing-policy.json` are
   identical and equal to the reviewed release managers list, with `automatic_signer_actors` empty.
 - `.github/nightly-signing-policy.json` matches the `craft-nightly-release-policy/v3` schema,
   repository identity, platform trust anchors, CI workflow trigger, and `sonar-project.properties`.
-- The signer guards `refs/heads/nightly-signer`, passes `app-name: wordcraft`, and the policy's
+- The signer guards `refs/heads/nightly-signer`, passes `app-name: folio`, and the policy's
   `release_branch` names it.
 - A trust-closure scan reads every workflow: nothing binds an `environment`, only `nightly-sign.yml`
   calls `nightly-release.yml` (at a full SHA), and the only caller of the shared stable `release.yml`

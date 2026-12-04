@@ -89,9 +89,9 @@ fn automation_files_are_png_only_inside_the_roots_and_never_follow_links() {
 
     let other = dir.join("other");
     std::fs::create_dir_all(&other).unwrap();
-    let roots = wordcraft_engine::file_access::AutomationRoots::new(None, Some(&other)).unwrap();
+    let roots = folio_engine::file_access::AutomationRoots::new(None, Some(&other)).unwrap();
     let outside = dir.join("outside.png");
-    let r = wordcraft_engine::file_access::confine(roots.as_ref(), || control::write_automation_file(outside.to_str().unwrap(), png_bytes));
+    let r = folio_engine::file_access::confine(roots.as_ref(), || control::write_automation_file(outside.to_str().unwrap(), png_bytes));
     assert!(r.is_err());
     assert!(!outside.exists());
 }
@@ -354,7 +354,7 @@ fn control_keyboard_preserves_native_focus_and_document_protection() {
 #[test]
 fn a_script_opens_the_dialog_a_launcher_command_asks_for() {
     let ctx = installed();
-    let fresh = || WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
+    let fresh = || WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), crate::Services::default());
     let mut a = fresh();
     let r = call(&mut a, &ctx, "engine.execute", json!({"command": "format.fontDialog"}));
     assert_eq!(r["ok"], json!(true), "{r}");

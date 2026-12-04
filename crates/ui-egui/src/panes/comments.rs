@@ -12,7 +12,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
+use folio_doc::StoryRef;
 
 use super::WordApp;
 

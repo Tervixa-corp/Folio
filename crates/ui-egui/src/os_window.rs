@@ -1,6 +1,6 @@
-//! The app id every WordCraft OS window carries and the channel its title shows: the root window
+//! The app id every Folio OS window carries and the channel its title shows: the root window
 //! (`main.rs`), the runtime's windows (`InstallSpec::app_id`) and the document windows
-//! (`craft::window`), so docks show the WordCraft icon on them and Wayland compositors' window
+//! (`craft::window`), so docks show the Folio icon on them and Wayland compositors' window
 //! rules can match them. Without one the app id is empty.
 
 /// Matches the `.desktop` file and hicolor icon name, so Wayland docks pick up the icon.

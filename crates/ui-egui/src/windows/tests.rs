@@ -6,8 +6,8 @@ use craft::host::{Picked, ScriptedFiles};
 use craft_ui_test_kit::windows::Windows as Kit;
 use egui::{ViewportCommand, ViewportEvent, ViewportId, ViewportInfo};
 use serde_json::json;
-use wordcraft_doc::StoryRef;
-use wordcraft_engine::Session;
+use folio_doc::StoryRef;
+use folio_engine::Session;
 
 use crate::{Services, WordApp};
 
@@ -88,7 +88,7 @@ impl Rig {
 }
 
 fn app(text: &str) -> WordApp {
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
     a.run("text.insert", json!({"text": text})).unwrap();
     a
 }
@@ -166,10 +166,10 @@ fn window_keys_differ_and_the_root_keeps_main() {
 }
 
 fn docx_on_disk(name: &str, body: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("wordcraft-windows-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("folio-windows-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join(format!("{name}.docx"));
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(folio_doc::Document::new());
     s.run("text.insert", &json!({"text": body})).unwrap();
     s.run("file.save", &json!({"path": path.to_string_lossy()})).unwrap();
     path
@@ -181,7 +181,7 @@ fn docx_on_disk(name: &str, body: &str) -> std::path::PathBuf {
 fn open_focuses_the_files_window_or_reuses_a_blank_one() {
     let path = docx_on_disk("report", "Report");
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     let window = a.windows.shown();
     a.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
@@ -277,13 +277,13 @@ fn a_request_for_another_windows_document_is_handled_there() {
 #[test]
 fn quitting_from_the_empty_window_asks_about_the_other_windows() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     a.run("file.close", json!({})).unwrap();
     assert!(!a.has_document());
     let empty = a.windows.shown();
     let placeholder = a.session.document_id();
-    let other = a.session.with_document(placeholder, |s| s.add_document(wordcraft_doc::Document::new())).unwrap();
+    let other = a.session.with_document(placeholder, |s| s.add_document(folio_doc::Document::new())).unwrap();
     a.session.with_document(other, |s| s.run("text.insert", &json!({"text": "Agent"}))).unwrap().unwrap();
     rig.frames(&mut a, 2);
     assert_eq!((a.window_count(), a.windows.shown()), (2, empty), "the agent's document has a window behind");
@@ -473,7 +473,7 @@ fn blank_beside_a_document() -> (Rig, WordApp, Shown, u64) {
     let files: Shown = Arc::new(ScriptedFiles::held());
     let mut rig = Rig::new();
     let host = Arc::new(craft::host::Host::builder(crate::APP).files(files.clone()).build());
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default()).with_host(host);
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), Services::default()).with_host(host);
     rig.frames(&mut a, 2);
     a.run("file.open", json!({"path": docx_on_disk("first", "First").to_string_lossy()})).unwrap();
     a.run("file.new", json!({})).unwrap();
@@ -546,14 +546,14 @@ fn nul_in_the_document_title_never_reaches_an_os_window_title() {
 }
 
 /// Issue #117: a viewport command schedules a repaint, so resending an unchanged window title every
-/// frame would keep the app redrawing at the monitor's refresh rate while idle. WordCraft supplies
+/// frame would keep the app redrawing at the monitor's refresh rate while idle. Folio supplies
 /// a stable `window_title()` to `AppShell` every frame so `craft-libs` (`ui-contract` windows
 /// `native.rs`) deduplicates `SetTitle` per viewport and idle frames emit no
 /// `ViewportCommand::Title`.
 #[test]
 fn window_title_is_sent_only_when_it_changes() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
     let titles = |rig: &mut Rig, a: &mut WordApp| -> Vec<(ViewportId, String)> {
         rig.frame(a);
         rig.commands
@@ -576,14 +576,14 @@ fn window_title_is_sent_only_when_it_changes() {
     assert!(titles(&mut rig, &mut a).is_empty(), "steady state after edit sends no title");
 }
 
-/// When the root window closes and WordCraft promotes another open window into the root viewport,
+/// When the root window closes and Folio promotes another open window into the root viewport,
 /// `WordApp::paint_window` supplies the promoted window's `window_title()` every frame so
 /// `ViewportId::ROOT` receives the new title once and emits no further `ViewportCommand::Title`
 /// while idle (per-viewport deduplication lives in `craft-libs` `ui-contract` windows `native.rs`).
 #[test]
 fn root_viewport_receives_promoted_windows_title_after_root_closes() {
     let mut rig = Rig::new();
-    let mut a = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+    let mut a = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
     rig.frames(&mut a, 2);
     assert_eq!(a.window_title(), super::title("Document1", false));
 

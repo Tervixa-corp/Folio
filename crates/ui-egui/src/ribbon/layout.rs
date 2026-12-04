@@ -22,7 +22,7 @@ const PARAGRAPH_GRID: [ColumnWidth; 2] = [ColumnWidth::Content; 2];
 // Layout › Margins, Orientation, Size and Columns: the caret section's setting is marked, as
 // Text Direction's is (#1206).
 pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
-    let current = wordcraft_engine::cmd::page::margins_preset_at(&app.session);
+    let current = folio_engine::cmd::page::margins_preset_at(&app.session);
     // The two uniform presets name their margin in the measurement unit (`2,54 cm`, #838).
     for (l, k, uniform) in [
         ("Normal  {size} all", "normal", Some(72.0)),
@@ -47,13 +47,13 @@ pub(super) fn margins_items(ui: &mut Ui, app: &mut WordApp) {
 }
 
 pub(super) fn orientation_items(ui: &mut Ui, app: &mut WordApp) {
-    let land = wordcraft_engine::cmd::page::sect(&app.session).landscape;
+    let land = folio_engine::cmd::page::sect(&app.session).landscape;
     MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "portrait"}))).label(tl!("Portrait")).radio_mark(!land).show(ui);
     MenuItem::command(CommandRef::with_params("layout.orientation", json!({"value": "landscape"}))).label(tl!("Landscape")).radio_mark(land).show(ui);
 }
 
 pub(super) fn columns_items(ui: &mut Ui, app: &mut WordApp) {
-    let current = wordcraft_engine::cmd::page::columns_preset_at(&app.session);
+    let current = folio_engine::cmd::page::columns_preset_at(&app.session);
     for (l, k, params) in [
         ("One", "one", json!({"count": 1})),
         ("Two", "two", json!({"count": 2})),
@@ -73,11 +73,11 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         RibbonGroup::new("layout.pageSetup", tl!("Page Setup"), crate::icons::spec("margins")).launcher(CommandRef::new("layout.pageSetup")),
         |ui| {
             // Text Direction works on what the caret is in: table cells, a text box, else the section.
-            let dir = wordcraft_engine::cmd::page::text_direction_at(&app.session);
+            let dir = folio_engine::cmd::page::text_direction_at(&app.session);
             let stacked =
                 |label: &'static str, icon: &'static str| Button::new(tl!(label)).icon(crate::icons::spec(icon)).arrangement(Arrangement::Stacked);
             menu_button(ui, stacked("Text\nDirection", "textDirection"), tl!("Text Direction"), Some("layout.textDirection"), |ui, _| {
-                use wordcraft_doc::props::TextDirection;
+                use folio_doc::props::TextDirection;
                 for (label, d) in [
                     ("Horizontal", TextDirection::Horizontal),
                     ("Rotate all text 90°", TextDirection::Down),
@@ -151,7 +151,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             if app.session.doc.para_at(&app.session.sel.focus).is_none() {
                 return;
             }
-            let rp = wordcraft_engine::cmd::para::selection_para(&app.session);
+            let rp = folio_engine::cmd::para::selection_para(&app.session);
             let lengths = crate::options::lengths(app.session.units());
             let mut left = Some(f64::from(rp.indent_left));
             let mut right = Some(f64::from(rp.indent_right));

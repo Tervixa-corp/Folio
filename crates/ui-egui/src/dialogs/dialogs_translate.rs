@@ -15,8 +15,8 @@ use craft::ui::sections::GroupBox;
 use craft::ui::style::TypeRole;
 use egui::{Context, Ui};
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
-use wordcraft_engine::cmd::translate::{LANGUAGES, translate_text};
+use folio_doc::StoryRef;
+use folio_engine::cmd::translate::{LANGUAGES, translate_text};
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -219,8 +219,8 @@ fn truncate_preview(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef};
-    use wordcraft_engine::Session;
+    use folio_doc::{Document, StoryRef};
+    use folio_engine::Session;
 
     use crate::{Services, WordApp};
 

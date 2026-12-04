@@ -139,7 +139,7 @@ pub(crate) fn load_macros(_path: &Path) -> (BTreeMap<String, Vec<(String, Value)
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::Document;
+    use folio_doc::Document;
 
     use crate::Session;
 
@@ -176,7 +176,7 @@ mod tests {
         assert!(reopened.macro_scripts.contains_key("SignOff"), "macro script should reload");
         reopened.run("tools.macros", &json!({"run": "Greeting"})).unwrap();
         reopened.run("tools.macros", &json!({"run": "SignOff"})).unwrap();
-        assert_eq!(reopened.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Hello Folio — Tervixa");
+        assert_eq!(reopened.doc.plain_text(folio_doc::StoryRef::Body).trim(), "Hello Folio — Tervixa");
 
         // Delete one macro and verify the deletion persists on disk.
         reopened.run("tools.macros", &json!({"delete": "BoldCenter"})).unwrap();

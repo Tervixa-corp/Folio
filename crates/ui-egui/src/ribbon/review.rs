@@ -6,7 +6,7 @@ use craft::ui::contract::{Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::Divider;
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
-use wordcraft_engine::MarkupMode;
+use folio_engine::MarkupMode;
 
 use super::common::{menu_button, stack_button};
 use super::language::language_menu;

@@ -18,7 +18,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             crate::tl!("Themes"),
             Some("design.theme"),
             |ui, _| {
-                for (name, ..) in wordcraft_engine::cmd::design::THEMES {
+                for (name, ..) in folio_engine::cmd::design::THEMES {
                     MenuItem::command(CommandRef::with_params("design.theme", json!({"name": name}))).label(crate::tl!(name)).show(ui);
                 }
             },
@@ -33,7 +33,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 crate::tl!("Theme Colors"),
                 Some("design.themeColors"),
                 |ui, _| {
-                    for (name, ..) in wordcraft_engine::cmd::design::THEMES {
+                    for (name, ..) in folio_engine::cmd::design::THEMES {
                         MenuItem::command(CommandRef::with_params("design.themeColors", json!({"name": name}))).label(crate::tl!(name)).show(ui);
                     }
                 },
@@ -44,7 +44,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 crate::tl!("Theme Fonts"),
                 Some("design.themeFonts"),
                 |ui, _| {
-                    for (name, h, b, _) in wordcraft_engine::cmd::design::THEMES {
+                    for (name, h, b, _) in folio_engine::cmd::design::THEMES {
                         let label = format!("{}: {h} / {b}", crate::tl!(name));
                         MenuItem::command(CommandRef::with_params("design.themeFonts", json!({"heading": h, "body": b}))).label(label).show(ui);
                     }
@@ -91,7 +91,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 crate::tl!("Effects"),
                 Some("design.effects"),
                 |ui, _| {
-                    for (label, value) in wordcraft_engine::cmd::design::EFFECT_PRESETS {
+                    for (label, value) in folio_engine::cmd::design::EFFECT_PRESETS {
                         MenuItem::command(CommandRef::with_params("design.effects", json!({"name": value})))
                             .label(crate::tl!(label))
                             .radio_mark(active_effect.eq_ignore_ascii_case(value))

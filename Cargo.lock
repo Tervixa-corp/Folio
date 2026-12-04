@@ -3251,6 +3251,12 @@ dependencies = [
  "craft-proof",
  "eframe",
  "egui",
+ "folio-control-key",
+ "folio-doc",
+ "folio-engine",
+ "folio-fonts",
+ "folio-geom",
+ "folio-ui-egui",
  "log",
  "rfd",
  "serde_json",
@@ -3259,12 +3265,6 @@ dependencies = [
  "winit",
  "winresource",
  "winsafe",
- "wordcraft-control-key",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-ui-egui",
  "x11-dl",
  "xkbcommon-dl",
 ]
@@ -3274,17 +3274,277 @@ name = "folio-cli"
 version = "3.0.0"
 dependencies = [
  "craft-zip",
+ "folio-doc",
+ "folio-engine",
+ "folio-fonts",
+ "folio-geom",
+ "folio-mcp",
+ "folio-render",
+ "folio-validate",
+ "folio-zotero",
  "image",
  "serde_json",
  "sys-locale",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-mcp",
- "wordcraft-render",
- "wordcraft-validate",
- "wordcraft-zotero",
+]
+
+[[package]]
+name = "folio-control-key"
+version = "3.0.0"
+
+[[package]]
+name = "folio-doc"
+version = "3.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "craft-codepage",
+ "craft-zip",
+ "folio-geom",
+ "log",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "folio-docbin"
+version = "3.0.0"
+dependencies = [
+ "cfb",
+ "craft-doc-binary",
+ "craft-wordmodel",
+ "folio-doc",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "folio-docx"
+version = "3.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "cfb",
+ "craft-docx",
+ "craft-wordmodel",
+ "craft-xml",
+ "craft-zip",
+ "folio-doc",
+ "folio-geom",
+ "image",
+ "log",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "folio-engine"
+version = "3.0.0"
+dependencies = [
+ "cfb",
+ "chrono",
+ "craft-codepage",
+ "craft-font-catalog",
+ "craft-font-store",
+ "craft-keymap",
+ "craft-mime",
+ "craft-proof",
+ "craft-ssip",
+ "craft-zip",
+ "encoding_rs",
+ "folio-doc",
+ "folio-docbin",
+ "folio-docx",
+ "folio-fonts",
+ "folio-formats",
+ "folio-geom",
+ "folio-layout",
+ "folio-pdf",
+ "folio-render",
+ "getrandom 0.3.4",
+ "image",
+ "js-sys",
+ "libc",
+ "log",
+ "regex",
+ "regex-automata",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
+name = "folio-fonts"
+version = "3.0.0"
+dependencies = [
+ "brotli-decompressor 5.0.3",
+ "harfrust 0.13.3",
+ "kurbo",
+ "log",
+ "serde_json",
+ "skrifa 0.47.0",
+ "unicode-bidi",
+ "unicode-script",
+ "wuff",
+]
+
+[[package]]
+name = "folio-formats"
+version = "3.0.0"
+dependencies = [
+ "chardetng",
+ "chrono",
+ "craft-flow",
+ "craft-html",
+ "craft-image-codecs",
+ "craft-latex",
+ "craft-markdown",
+ "craft-math",
+ "craft-metafile",
+ "craft-mime",
+ "craft-odf",
+ "craft-ods",
+ "craft-rtf",
+ "craft-sheet",
+ "craft-wordmodel",
+ "craft-xls",
+ "craft-xlsx",
+ "craft-zip",
+ "encoding_rs",
+ "folio-doc",
+ "folio-docx",
+ "folio-geom",
+ "log",
+ "proptest",
+]
+
+[[package]]
+name = "folio-geom"
+version = "3.0.0"
+dependencies = [
+ "craft-image-codecs",
+ "craft-tiff",
+ "image",
+ "serde",
+]
+
+[[package]]
+name = "folio-layout"
+version = "3.0.0"
+dependencies = [
+ "craft-metafile",
+ "craft-proof",
+ "folio-doc",
+ "folio-fonts",
+ "folio-geom",
+ "image",
+ "js-sys",
+ "kurbo",
+ "log",
+ "serde",
+ "serde_json",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "folio-mcp"
+version = "3.0.0"
+dependencies = [
+ "craft",
+ "craft-mcp-server",
+ "folio-control-key",
+ "folio-doc",
+ "folio-engine",
+ "folio-render",
+ "log",
+ "serde_json",
+]
+
+[[package]]
+name = "folio-pdf"
+version = "3.0.0"
+dependencies = [
+ "chrono",
+ "craft-metafile",
+ "craft-pdf",
+ "folio-doc",
+ "folio-fonts",
+ "folio-geom",
+ "folio-layout",
+ "hayro-cmap",
+ "hayro-interpret",
+ "hayro-syntax",
+ "image",
+ "js-sys",
+ "kurbo",
+ "log",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "folio-render"
+version = "3.0.0"
+dependencies = [
+ "craft-metafile",
+ "folio-doc",
+ "folio-fonts",
+ "folio-geom",
+ "folio-layout",
+ "image",
+ "log",
+ "vello_cpu",
+]
+
+[[package]]
+name = "folio-ui-egui"
+version = "3.0.0"
+dependencies = [
+ "cfb",
+ "chrono",
+ "craft",
+ "craft-fonts-build",
+ "craft-ui-test-kit",
+ "craft-zip",
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "folio-doc",
+ "folio-engine",
+ "folio-fonts",
+ "folio-geom",
+ "folio-layout",
+ "folio-render",
+ "folio-zotero",
+ "image",
+ "js-sys",
+ "log",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "toml",
+ "toml_edit",
+ "web-time",
+ "zbus",
+]
+
+[[package]]
+name = "folio-validate"
+version = "3.0.0"
+dependencies = [
+ "craft-image-codecs",
+ "craft-tiff",
+ "craft-xml",
+ "png 0.18.1",
+ "quick-xml 0.41.0",
+ "rayon",
+ "serde",
+ "serde_json",
+ "zip 3.0.0",
 ]
 
 [[package]]
@@ -3294,6 +3554,10 @@ dependencies = [
  "craft",
  "eframe",
  "egui",
+ "folio-doc",
+ "folio-engine",
+ "folio-fonts",
+ "folio-ui-egui",
  "js-sys",
  "log",
  "serde_json",
@@ -3301,10 +3565,20 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "web-time",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-ui-egui",
+]
+
+[[package]]
+name = "folio-zotero"
+version = "3.0.0"
+dependencies = [
+ "folio-doc",
+ "folio-docx",
+ "folio-engine",
+ "folio-formats",
+ "log",
+ "proptest",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -9036,280 +9310,6 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
-]
-
-[[package]]
-name = "wordcraft-control-key"
-version = "3.0.0"
-
-[[package]]
-name = "wordcraft-doc"
-version = "3.0.0"
-dependencies = [
- "base64 0.23.1",
- "craft-codepage",
- "craft-zip",
- "log",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "unicode-segmentation",
- "wordcraft-geom",
-]
-
-[[package]]
-name = "wordcraft-docbin"
-version = "3.0.0"
-dependencies = [
- "cfb",
- "craft-doc-binary",
- "craft-wordmodel",
- "serde",
- "serde_json",
- "wordcraft-doc",
-]
-
-[[package]]
-name = "wordcraft-docx"
-version = "3.0.0"
-dependencies = [
- "base64 0.23.1",
- "cfb",
- "craft-docx",
- "craft-wordmodel",
- "craft-xml",
- "craft-zip",
- "image",
- "log",
- "proptest",
- "serde",
- "serde_json",
- "wordcraft-doc",
- "wordcraft-geom",
-]
-
-[[package]]
-name = "wordcraft-engine"
-version = "3.0.0"
-dependencies = [
- "cfb",
- "chrono",
- "craft-codepage",
- "craft-font-catalog",
- "craft-font-store",
- "craft-keymap",
- "craft-mime",
- "craft-proof",
- "craft-ssip",
- "craft-zip",
- "encoding_rs",
- "getrandom 0.3.4",
- "image",
- "js-sys",
- "libc",
- "log",
- "regex",
- "regex-automata",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "wordcraft-doc",
- "wordcraft-docbin",
- "wordcraft-docx",
- "wordcraft-fonts",
- "wordcraft-formats",
- "wordcraft-geom",
- "wordcraft-layout",
- "wordcraft-pdf",
- "wordcraft-render",
- "zeroize",
-]
-
-[[package]]
-name = "wordcraft-fonts"
-version = "3.0.0"
-dependencies = [
- "brotli-decompressor 5.0.3",
- "harfrust 0.13.3",
- "kurbo",
- "log",
- "serde_json",
- "skrifa 0.47.0",
- "unicode-bidi",
- "unicode-script",
- "wuff",
-]
-
-[[package]]
-name = "wordcraft-formats"
-version = "3.0.0"
-dependencies = [
- "chardetng",
- "chrono",
- "craft-flow",
- "craft-html",
- "craft-image-codecs",
- "craft-latex",
- "craft-markdown",
- "craft-math",
- "craft-metafile",
- "craft-mime",
- "craft-odf",
- "craft-ods",
- "craft-rtf",
- "craft-sheet",
- "craft-wordmodel",
- "craft-xls",
- "craft-xlsx",
- "craft-zip",
- "encoding_rs",
- "log",
- "proptest",
- "wordcraft-doc",
- "wordcraft-docx",
- "wordcraft-geom",
-]
-
-[[package]]
-name = "wordcraft-geom"
-version = "3.0.0"
-dependencies = [
- "craft-image-codecs",
- "craft-tiff",
- "image",
- "serde",
-]
-
-[[package]]
-name = "wordcraft-layout"
-version = "3.0.0"
-dependencies = [
- "craft-metafile",
- "craft-proof",
- "image",
- "js-sys",
- "kurbo",
- "log",
- "serde",
- "serde_json",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-geom",
-]
-
-[[package]]
-name = "wordcraft-mcp"
-version = "3.0.0"
-dependencies = [
- "craft",
- "craft-mcp-server",
- "log",
- "serde_json",
- "wordcraft-control-key",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-render",
-]
-
-[[package]]
-name = "wordcraft-pdf"
-version = "3.0.0"
-dependencies = [
- "chrono",
- "craft-metafile",
- "craft-pdf",
- "hayro-cmap",
- "hayro-interpret",
- "hayro-syntax",
- "image",
- "js-sys",
- "kurbo",
- "log",
- "thiserror 2.0.21",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-layout",
-]
-
-[[package]]
-name = "wordcraft-render"
-version = "3.0.0"
-dependencies = [
- "craft-metafile",
- "image",
- "log",
- "vello_cpu",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-layout",
-]
-
-[[package]]
-name = "wordcraft-ui-egui"
-version = "3.0.0"
-dependencies = [
- "cfb",
- "chrono",
- "craft",
- "craft-fonts-build",
- "craft-ui-test-kit",
- "craft-zip",
- "eframe",
- "egui",
- "egui_kittest",
- "image",
- "js-sys",
- "log",
- "serde",
- "serde_json",
- "sys-locale",
- "toml",
- "toml_edit",
- "web-time",
- "wordcraft-doc",
- "wordcraft-engine",
- "wordcraft-fonts",
- "wordcraft-geom",
- "wordcraft-layout",
- "wordcraft-render",
- "wordcraft-zotero",
- "zbus",
-]
-
-[[package]]
-name = "wordcraft-validate"
-version = "3.0.0"
-dependencies = [
- "craft-image-codecs",
- "craft-tiff",
- "craft-xml",
- "png 0.18.1",
- "quick-xml 0.41.0",
- "rayon",
- "serde",
- "serde_json",
- "zip 3.0.0",
-]
-
-[[package]]
-name = "wordcraft-zotero"
-version = "3.0.0"
-dependencies = [
- "log",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
- "wordcraft-doc",
- "wordcraft-docx",
- "wordcraft-engine",
- "wordcraft-formats",
 ]
 
 [[package]]

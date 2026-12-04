@@ -76,7 +76,7 @@ fn substitutes_by_name(family: &str) -> (&'static [&'static str], bool) {
     const ARIAL_UNICODE: &[&str] = &["Arial", "Liberation Sans", "Helvetica", "Helvetica Neue", "Arimo", "Source Sans 3"];
     const TIMES: &[&str] = &["Liberation Serif", "Times", "Tinos", "Source Serif 4"];
     // Word's symbol fonts (Symbol, Wingdings…) are proprietary: their characters are drawn as their
-    // Unicode equivalents (`wordcraft_doc::symbol_fonts`) from these faces or any face that has them.
+    // Unicode equivalents (`folio_doc::symbol_fonts`) from these faces or any face that has them.
     const SYMBOL: &[&str] = &["Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols", "Noto Sans Symbols 2", "Source Sans 3"];
     // Persian / Arabic document fonts. Naskh (book) faces such as B Nazanin, B Lotus, B Zar and
     // Traditional Arabic, then the sans faces (B Yekan, B Titr, IRANSans) people use for
@@ -84,7 +84,7 @@ fn substitutes_by_name(family: &str) -> (&'static [&'static str], bool) {
     const NASKH: &[&str] = &["Noto Naskh Arabic", "XB Zar", "XB Niloofar", "Amiri", "Vazirmatn", "Noto Sans Arabic", "DejaVu Sans", "Source Serif 4"];
     const ARABIC_SANS: &[&str] = &["Vazirmatn", "Sahel", "Shabnam", "Samim", "Noto Sans Arabic", "Noto Naskh Arabic", "DejaVu Sans", "Source Sans 3"];
     // Hebrew document fonts: platform-specific fonts first, then common open source fallbacks.
-    // Windows: Microsoft Office fonts (David, Miriam) are common; Segoe UI is standard.
+    // Windows: Office fonts (David, Miriam) are common; Segoe UI is standard.
     // macOS: Helvetica has good Hebrew support; Geeza Pro is included by default.
     // Linux: Noto Sans Hebrew is the best option.
     #[cfg(windows)]
@@ -174,7 +174,7 @@ fn substitutes_by_name(family: &str) -> (&'static [&'static str], bool) {
 }
 
 /// Ascent and descent (em) of Word's symbol fonts, which aren't open fonts. Their characters are
-/// drawn from other faces (`wordcraft_doc::symbol_fonts`), but Word sizes a line by the font
+/// drawn from other faces (`folio_doc::symbol_fonts`), but Word sizes a line by the font
 /// itself: a Symbol bullet makes its line taller than the text alone. The values are those Word's
 /// PDFs give the fonts (`/Ascent`, `/Descent`).
 pub fn symbol_font_metrics(family: &str) -> Option<(f64, f64)> {
@@ -1095,7 +1095,7 @@ mod tests {
     /// Semicolon-separated fallback lists resolve to the first installed family, or to a
     /// candidate's substitute when no listed family is installed.
     #[test]
-    fn libreoffice_fallback_list_resolves_first_installed_family() {
+    fn other_editors_fallback_list_resolves_first_installed_family() {
         let db = FontDb::global();
         if db.has_family("Liberation Sans") || db.has_family("Arial") {
             let r = resolve("Liberation Sans;Arial", false, false);

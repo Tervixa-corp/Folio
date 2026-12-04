@@ -14,7 +14,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::text::{NumberField, TextField};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::insert::media::{ADDINS, MODELS_3D, STOCK_PICTURES};
+use folio_engine::cmd::insert::media::{ADDINS, MODELS_3D, STOCK_PICTURES};
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -472,8 +472,8 @@ impl StackDialog for AddinsDialog {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::Document;
-    use wordcraft_engine::Session;
+    use folio_doc::Document;
+    use folio_engine::Session;
 
     use crate::{Services, WordApp};
 

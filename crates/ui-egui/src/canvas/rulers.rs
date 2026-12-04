@@ -11,8 +11,8 @@ use craft::text::ui::ruler::{RulerValues, TabAlign as RulerAlign, TabLeader as R
 use craft::ui::contract::Bind;
 use craft::ui::runtime::env::UnitKind;
 use serde_json::{Map, Value};
-use wordcraft_doc::props::{TAB_POS_EPS, TabAlign, TabLeader, TabStop};
-use wordcraft_engine::cmd::table_resize::Edge;
+use folio_doc::props::{TAB_POS_EPS, TabAlign, TabLeader, TabStop};
+use folio_engine::cmd::table_resize::Edge;
 
 use super::{DocLayout, Placed, Ui, WordApp, json};
 use crate::table_resize::ruler_params;
@@ -334,8 +334,8 @@ fn doc_leader(l: RulerLeader) -> TabLeader {
 }
 
 /// The unit the rulers number in, from the File › Options unit.
-fn unit_kind(u: wordcraft_geom::Unit) -> UnitKind {
-    use wordcraft_geom::Unit;
+fn unit_kind(u: folio_geom::Unit) -> UnitKind {
+    use folio_geom::Unit;
     match u {
         Unit::Inches => UnitKind::Inches,
         Unit::Centimeters => UnitKind::Centimetres,
@@ -346,7 +346,7 @@ fn unit_kind(u: wordcraft_geom::Unit) -> UnitKind {
 }
 
 /// The cells of the caret's table drawn on `page`: (row, cell, box in page points).
-fn cells(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, usize, wordcraft_geom::Rect)> {
+fn cells(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, usize, folio_geom::Rect)> {
     let story = app.session.sel.focus.story;
     let (Some((tp, _, _)), Some(pg)) = (app.session.sel.focus.path.cell(), layout.pages.get(page)) else { return Vec::new() };
     pg.items
@@ -364,23 +364,23 @@ pub(crate) fn text_area(app: &WordApp, layout: &DocLayout, page: usize) -> Optio
     let story = app.session.sel.focus.story;
     let (tp, r, c) = app.session.sel.focus.path.cell()?;
     let (.., b) = cells(app, layout, page).into_iter().find(|(row, cell, _)| *row == r && *cell == c)?;
-    let m = wordcraft_layout::cell_margins(&app.session.doc, app.session.doc.table(story, &tp)?, r, c);
+    let m = folio_layout::cell_margins(&app.session.doc, app.session.doc.table(story, &tp)?, r, c);
     let (left, right) = (m[1].max(0.0), m[3].max(0.0));
     Some((b.x + left, (b.w - left - right).max(0.0)))
 }
 
 /// The caret row's cells on `page`, left to right.
-fn caret_row(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<wordcraft_geom::Rect> {
+fn caret_row(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<folio_geom::Rect> {
     let Some((_, r, _)) = app.session.sel.focus.path.cell() else { return Vec::new() };
-    let mut row: Vec<wordcraft_geom::Rect> = cells(app, layout, page).into_iter().filter(|(row, ..)| *row == r).map(|(.., b)| b).collect();
+    let mut row: Vec<folio_geom::Rect> = cells(app, layout, page).into_iter().filter(|(row, ..)| *row == r).map(|(.., b)| b).collect();
     row.sort_by(|a, b| a.x.total_cmp(&b.x));
     row
 }
 
 /// Each row of the caret's table on `page` with the cell its bottom is taken from: its shortest box, as a vertically
 /// merged cell's box spans all its rows, and of those the leftmost.
-fn row_bottoms(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, wordcraft_geom::Rect)> {
-    let mut rows: Vec<(usize, wordcraft_geom::Rect)> = Vec::new();
+fn row_bottoms(app: &WordApp, layout: &DocLayout, page: usize) -> Vec<(usize, folio_geom::Rect)> {
+    let mut rows: Vec<(usize, folio_geom::Rect)> = Vec::new();
     for (r, _, b) in cells(app, layout, page) {
         match rows.iter_mut().find(|(row, _)| *row == r) {
             Some((_, first)) if b.bottom() < first.bottom() - 0.01 || (b.bottom() <= first.bottom() + 0.01 && b.x < first.x) => *first = b,

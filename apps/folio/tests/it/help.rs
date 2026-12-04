@@ -1,4 +1,4 @@
-//! `wordcraft --help` and `-h` print the options and exit without opening a window (#968).
+//! `folio --help` and `-h` print the options and exit without opening a window (#968).
 
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
@@ -9,8 +9,8 @@ fn app(flag: &str) -> Output {
         // With no display, an app that tries to open a window fails at once instead.
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
-        .env_remove("WORDCRAFT_CONTROL_PORT")
-        .env("WORDCRAFT_NO_PREFS", "1")
+        .env_remove("FOLIO_CONTROL_PORT")
+        .env("FOLIO_NO_PREFS", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -20,7 +20,7 @@ fn app(flag: &str) -> Output {
     while child.try_wait().unwrap().is_none() {
         if Instant::now() > deadline {
             let _ = child.kill();
-            panic!("wordcraft {flag} was still running after 30 s: it started the app");
+            panic!("folio {flag} was still running after 30 s: it started the app");
         }
         std::thread::sleep(Duration::from_millis(50));
     }

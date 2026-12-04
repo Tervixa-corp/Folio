@@ -1,12 +1,12 @@
-//! WordCraft desktop app.
+//! Folio desktop app.
 //!
-//! Usage: `wordcraft [--control <port>] [--control-token <hex>] [--control-token-file <path>]
+//! Usage: `folio [--control <port>] [--control-token <hex>] [--control-token-file <path>]
 //! [--sample] [files…]`; `--help` prints `USAGE`.
 //!
-//! `--control <port>` (or `WORDCRAFT_CONTROL_PORT`) starts a localhost JSON-lines control server.
+//! `--control <port>` (or `FOLIO_CONTROL_PORT`) starts a localhost JSON-lines control server.
 //! A client authenticates once, with its first line, using the control token: the one given by
-//! `--control-token` / `--control-token-file` (or `WORDCRAFT_CONTROL_TOKEN` /
-//! `WORDCRAFT_CONTROL_TOKEN_FILE`), else one the app generates and writes to the token file
+//! `--control-token` / `--control-token-file` (or `FOLIO_CONTROL_TOKEN` /
+//! `FOLIO_CONTROL_TOKEN_FILE`), else one the app generates and writes to the token file
 //! (`docs/control-protocol.md`, Token).
 //! Requests after that carry no key. See `docs/control-protocol.md`.
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
@@ -48,9 +48,9 @@ use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use craft::ui::shell::embed;
 use craft::window::restore::{self, Store};
 use craft::window::system::SystemWindows;
-use wordcraft_engine::Session;
-// PLAN: assumed `wordcraft_ui_egui::prefs` is `pub mod prefs` (sh.A12, shell-w13); app-hub's list names the module without its visibility.
-use wordcraft_ui_egui::{Services, WordApp, prefs::Prefs};
+use folio_engine::Session;
+// PLAN: assumed `folio_ui_egui::prefs` is `pub mod prefs` (sh.A12, shell-w13); app-hub's list names the module without its visibility.
+use folio_ui_egui::{Services, WordApp, prefs::Prefs};
 
 /// The app, the file dialogs it asked for, what the OS asked of it, the settings it flushes at
 /// exit, the print spool it waits for at exit and the control server it stops at exit.
@@ -168,7 +168,7 @@ fn dropped_files(raw: &egui::RawInput) -> Vec<DroppedFile> {
 }
 
 /// Whether the window runs through XWayland (X11) rather than native Wayland, and the log line
-/// saying why. `WORDCRAFT_WAYLAND` wins (`0`, `false`, `no` or `off` asks for X11, any other value
+/// saying why. `FOLIO_WAYLAND` wins (`0`, `false`, `no` or `off` asks for X11, any other value
 /// for Wayland), then File › Options › Advanced › Linux display server (#2184). Automatic is X11
 /// whenever there's an X server: winit has no file drag-and-drop on Wayland, so dropping files from
 /// the file manager showed a "no" cursor. X11 is only forced with an X server (`DISPLAY`), and
@@ -179,17 +179,17 @@ fn dropped_files(raw: &egui::RawInput) -> Vec<DroppedFile> {
 /// winit panicked without libxkbcommon-x11.
 #[cfg(all(unix, not(target_os = "macos")))]
 fn uses_x11(
-    setting: wordcraft_ui_egui::DisplayServer,
+    setting: folio_ui_egui::DisplayServer,
     env: impl Fn(&str) -> Option<std::ffi::OsString>,
     x11_libraries: impl FnOnce() -> Result<(), String>,
 ) -> (bool, String) {
-    use wordcraft_ui_egui::DisplayServer;
+    use folio_ui_egui::DisplayServer;
     let set = |name: &str| env(name).is_some_and(|v| !v.is_empty());
-    let (wanted, by) = match env("WORDCRAFT_WAYLAND") {
+    let (wanted, by) = match env("FOLIO_WAYLAND") {
         Some(v) if matches!(v.to_string_lossy().trim().to_ascii_lowercase().as_str(), "0" | "false" | "no" | "off") => {
-            (DisplayServer::X11, "WORDCRAFT_WAYLAND")
+            (DisplayServer::X11, "FOLIO_WAYLAND")
         }
-        Some(_) => (DisplayServer::Wayland, "WORDCRAFT_WAYLAND"),
+        Some(_) => (DisplayServer::Wayland, "FOLIO_WAYLAND"),
         None => (setting, "the setting"),
     };
     let missing = if wanted != DisplayServer::Wayland && set("DISPLAY") { x11_libraries().err() } else { None };
@@ -227,15 +227,15 @@ fn x11_libraries() -> Result<(), String> {
     if missing.is_empty() { Ok(()) } else { Err(missing.join("; ")) }
 }
 
-/// The type of the "make WordCraft the default app" button's action.
+/// The type of the "make Folio the default app" button's action.
 type MakeDefault = Box<dyn Fn() -> Result<DefaultApp, DefaultAppError>>;
 
 /// What the app takes from its host beyond the runtime: File › Print through the system spooler,
 /// personal templates (#2852, made on first save in `Templates` in the settings folder), and making
-/// WordCraft the default app for Word documents (#295; macOS has no way to, so no button there).
+/// Folio the default app for Word documents (#295; macOS has no way to, so no button there).
 fn services(spool: Spool, intake: FileIntake, nightly: bool) -> Services {
     // Nightly never claims the stable app's file associations: the button would rewrite the same
-    // OS registration the stable WordCraft owns.
+    // OS registration the stable Folio owns.
     #[cfg(any(unix, windows))]
     let make_default_app = (!cfg!(target_os = "macos") && !nightly)
         .then(|| -> MakeDefault { Box::new(|| craft::platform::default_app::make_default(&default_apps::identity())) });
@@ -243,7 +243,7 @@ fn services(spool: Spool, intake: FileIntake, nightly: bool) -> Services {
     let make_default_app: Option<MakeDefault> = None;
     Services {
         print: Some(spool),
-        templates_dir: wordcraft_control_key::settings_dir().map(|d| d.join("Templates")),
+        templates_dir: folio_control_key::settings_dir().map(|d| d.join("Templates")),
         make_default_app,
         intake: Some(intake),
         ..Default::default()
@@ -253,7 +253,7 @@ fn services(spool: Spool, intake: FileIntake, nightly: bool) -> Services {
 /// A PNG as the pixels the system clipboard takes, `None` for anything that doesn't decode within
 /// the picture decoder's limits.
 fn decode_png(bytes: &[u8]) -> Option<ClipboardImage> {
-    let rgba = wordcraft_geom::picture::decode_memory(bytes).ok()?.to_rgba8();
+    let rgba = folio_geom::picture::decode_memory(bytes).ok()?.to_rgba8();
     Some(ClipboardImage { width: rgba.width(), height: rgba.height(), rgba: rgba.into_raw() })
 }
 
@@ -275,18 +275,18 @@ USAGE:
 OPTIONS:
   --sample                     open the sample document
   --control PORT               start the localhost control server on PORT, for agents and scripts
-                               (or set WORDCRAFT_CONTROL_PORT); see docs/control-protocol.md
+                               (or set FOLIO_CONTROL_PORT); see docs/control-protocol.md
   --control-token TOKEN        the 64 hex digits clients authenticate with
-                               (or set WORDCRAFT_CONTROL_TOKEN); without one a token is generated
+                               (or set FOLIO_CONTROL_TOKEN); without one a token is generated
   --control-token-file PATH    read the token from a file instead
-                               (or set WORDCRAFT_CONTROL_TOKEN_FILE)
+                               (or set FOLIO_CONTROL_TOKEN_FILE)
   --version                    print the version
   -h, --help                   print this help
 ";
 
 /// The commit the build came from (short), or `dev`.
 fn build_sha() -> &'static str {
-    option_env!("WORDCRAFT_BUILD_SHA").map(|s| s.get(..8).unwrap_or(s)).unwrap_or("dev")
+    option_env!("FOLIO_BUILD_SHA").map(|s| s.get(..8).unwrap_or(s)).unwrap_or("dev")
 }
 
 /// Split the command line at its first `--`: the options before it, the documents after it. The
@@ -358,11 +358,11 @@ fn without_launch_args(args: Vec<String>) -> Vec<String> {
 /// template starts a new document instead ([`WordApp::open_from_platform`]), which has no path.
 fn open_non_unicode(app: &mut WordApp, path: &std::path::Path) {
     let name = path.to_string_lossy();
-    let opened = wordcraft_engine::io::read_document(path)
-        .and_then(|bytes| app.open_from_platform(&name, Some(&wordcraft_engine::cmd::insert::base64_encode(&bytes))));
+    let opened = folio_engine::io::read_document(path)
+        .and_then(|bytes| app.open_from_platform(&name, Some(&folio_engine::cmd::insert::base64_encode(&bytes))));
     match opened {
         // Not when it waits for a password: that open names the document itself.
-        Ok(r) if r.get("pending").is_none() && !wordcraft_ui_egui::documents::is_word_template(&name) => app.session.path = Some(path.into()),
+        Ok(r) if r.get("pending").is_none() && !folio_ui_egui::documents::is_word_template(&name) => app.session.path = Some(path.into()),
         Ok(_) => {}
         Err(e) => {
             app.report_open_failure(&name, &e);
@@ -378,7 +378,7 @@ fn complain(message: std::fmt::Arguments<'_>) {
 fn initialize_nightly_process_identity() -> Result<(), process_identity::IdentityError> {
     process_identity::initialize(
         build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1,
-        wordcraft_ui_egui::os_window::id_for(wordcraft_ui_egui::os_window::LaunchIdentity::NightlyV1),
+        folio_ui_egui::os_window::id_for(folio_ui_egui::os_window::LaunchIdentity::NightlyV1),
     )
 }
 
@@ -422,7 +422,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // --version`: answered before root validation, process identity, IPC or any window.
     if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && (build_flavor::version_query(&argv) || launch_profile::version_query(&argv))
     {
-        let line = build_flavor::version(build_flavor::COMPILED, env!("WORDCRAFT_BUILT_VERSION"));
+        let line = build_flavor::version(build_flavor::COMPILED, env!("FOLIO_BUILT_VERSION"));
         let _ = std::io::Write::write_all(&mut std::io::stdout(), format!("{line}\n").as_bytes());
         return None;
     }
@@ -438,18 +438,18 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
             std::process::exit(2)
         });
     let identity = if early.profile.is_nightly() {
-        wordcraft_ui_egui::os_window::LaunchIdentity::NightlyV1
+        folio_ui_egui::os_window::LaunchIdentity::NightlyV1
     } else {
-        wordcraft_ui_egui::os_window::LaunchIdentity::Stable
+        folio_ui_egui::os_window::LaunchIdentity::Stable
     };
-    if let Err(error) = launch_profile::install(early.profile).and_then(|()| wordcraft_ui_egui::os_window::select_identity(identity)) {
+    if let Err(error) = launch_profile::install(early.profile).and_then(|()| folio_ui_egui::os_window::select_identity(identity)) {
         report_launch_profile_error(&error);
         std::process::exit(2);
     }
     // One data root for everything the app keeps: preferences, window place, logs, recovery,
     // fonts, templates, dictionaries and control token files all come from it.
     if let Some(root) = launch_profile::current().root()
-        && let Err(error) = wordcraft_control_key::use_settings_dir(root.to_path_buf())
+        && let Err(error) = folio_control_key::use_settings_dir(root.to_path_buf())
     {
         report_launch_profile_error(&error);
         std::process::exit(2);
@@ -473,7 +473,7 @@ fn main() -> eframe::Result {
     // A Nightly never updates itself: the Launcher owns its updates.
     #[cfg(windows)]
     if !launch_profile::current().is_nightly()
-        && let Some(result) = craft::update::self_update::finish(&wordcraft_ui_egui::UPDATE_APP, &arguments)
+        && let Some(result) = craft::update::self_update::finish(&folio_ui_egui::UPDATE_APP, &arguments)
     {
         std::process::exit(i32::from(result.is_err()));
     }
@@ -564,7 +564,7 @@ fn main() -> eframe::Result {
         std::process::exit(2);
     }
     // The flags over the variables; a bad variable names itself, never the token.
-    let names = EnvNames::for_app("WORDCRAFT");
+    let names = EnvNames::for_app("FOLIO");
     let control = match ControlOptions::resolve(flags, &names).and_then(|o| o.check(&FlagNames::default(), &names).map(|()| o)) {
         Ok(options) => options,
         Err(e) => {
@@ -583,9 +583,9 @@ fn main() -> eframe::Result {
         std::process::exit(2);
     }
     let nightly = launch_profile::current().is_nightly();
-    let settings_dir = wordcraft_control_key::settings_dir();
+    let settings_dir = folio_control_key::settings_dir();
     if let Some(dir) = settings_dir.as_ref().filter(|_| prefs::enabled()) {
-        wordcraft_control_key::ensure_app_folders(dir);
+        folio_control_key::ensure_app_folders(dir);
     }
     // The log file lives in the settings directory, next to the preferences; opened after the
     // arguments, so `--version` leaves no file behind. Records logged until now are written to it
@@ -607,15 +607,15 @@ fn main() -> eframe::Result {
     // A Nightly window always carries its own id; a stable one keeps the Flatpak sandbox's id
     // when it runs inside one (so docks match the flatpak's desktop file).
     let app_id = match launch_profile::current().root() {
-        Some(_) => wordcraft_ui_egui::os_window::app_id().to_string(),
-        None => std::env::var("FLATPAK_ID").ok().filter(|id| !id.is_empty()).unwrap_or_else(|| wordcraft_ui_egui::os_window::APP_ID.to_string()),
+        Some(_) => folio_ui_egui::os_window::app_id().to_string(),
+        None => std::env::var("FLATPAK_ID").ok().filter(|id| !id.is_empty()).unwrap_or_else(|| folio_ui_egui::os_window::APP_ID.to_string()),
     };
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title(wordcraft_ui_egui::os_window::name_for(wordcraft_ui_egui::os_window::identity()))
+            .with_title(folio_ui_egui::os_window::name_for(folio_ui_egui::os_window::identity()))
             .with_app_id(app_id)
             .with_inner_size([1440.0, 920.0])
-            .with_min_inner_size(wordcraft_ui_egui::window_geometry::MIN_SIZE)
+            .with_min_inner_size(folio_ui_egui::window_geometry::MIN_SIZE)
             .with_drag_and_drop(true)
             .with_fullsize_content_view(true)
             .with_titlebar_shown(false)
@@ -677,8 +677,8 @@ fn main() -> eframe::Result {
     // Nightly's own health record: one owner per profile, cleared only by a controlled return.
     let (nightly_record, health_unavailable) = match nightly_session::Session::begin_with_health(
         launch_profile::current().root(),
-        env!("WORDCRAFT_BUILT_VERSION"),
-        option_env!("WORDCRAFT_BUILD_SHA"),
+        env!("FOLIO_BUILT_VERSION"),
+        option_env!("FOLIO_BUILD_SHA"),
     ) {
         Ok(pair) => pair,
         Err(error) => {
@@ -700,7 +700,7 @@ fn main() -> eframe::Result {
     let noticed_in_window = unclean_notice_shown.clone();
     let exit_settings = settings.clone();
     let result = eframe::run_native(
-        wordcraft_ui_egui::os_window::name_for(wordcraft_ui_egui::os_window::identity()),
+        folio_ui_egui::os_window::name_for(folio_ui_egui::os_window::identity()),
         options,
         Box::new(move |cc| {
             let ctx = cc.egui_ctx.clone();
@@ -710,11 +710,11 @@ fn main() -> eframe::Result {
                 move || ctx.request_repaint()
             };
             // The interface language: the saved choice, else the system's.
-            let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+            let lang = folio_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
             let (file_service, panels) = FileService::new(Wake::new(wake.clone()));
             let host = Arc::new(
-                Host::builder(wordcraft_ui_egui::APP)
-                    .i18n(wordcraft_ui_egui::i18n::catalogs())
+                Host::builder(folio_ui_egui::APP)
+                    .i18n(folio_ui_egui::i18n::catalogs())
                     .files(Arc::new(file_service))
                     .settings(Arc::new(settings.clone()))
                     .lang(lang.craft_lang())
@@ -722,16 +722,16 @@ fn main() -> eframe::Result {
             );
             let shell = ShellInfo::current().backend(if x11 { Backend::X11 } else { Backend::from_env() });
             let spec = InstallSpec::new(shell, Arc::new(SystemWindows))
-                .app_id(wordcraft_ui_egui::os_window::app_id())
+                .app_id(folio_ui_egui::os_window::app_id())
                 .system(SystemReader::start(wake))
                 .clipboard(Clipboard::new(SystemClipboard::new().decoder(decode_png)))
                 .placement(placement);
-            // PLAN: assumed `wordcraft_ui_egui::ui_fonts` re-exports sh.A10's `app::fonts::ui_fonts` (`mod app` is private; app-hub/shell-w11).
-            embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)).map_err(|e| format!("the runtime could not be installed: {e}"))?;
+            // PLAN: assumed `folio_ui_egui::ui_fonts` re-exports sh.A10's `app::fonts::ui_fonts` (`mod app` is private; app-hub/shell-w11).
+            embed::install(&ctx, spec, &folio_ui_egui::ui_fonts(lang)).map_err(|e| format!("the runtime could not be installed: {e}"))?;
             // The system region picks the new document's paper, the units and the decimal
             // separator (#838).
             let region = region::system();
-            let doc = if sample { wordcraft_engine::sample::sample_document() } else { wordcraft_engine::blank_document(&region) };
+            let doc = if sample { folio_engine::sample::sample_document() } else { folio_engine::blank_document(&region) };
             let mut session = Session::new(doc);
             session.system_region = region;
             // The custom dictionary's words (#40) count as loaded settings.
@@ -744,7 +744,7 @@ fn main() -> eframe::Result {
             let mut app = WordApp::new(session, services(spool.clone(), intake, nightly)).with_host(host).with_settings(settings.clone());
             // PLAN: writer note 9 puts `with_settings` after `with_control`; it comes first here because
             // the region check below reads the saved region the settings apply.
-            if std::env::var("WORDCRAFT_FILE_DIALOG").is_ok_and(|v| v.trim().eq_ignore_ascii_case("builtin")) {
+            if std::env::var("FOLIO_FILE_DIALOG").is_ok_and(|v| v.trim().eq_ignore_ascii_case("builtin")) {
                 app = app.with_fallback_chooser(true);
             }
             if nightly {
@@ -761,9 +761,9 @@ fn main() -> eframe::Result {
             // Nightly keeps its own store in the profile, so a pack installed there is not a
             // change to the stable apps' shared fonts.
             match launch_profile::current().root() {
-                Some(root) => wordcraft_engine::packs::use_font_store_in(root.join("FontStore"), true),
+                Some(root) => folio_engine::packs::use_font_store_in(root.join("FontStore"), true),
                 None => {
-                    wordcraft_engine::packs::use_font_store(true);
+                    folio_engine::packs::use_font_store(true);
                 }
             }
             // A region chosen in File › Options replaces the system's for the first blank
@@ -774,7 +774,7 @@ fn main() -> eframe::Result {
             }
             app.tell_about_font_downloads();
             if prefs::enabled()
-                && let Some(dir) = wordcraft_control_key::settings_dir()
+                && let Some(dir) = folio_control_key::settings_dir()
             {
                 let ctx = ctx.clone();
                 if let Err(e) = app.session.enable_recovery(dir.join("recovery"), Arc::new(move || ctx.request_repaint())) {
@@ -787,7 +787,7 @@ fn main() -> eframe::Result {
             if !nightly
                 && let Some(port) = control.port
                 && let Some((rx, started)) =
-                    control_server::start(&control, port, WindowHost::of(&ctx), wordcraft_control_key::settings_dir().as_deref())
+                    control_server::start(&control, port, WindowHost::of(&ctx), folio_control_key::settings_dir().as_deref())
             {
                 app = app.with_control(ControlChannel::new(rx));
                 control_server = Some(started);
@@ -856,9 +856,9 @@ mod tests {
         let path = dir.join(std::ffi::OsString::from_vec(b"caf\xe9.txt".to_vec()));
         std::fs::write(&path, "Bonjour").unwrap();
 
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
         open_non_unicode(&mut app, &path);
-        assert_eq!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim(), "Bonjour");
+        assert_eq!(app.session.doc.plain_text(folio_doc::StoryRef::Body).trim(), "Bonjour");
         assert_eq!(app.session.path.as_deref(), Some(path.as_path()));
 
         app.run("caret.docEnd", serde_json::json!({})).unwrap();
@@ -873,11 +873,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// #2184: `WORDCRAFT_WAYLAND` beats the setting, Automatic keeps XWayland where there's an X
+    /// #2184: `FOLIO_WAYLAND` beats the setting, Automatic keeps XWayland where there's an X
     /// server, and a choice that isn't available falls back to the other.
     #[test]
     fn the_display_server_follows_the_variable_then_the_setting() {
-        use wordcraft_ui_egui::DisplayServer::{Auto, Wayland, X11};
+        use folio_ui_egui::DisplayServer::{Auto, Wayland, X11};
         let x11 = |setting, vars: &[(&str, &str)]| {
             uses_x11(setting, |name| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| std::ffi::OsString::from(v)), || Ok(())).0
         };
@@ -886,9 +886,9 @@ mod tests {
         assert!(x11(X11, &both));
         assert!(!x11(Wayland, &both));
         for (value, wants_x11) in [("1", false), ("", false), ("yes", false), ("0", true), (" Off ", true), ("FALSE", true), ("no", true)] {
-            let vars = [both[0], both[1], ("WORDCRAFT_WAYLAND", value)];
+            let vars = [both[0], both[1], ("FOLIO_WAYLAND", value)];
             for setting in [Auto, Wayland, X11] {
-                assert_eq!(x11(setting, &vars), wants_x11, "WORDCRAFT_WAYLAND={value:?} beats {setting:?}");
+                assert_eq!(x11(setting, &vars), wants_x11, "FOLIO_WAYLAND={value:?} beats {setting:?}");
             }
         }
         // Without an X server X11 isn't forced: winit connects to Wayland instead of failing.
@@ -904,17 +904,17 @@ mod tests {
     /// runs only when X11 would be forced.
     #[test]
     fn missing_x11_libraries_leave_the_app_on_wayland() {
-        use wordcraft_ui_egui::DisplayServer::{Auto, Wayland, X11};
+        use folio_ui_egui::DisplayServer::{Auto, Wayland, X11};
         let both = [("DISPLAY", ":0"), ("WAYLAND_DISPLAY", "wayland-0")];
         for (setting, variable) in [(Auto, None), (X11, None), (Wayland, Some("0"))] {
             let env = |name: &str| {
                 both.iter()
                     .find(|(k, _)| *k == name)
                     .map(|(_, v)| (*v).into())
-                    .or_else(|| (name == "WORDCRAFT_WAYLAND").then_some(variable).flatten().map(Into::into))
+                    .or_else(|| (name == "FOLIO_WAYLAND").then_some(variable).flatten().map(Into::into))
             };
             let (x11, why) = uses_x11(setting, env, || Err("libxkbcommon-x11.so.0 could not be loaded".into()));
-            assert!(!x11, "{setting:?} with WORDCRAFT_WAYLAND={variable:?}: {why}");
+            assert!(!x11, "{setting:?} with FOLIO_WAYLAND={variable:?}: {why}");
             assert!(why.contains("native Wayland") && why.contains("libxkbcommon-x11"), "{why}");
         }
         let checked = std::cell::Cell::new(false);
@@ -951,14 +951,14 @@ mod tests {
             let _ = std::fs::OpenOptions::new().write(true).open(unblock);
         });
 
-        let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), Services::default());
+        let mut app = WordApp::new(Session::new(folio_doc::Document::new()), Services::default());
         app.run("text.insert", serde_json::json!({"text": "kept"})).unwrap();
         for p in [&fifo, &zero] {
             let started = std::time::Instant::now();
             open_non_unicode(&mut app, p);
             assert!(started.elapsed() < std::time::Duration::from_secs(5), "{p:?} took {:?}", started.elapsed());
             assert_eq!(app.session.path, None, "{p:?}");
-            assert!(app.session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains("kept"), "{p:?}");
+            assert!(app.session.doc.plain_text(folio_doc::StoryRef::Body).contains("kept"), "{p:?}");
         }
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -1017,10 +1017,10 @@ mod smoke {
             ctx.enable_accesskit();
             let (files, panels) = FileService::new(Wake::new(|| {}));
             let (settings, _) = prefs::open(false, &mut Store::in_memory());
-            let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+            let lang = folio_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
             let host = Arc::new(
-                Host::builder(wordcraft_ui_egui::APP)
-                    .i18n(wordcraft_ui_egui::i18n::catalogs())
+                Host::builder(folio_ui_egui::APP)
+                    .i18n(folio_ui_egui::i18n::catalogs())
                     .files(Arc::new(files))
                     .settings(Arc::new(settings.clone()))
                     .lang(lang.craft_lang())
@@ -1029,13 +1029,13 @@ mod smoke {
             let spec = InstallSpec::new(ShellInfo::current(), Arc::new(SystemWindows))
                 .app_id("in.tervixa.folio")
                 .placement(Arc::new(Mutex::new(Store::in_memory())));
-            embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)).map_err(|e| e.to_string()).unwrap();
+            embed::install(&ctx, spec, &folio_ui_egui::ui_fonts(lang)).map_err(|e| e.to_string()).unwrap();
             let mut frames = Frames::over(ctx.clone());
             frames.screen(egui::vec2(1440.0, 920.0));
             let spool = Spool::new(host.jobs_shared().clone());
             let (intake, sender) = FileIntake::new(Wake::new(|| {}));
             let drops = intake.sender();
-            let session = Session::new(wordcraft_doc::Document::new());
+            let session = Session::new(folio_doc::Document::new());
             let app = WordApp::new(session, services(spool.clone(), intake, false)).with_host(host).with_settings(settings.clone());
             Run {
                 app: App {
@@ -1118,7 +1118,7 @@ mod smoke {
         std::fs::write(&path, "Dropped words").unwrap();
         run.sender.dropped(vec![DroppedFile { path: Some(path), name: "dropped.txt".into(), bytes: None }]);
         run.settle();
-        assert!(run.app.app.session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains("Dropped words"), "the dropped file opened");
+        assert!(run.app.app.session.doc.plain_text(folio_doc::StoryRef::Body).contains("Dropped words"), "the dropped file opened");
         let _ = std::fs::remove_dir_all(dir);
 
         run.app.app.run("text.insert", json!({"text": "unsaved"})).unwrap();
@@ -1176,7 +1176,7 @@ mod smoke {
         let mut run = Run::new();
         run.app.app.start_screen();
         run.settle();
-        let before = run.app.app.session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+        let before = run.app.app.session.doc.plain_text(folio_doc::StoryRef::Body);
         let layout = native_menu::layout(&str::to_owned);
         let about = layout.bar.items().into_iter().find(|item| item.role == Some(ItemRole::About)).unwrap().command.clone();
         run.app.native_menu = Some(NativeMenu::new(Box::new(Selection(vec![Event::Click(about)]))));
@@ -1195,7 +1195,7 @@ mod smoke {
         }]);
         run.settle();
         assert!(run.app.app.dialog_host_mut().is_empty(), "Escape dismisses About");
-        assert_eq!(run.app.app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), before);
+        assert_eq!(run.app.app.session.doc.plain_text(folio_doc::StoryRef::Body), before);
     }
 }
 

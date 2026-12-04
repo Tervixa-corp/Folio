@@ -1,10 +1,10 @@
 //! ODT form controls (ODF 1.3 §13) open as content controls: a drop-down list and a check box
 //! stay what they are when the document is saved as DOCX (`w:sdt`) and as ODT again. The ODT is
-//! original and synthetic, shaped like LibreOffice's.
+//! original and synthetic, shaped like another editor's.
 
-use wordcraft_doc::control::ControlKind;
-use wordcraft_doc::para::InlineObject;
-use wordcraft_engine::io;
+use folio_doc::control::ControlKind;
+use folio_doc::para::InlineObject;
+use folio_engine::io;
 
 fn odt() -> Vec<u8> {
     let content = r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:form="urn:oasis:names:tc:opendocument:xmlns:form:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"><office:body><office:text><office:forms><form:form form:name="Form"><form:listbox form:name="Colour" form:id="c1" form:dropdown="true"><form:option form:label="Red"/><form:option form:label="Green" form:current-selected="true"/></form:listbox><form:checkbox form:name="Agree" form:id="c2" form:current-state="unchecked"/></form:form></office:forms><text:p>Colour: <draw:control draw:control="c1"/> Agree: <draw:control draw:control="c2"/></text:p></office:text></office:body></office:document-content>"#;
@@ -15,7 +15,7 @@ fn odt() -> Vec<u8> {
     z.finish().unwrap()
 }
 
-fn kinds(doc: &wordcraft_doc::Document) -> Vec<&'static str> {
+fn kinds(doc: &folio_doc::Document) -> Vec<&'static str> {
     doc.body
         .iter()
         .filter_map(|b| b.as_para())
@@ -28,7 +28,7 @@ fn kinds(doc: &wordcraft_doc::Document) -> Vec<&'static str> {
 fn odt_form_controls_become_content_controls_everywhere() {
     let doc = io::open_bytes("form.odt", &odt()).unwrap();
     assert_eq!(kinds(&doc), ["dropDown", "checkBox"]);
-    let text: String = doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(wordcraft_doc::para::OBJ, "")).collect();
+    let text: String = doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(folio_doc::para::OBJ, "")).collect();
     assert_eq!(text, "Colour: Green Agree: \u{2610}");
     // DOCX: Word content controls.
     let docx = io::save_bytes("form.docx", &doc).unwrap();

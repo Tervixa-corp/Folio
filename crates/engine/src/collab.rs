@@ -234,7 +234,7 @@ mod native {
     use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
     use serde_json::Value;
-    use wordcraft_doc::Document;
+    use folio_doc::Document;
 
     use super::{
         CollabRole, CollabSnapshot, MAX_FRAME_BYTES, PeerPresence, WireMsg, base64_encode, color_for_peer, is_shared_command, para_and_off,
@@ -1026,7 +1026,7 @@ mod native {
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use serde_json::Value;
-    use wordcraft_doc::Document;
+    use folio_doc::Document;
 
     use super::{CollabRole, CollabSnapshot};
     use crate::doc_state::Selection;
@@ -1089,7 +1089,7 @@ mod tests {
         use std::time::Duration;
 
         use serde_json::json;
-        use wordcraft_doc::{Document, StoryRef};
+        use folio_doc::{Document, StoryRef};
 
         use crate::Session;
 

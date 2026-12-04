@@ -15,7 +15,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::text::TextField;
 use egui::{Color32, Context, Pos2, Sense, Shape, Stroke, Ui, pos2, vec2};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::ink_math::recognise_math;
+use folio_engine::cmd::ink_math::recognise_math;
 
 use super::host::{DialogHooks, Settle, open_with};
 use crate::WordApp;
@@ -198,8 +198,8 @@ fn draw_ink_pad(ui: &mut Ui, strokes: &mut Vec<Vec<[f32; 2]>>, active_stroke: &m
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef, para::InlineObject};
-    use wordcraft_engine::Session;
+    use folio_doc::{Document, StoryRef, para::InlineObject};
+    use folio_engine::Session;
 
     use crate::{Services, WordApp};
 
