@@ -44,13 +44,13 @@ impl ModifyStyleForm {
     fn read(app: &WordApp, id: &str) -> Option<ModifyStyleForm> {
         let st = app.session.doc.styles.get(id)?;
         let rc = app.session.doc.styles.resolve_char(
-            if st.kind == wordcraft_doc::StyleKind::Paragraph { Some(id) } else { None },
-            &wordcraft_doc::CharProps {
-                style: if st.kind == wordcraft_doc::StyleKind::Character { Some(id.into()) } else { None },
+            if st.kind == folio_doc::StyleKind::Paragraph { Some(id) } else { None },
+            &folio_doc::CharProps {
+                style: if st.kind == folio_doc::StyleKind::Character { Some(id.into()) } else { None },
                 ..Default::default()
             },
         );
-        let rp = app.session.doc.styles.resolve_para(&wordcraft_doc::ParaProps { style: Some(id.into()), ..Default::default() });
+        let rp = app.session.doc.styles.resolve_para(&folio_doc::ParaProps { style: Some(id.into()), ..Default::default() });
         Some(ModifyStyleForm {
             id: id.into(),
             name: st.name.clone(),
@@ -59,8 +59,8 @@ impl ModifyStyleForm {
             bold: rc.bold,
             italic: rc.italic,
             color: match rc.color {
-                wordcraft_doc::TextColor::Rgb(c) => c.hex(),
-                wordcraft_doc::TextColor::Auto => "auto".into(),
+                folio_doc::TextColor::Rgb(c) => c.hex(),
+                folio_doc::TextColor::Auto => "auto".into(),
             },
             before: f64::from(rp.space_before),
             after: f64::from(rp.space_after),
@@ -70,7 +70,7 @@ impl ModifyStyleForm {
     /// The `styles.modify` parameters; `font` is the family as the document stores it. An unparsable colour sends none.
     fn params(&self, font: &str) -> Value {
         let mut chr = json!({"font": font, "size": self.size, "bold": self.bold, "italic": self.italic});
-        if let Some(c) = wordcraft_doc::Rgb::parse(&self.color) {
+        if let Some(c) = folio_doc::Rgb::parse(&self.color) {
             chr["color"] = json!({"Rgb": [c.0, c.1, c.2]});
         }
         json!({"style": self.id, "name": self.name, "chr": chr, "para": {"spaceBefore": self.before, "spaceAfter": self.after}})

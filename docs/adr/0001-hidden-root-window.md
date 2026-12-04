@@ -1,9 +1,9 @@
 # The root window hides instead of taking over another document
 
-The first window an app opens is the framework's root window, and the app ends when it closes. WordCraft
+The first window an app opens is the framework's root window, and the app ends when it closes. Folio
 used to keep it open when the user closed it with other document windows open: it switched to another
 window's document and that window disappeared, so the window the user closed stayed and a different one
-vanished (#7752). We decided instead that the root window hides (storytold/craft-libs#584) and adopts
+vanished (#7752). We decided instead that the root window hides (the companion libraries#584) and adopts
 nothing, so the window the user closes is always the one that goes, and the app ends only when the last
 document window closes or the user quits.
 

@@ -25,8 +25,8 @@ struct RenameDraft {
 /// Draws the Selection Pane body.
 pub(super) fn selection(app: &mut WordApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    let items = wordcraft_engine::cmd::objects::selection_pane_items(&app.session);
-    let selected_pos = wordcraft_engine::cmd::objects::selected(&app.session).map(|(p, _)| wordcraft_engine::cmd::pos_json(&p));
+    let items = folio_engine::cmd::objects::selection_pane_items(&app.session);
+    let selected_pos = folio_engine::cmd::objects::selected(&app.session).map(|(p, _)| folio_engine::cmd::pos_json(&p));
     let mut action: Option<Action> = None;
 
     Stack::new().fill_width().show(ui, |ui, cx| {

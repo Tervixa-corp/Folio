@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 
 use image::{DynamicImage, ImageFormat, Rgba, RgbaImage};
 use serde_json::{Value, json};
-use wordcraft_doc::{Pos, para::OBJ};
+use folio_doc::{Pos, para::OBJ};
 
 use super::objects::{base64_decode, place_picture};
 use crate::{CmdError, CmdResult, Session, p};
@@ -465,7 +465,7 @@ pub(super) fn get_addins(s: &mut Session, v: &Value) -> CmdResult {
 // ---------------------------------------------------------------------------
 
 fn encode_png(img: RgbaImage) -> Result<Vec<u8>, CmdError> {
-    wordcraft_geom::picture::encode_format(&DynamicImage::ImageRgba8(img), ImageFormat::Png)
+    folio_geom::picture::encode_format(&DynamicImage::ImageRgba8(img), ImageFormat::Png)
         .map_err(|err| CmdError::Failed(format!("failed to encode PNG: {err}")))
 }
 
@@ -931,7 +931,7 @@ fn raster_tri(img: &mut RgbaImage, pts: [[f32; 2]; 3], color: [u8; 4]) {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::Document;
+    use folio_doc::Document;
 
     use super::{base64_decode, encode_png};
     use crate::Session;

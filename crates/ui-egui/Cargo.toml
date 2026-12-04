@@ -1,9 +1,9 @@
 [package]
-name = "wordcraft-ui-egui"
+name = "folio-ui-egui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft egui front end (Word-style ribbon UI); swappable: nothing below depends on it"
+description = "Folio egui front end (Word-style ribbon UI); swappable: nothing below depends on it"
 
 [lints]
 workspace = true
@@ -17,15 +17,14 @@ craft = { workspace = true, features = [
     "text-find", "web-api", "web-host", "window",
 ] }
 craft-fonts-build = { git = "https://github.com/storytold/craft-libs", rev = "0b8bbaf4c842da2d47de7b3fddd7170ba6115541" }
-wordcraft-geom = { workspace = true, features = ["image"] }
-wordcraft-doc = { workspace = true }
-wordcraft-fonts = { workspace = true }
-wordcraft-layout = { workspace = true }
-wordcraft-render = { workspace = true }
-wordcraft-engine = { workspace = true }
-wordcraft-zotero = { workspace = true }
+folio-geom = { workspace = true, features = ["image"] }
+folio-doc = { workspace = true }
+folio-fonts = { workspace = true }
+folio-layout = { workspace = true }
+folio-render = { workspace = true }
+folio-engine = { workspace = true }
+folio-zotero = { workspace = true }
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }
-egui_extras = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
@@ -61,7 +60,7 @@ js-sys = "0.3"
 cfb = { workspace = true }
 # Producer tests simulate a globally exhausted IME revision allocator through the engine's
 # explicit test-support feature; production builds of this crate never enable it.
-wordcraft-engine = { workspace = true, features = ["test-support"] }
+folio-engine = { workspace = true, features = ["test-support"] }
 # kittest's own dev-dependencies do not propagate their font features. Declare the fonts the
 # interface tests lay out explicitly: default faces plus monochrome emoji fallbacks.
 egui = { workspace = true, features = ["default_fonts", "monochrome_emoji_fonts"] }

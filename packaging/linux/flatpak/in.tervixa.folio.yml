@@ -22,7 +22,7 @@ modules:
       env:
         CRAFT_I18N_DIR: /run/build/folio/craft-i18n
         CRAFT_I18N_REQUIRED: '1'
-        CRAFT_PROOF_EMBED: '1'
+        CRAFT_PROOF_EMBED: 'en'
     build-commands:
       - cargo build --release --offline -p folio -p folio-cli
       - install -Dm755 target/release/folio /app/bin/folio

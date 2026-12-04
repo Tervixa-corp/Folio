@@ -1,11 +1,11 @@
 //! App-owned nightly profile fences; no stable fallback, migration or process environment changes.
 //!
-//! WordCraft keeps all of its user state in one settings folder (`wordcraft_control_key::settings_dir`):
+//! Folio keeps all of its user state in one settings folder (`folio_control_key::settings_dir`):
 //! `config.toml`, `window.json`, `logs/`, `recovery/`, `fonts/`, `Templates/`,
 //! `custom-dictionary.txt` and the control token files. The suite's shared font store
 //! (`Craft Fonts` / `craft-fonts`, which also holds installed Language packs) is the one other
 //! per-user folder the app writes, and Nightly points it at the profile too
-//! (`wordcraft_engine::packs::use_font_store_in`). Every stable location of either is fenced here.
+//! (`folio_engine::packs::use_font_store_in`). Every stable location of either is fenced here.
 
 use std::ffi::OsString;
 
@@ -108,20 +108,17 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
             for key in ["APPDATA", "LOCALAPPDATA"] {
                 let base = required_base(env, key)?;
                 roots.push(base.join("Folio"));
-                roots.push(base.join("WordCraft"));
             }
             // The suite's shared font store and the installers' default per-user and per-machine folders.
             roots.push(required_base(env, "LOCALAPPDATA")?.join("Craft Fonts"));
             let local = required_base(env, "LOCALAPPDATA")?;
             roots.push(local.join("Programs").join("Folio"));
             roots.push(local.join("Programs").join("Tervixa").join("Folio"));
-            roots.push(local.join("Programs").join("ArtCraft").join("WordCraft"));
             for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
                 if let Some(base) = env(key).filter(|v| !v.is_empty()) {
                     let base_path = absolute(PathBuf::from(base), key)?;
                     roots.push(base_path.join("Folio"));
                     roots.push(base_path.join("Tervixa").join("Folio"));
-                    roots.push(base_path.join("ArtCraft").join("WordCraft"));
                 }
             }
             roots
@@ -133,18 +130,16 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
             {
                 let base = xdg_base(env, key, fallback)?;
                 roots.push(base.join("folio"));
-                roots.push(base.join("wordcraft"));
             }
             // The shared font store (fonts and Language packs) and the native packages' locations.
             roots.push(xdg_base(env, "XDG_DATA_HOME", ".local/share")?.join("craft-fonts"));
             roots.extend(
-                ["/usr/bin/folio", "/usr/local/bin/folio", "/opt/folio", "/usr/bin/wordcraft", "/usr/local/bin/wordcraft", "/opt/wordcraft"]
+                ["/usr/bin/folio", "/usr/local/bin/folio", "/opt/folio"]
                     .map(PathBuf::from),
             );
             // The stable Flatpak keeps its data in its own per-app folder.
             let home = required_base(env, "HOME")?;
             roots.push(home.join(".var/app/in.tervixa.folio"));
-            roots.push(home.join(".var/app/ai.storyteller.wordcraft"));
             roots
         }
         Platform::Mac => {
@@ -159,15 +154,7 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
                 library.join("Saved Application State/in.tervixa.folio.savedState"),
                 home.join("Applications/Folio.app"),
                 PathBuf::from("/Applications/Folio.app"),
-                library.join("Application Support/WordCraft"),
-                library.join("Caches/WordCraft"),
-                library.join("Caches/ai.storyteller.wordcraft"),
-                library.join("Preferences/WordCraft"),
-                library.join("Preferences/ai.storyteller.wordcraft.plist"),
-                library.join("Saved Application State/ai.storyteller.wordcraft.savedState"),
                 library.join("Application Support/Craft Fonts"),
-                home.join("Applications/WordCraft.app"),
-                PathBuf::from("/Applications/WordCraft.app"),
             ]
         }
     };
@@ -232,8 +219,8 @@ fn validate_for(
     if env("FOLIO_PROFILE_DIR").is_some_and(|v| !v.is_empty()) {
         return Err("nightly-v1 cannot be combined with FOLIO_PROFILE_DIR".into());
     }
-    if env("WORDCRAFT_PROFILE_DIR").is_some_and(|v| !v.is_empty()) {
-        return Err("nightly-v1 cannot be combined with WORDCRAFT_PROFILE_DIR".into());
+    if env("FOLIO_PROFILE_DIR").is_some_and(|v| !v.is_empty()) {
+        return Err("nightly-v1 cannot be combined with FOLIO_PROFILE_DIR".into());
     }
     // These rows are native tar/app-bundle launches, not a Flatpak package. Inheriting a Flatpak
     // runtime could point another profile at the stable app's token files; the nightly Flatpak
@@ -289,7 +276,7 @@ mod tests {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let root = loop {
                 let candidate =
-                    std::env::temp_dir().join(format!("wordcraft-profile-policy-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+                    std::env::temp_dir().join(format!("folio-profile-policy-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
                 match std::fs::create_dir(&candidate) {
                     Ok(()) => break std::fs::canonicalize(candidate).unwrap(),
                     Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -297,7 +284,7 @@ mod tests {
                 }
             };
             let home = root.join("home");
-            let exe = root.join("install/wordcraft");
+            let exe = root.join("install/folio");
             std::fs::create_dir_all(&home).unwrap();
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(&exe, b"fixture executable, never run").unwrap();
@@ -346,7 +333,7 @@ mod tests {
             fixture.env.insert(key.into(), fixture.root.join(key).into_os_string());
         }
         for key in ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"] {
-            let stable = PathBuf::from(fixture.get(key).unwrap()).join("wordcraft");
+            let stable = PathBuf::from(fixture.get(key).unwrap()).join("folio");
             std::fs::create_dir_all(&stable).unwrap();
             std::fs::write(stable.join("stable-sentinel"), b"stable bytes").unwrap();
             for candidate in [stable.clone(), stable.join("nightly"), stable.parent().unwrap().to_path_buf()] {
@@ -359,11 +346,11 @@ mod tests {
         for candidate in [fonts.clone(), fonts.join("nightly")] {
             assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("overlap"));
         }
-        for package in ["/usr/bin/wordcraft", "/usr/local/bin/wordcraft", "/opt/wordcraft"] {
+        for package in ["/usr/bin/folio", "/usr/local/bin/folio", "/opt/folio"] {
             assert!(fixture.check(Platform::Linux, &PathBuf::from(package)).is_err());
         }
         let data = PathBuf::from(fixture.get("XDG_DATA_HOME").unwrap());
-        let nightly = data.join("ArtCraftLauncher/nightly/profiles/wordcraft");
+        let nightly = data.join("TervixaLauncher/nightly/profiles/folio");
         assert_eq!(fixture.check(Platform::Linux, &nightly).unwrap(), nightly);
         assert_eq!(std::fs::read_dir(nightly).unwrap().count(), 0);
     }
@@ -371,31 +358,31 @@ mod tests {
     #[test]
     fn linux_fences_the_stable_flatpak_data_folder() {
         let fixture = Fixture::new();
-        let flatpak = fixture.home().join(".var/app/ai.storyteller.wordcraft");
+        let flatpak = fixture.home().join(".var/app/in.tervixa.folio");
         for candidate in [flatpak.clone(), flatpak.join("data/nightly")] {
             assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("overlap"));
         }
         assert!(!flatpak.exists());
-        assert!(fixture.check(Platform::Linux, &fixture.home().join(".var/app/ai.storyteller.launcher/nightly")).is_ok());
+        assert!(fixture.check(Platform::Linux, &fixture.home().join(".var/app/com.example.launcher/nightly")).is_ok());
         // Inside the Nightly Flatpak, XDG_DATA_HOME is this app's own persistent data folder, so
         // the launcher's profile lands there rather than on the discarded sandbox home.
-        let nightly = fixture.home().join(".var/app/ai.storyteller.wordcraft.nightly/data/wordcraft-nightly");
+        let nightly = fixture.home().join(".var/app/in.tervixa.folio.nightly/data/folio-nightly");
         assert_eq!(fixture.check(Platform::Linux, &nightly).unwrap(), nightly);
     }
 
     #[test]
     fn mac_fences_the_app_library_subtrees_the_shared_font_store_and_the_whole_bundle() {
         let mut fixture = Fixture::new();
-        fixture.exe = fixture.root.join("install/WordCraft Nightly.app/Contents/MacOS/WordCraft");
+        fixture.exe = fixture.root.join("install/Folio Nightly.app/Contents/MacOS/Folio");
         std::fs::create_dir_all(fixture.exe.parent().unwrap()).unwrap();
         std::fs::write(&fixture.exe, b"fixture executable, never run").unwrap();
         let library = fixture.home().join("Library");
         for suffix in [
-            "Application Support/WordCraft",
-            "Caches/WordCraft",
-            "Caches/ai.storyteller.wordcraft",
-            "Preferences/WordCraft",
-            "Saved Application State/ai.storyteller.wordcraft.savedState",
+            "Application Support/Folio",
+            "Caches/Folio",
+            "Caches/in.tervixa.folio",
+            "Preferences/Folio",
+            "Saved Application State/in.tervixa.folio.savedState",
             "Application Support/Craft Fonts",
         ] {
             let stable = library.join(suffix);
@@ -405,7 +392,7 @@ mod tests {
         let inside_resources = fixture.exe.parent().unwrap().parent().unwrap().join("Resources/profile");
         assert!(fixture.check(Platform::Mac, &inside_resources).unwrap_err().contains("overlap"));
         assert!(!inside_resources.exists());
-        let valid = library.join("Application Support/ArtCraftLauncher/nightly/profiles/wordcraft");
+        let valid = library.join("Application Support/TervixaLauncher/nightly/profiles/folio");
         assert_eq!(fixture.check(Platform::Mac, &valid).unwrap(), valid);
     }
 
@@ -414,7 +401,7 @@ mod tests {
         let fixture = Fixture::new();
         let mut fixture = fixture;
         for key in ["APPDATA", "LOCALAPPDATA"] {
-            let stable = PathBuf::from(fixture.get(key).unwrap()).join("WordCraft");
+            let stable = PathBuf::from(fixture.get(key).unwrap()).join("Folio");
             assert!(fixture.check(Platform::Windows, &stable.join("nightly")).unwrap_err().contains("overlap"));
             assert!(!stable.exists());
         }
@@ -422,27 +409,27 @@ mod tests {
         assert!(fixture.check(Platform::Windows, &fonts.join("nightly")).unwrap_err().contains("overlap"));
         assert!(fixture.check(Platform::Windows, &fixture.exe.parent().unwrap().join("profile")).is_err());
         let local = PathBuf::from(fixture.get("LOCALAPPDATA").unwrap());
-        let per_user = local.join("Programs").join("ArtCraft").join("WordCraft");
+        let per_user = local.join("Programs").join("Tervixa").join("Folio");
         assert!(fixture.check(Platform::Windows, &per_user.join("nightly")).unwrap_err().contains("overlap"));
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             let base = fixture.root.join(format!("machine {key}"));
             fixture.env.insert(key.into(), base.clone().into_os_string());
-            let machine = base.join("ArtCraft").join("WordCraft");
+            let machine = base.join("Tervixa").join("Folio");
             assert!(fixture.check(Platform::Windows, &machine.join("nightly")).unwrap_err().contains("overlap"));
             assert!(!machine.exists());
         }
-        let sibling = local.join("Programs").join("ArtCraft").join("ArtCraftLauncher").join("nightly").join("wordcraft");
-        assert!(fixture.check(Platform::Windows, &sibling).is_ok(), "the Launcher's own Programs sibling is not WordCraft's install");
+        let sibling = local.join("Programs").join("Tervixa").join("TervixaLauncher").join("nightly").join("folio");
+        assert!(fixture.check(Platform::Windows, &sibling).is_ok(), "the Launcher's own Programs sibling is not Folio's install");
     }
 
     #[test]
     fn overlap_check_handles_ancestor_descendant_and_prefix_lookalikes() {
         let fixture = Fixture::new();
-        let root = fixture.home().join("nightly/profiles/wordcraft");
+        let root = fixture.home().join("nightly/profiles/folio");
         for platform in [Platform::Windows, Platform::Linux, Platform::Mac] {
             assert!(overlaps(&root, &root.join("recovery"), platform));
             assert!(overlaps(&root.join("recovery"), &root, platform));
-            assert!(!overlaps(&root, &root.with_file_name("wordcraft-other"), platform));
+            assert!(!overlaps(&root, &root.with_file_name("folio-other"), platform));
         }
     }
 
@@ -450,7 +437,7 @@ mod tests {
     #[test]
     fn recovery_and_entry_aliases_cannot_leave_the_profile_and_stable_bytes_stay_untouched() {
         let fixture = Fixture::new();
-        let stable = fixture.home().join(".config/wordcraft/recovery");
+        let stable = fixture.home().join(".config/folio/recovery");
         std::fs::create_dir_all(&stable).unwrap();
         std::fs::write(stable.join("stable-autosave"), b"stable recovery bytes").unwrap();
         for (index, target) in [stable.clone(), fixture.root.join("missing recovery target")].into_iter().enumerate() {
@@ -496,14 +483,14 @@ mod tests {
     #[test]
     fn ambiguous_environment_and_non_native_sandbox_are_refused_before_creation() {
         let mut fixture = Fixture::new();
-        let candidate = fixture.home().join("nightly/profiles/wordcraft");
+        let candidate = fixture.home().join("nightly/profiles/folio");
         fixture.env.insert("XDG_CACHE_HOME".into(), "relative/cache".into());
         assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("absolute"));
         fixture.env.remove("XDG_CACHE_HOME");
-        fixture.env.insert("WORDCRAFT_PROFILE_DIR".into(), fixture.home().join("custom-stable").into_os_string());
-        assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("WORDCRAFT_PROFILE_DIR"));
-        fixture.env.remove("WORDCRAFT_PROFILE_DIR");
-        fixture.env.insert("FLATPAK_ID".into(), "ai.storyteller.wordcraft".into());
+        fixture.env.insert("FOLIO_PROFILE_DIR".into(), fixture.home().join("custom-stable").into_os_string());
+        assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("FOLIO_PROFILE_DIR"));
+        fixture.env.remove("FOLIO_PROFILE_DIR");
+        fixture.env.insert("FLATPAK_ID".into(), "in.tervixa.folio".into());
         assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("Flatpak"));
         fixture.env.remove("FLATPAK_ID");
         // The nightly Flatpak is the one sandbox this build ships in, so its own id is accepted.
@@ -537,7 +524,7 @@ mod tests {
         );
         assert!(result.unwrap_err().contains("not writable"));
         assert_eq!(calls.get(), 1);
-        assert!(!fixture.home().join(".config/wordcraft").exists());
+        assert!(!fixture.home().join(".config/folio").exists());
     }
 
     #[cfg(unix)]
@@ -545,7 +532,7 @@ mod tests {
     fn symlink_and_dangling_aliases_cannot_create_or_modify_stable_data() {
         use std::os::unix::fs::symlink;
         let fixture = Fixture::new();
-        let stable = fixture.home().join(".config/wordcraft");
+        let stable = fixture.home().join(".config/folio");
         std::fs::create_dir_all(&stable).unwrap();
         std::fs::write(stable.join("sentinel"), b"untouched").unwrap();
         let alias = fixture.home().join("alias");

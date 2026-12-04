@@ -2,7 +2,7 @@
 
 use craft::menu::{CommandRef, Gate, Item, ItemRole, Layout, LayoutOptions, Menu, MenuBar, MenuRole, NativeMenu, mac_layout};
 use serde_json::json;
-use wordcraft_ui_egui::{WordApp, i18n};
+use folio_ui_egui::{WordApp, i18n};
 
 const APP_NAME: &str = "Folio";
 const ABOUT: &str = "About Folio";
@@ -11,10 +11,10 @@ const ABOUT: &str = "About Folio";
 pub(super) fn layout(tr: &dyn Fn(&'static str) -> String) -> Layout {
     let about = Item::new(CommandRef::with_params("ui.dialog", json!({"name": "about"})), tr(ABOUT)).role(ItemRole::About);
     let bar = MenuBar::new(vec![Menu::new(APP_NAME, vec![about.into()]).role(MenuRole::App)]);
-    // `mac_layout` words About as the template; WordCraft's catalogs translate the whole label.
+    // `mac_layout` words About as the template; Folio's catalogs translate the whole label.
     let label = |s: &'static str| tr(if s == "About {app}" { ABOUT } else { s });
     let mut layout = mac_layout(&bar, &LayoutOptions::new(APP_NAME).label(&label));
-    // WordCraft's document menus live in its ribbon; keep only the application menu.
+    // Folio's document menus live in its ribbon; keep only the application menu.
     layout.bar.menus.retain(|menu| menu.role == MenuRole::App);
     layout
 }

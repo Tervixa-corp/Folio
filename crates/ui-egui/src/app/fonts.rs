@@ -20,7 +20,7 @@ pub static CRAFT_FONTS: &[EmbeddedFace] = include!(concat!(env!("OUT_DIR"), "/cr
 /// and installed system fonts loaded on demand where the platform has them.
 pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
     let codes: Vec<&str> = Lang::all().map(Lang::code).collect();
-    let os_locale = wordcraft_engine::system_locale();
+    let os_locale = folio_engine::system_locale();
     let fonts = UiFonts::new(&I18nScripts).craft_faces(CRAFT_FONTS).languages(&codes).ui_language(lang.code());
     let fonts = match os_locale {
         Some(locale) => fonts.os_locale(locale),
@@ -43,7 +43,7 @@ const MAX_FALLBACK_BYTES: usize = 16 << 20;
 /// user-added font covers still draws in file names, comments and search results.
 #[cfg(test)]
 pub fn add_document_fallbacks(stack: &mut Stack) {
-    let db = wordcraft_fonts::FontDb::global();
+    let db = folio_fonts::FontDb::global();
     let families = [FontRef::proportional(), FontRef::named("medium"), FontRef::named("semibold")];
     for sample in FALLBACK_SAMPLES {
         let Some(f) = db.fallback_for(sample, u32::MAX) else { continue };
@@ -69,7 +69,7 @@ pub fn install_ui_fonts(ctx: &egui::Context, lang: Lang) -> Stack {
     stack.install(ctx);
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let os_locale = wordcraft_engine::system_locale();
+        let os_locale = folio_engine::system_locale();
         OnDemandFonts::new(Arc::new(SystemCandidates), han_for_locale(lang.code(), os_locale)).install(ctx);
     }
     stack
@@ -79,7 +79,7 @@ impl WordApp {
     /// Fonts were added or removed (a command, the web shell loading stored fonts): lay out
     /// again and refresh the font lists and their previews.
     pub(crate) fn watch_fonts(&mut self, ctx: &egui::Context) {
-        let db = wordcraft_fonts::FontDb::global();
+        let db = folio_fonts::FontDb::global();
         let generation = db.generation();
         if generation == self.font_generation {
             return;

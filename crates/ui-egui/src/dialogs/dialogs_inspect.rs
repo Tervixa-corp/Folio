@@ -249,8 +249,8 @@ impl StackDialog for CompatibilityDialog {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::Document;
-    use wordcraft_engine::Session;
+    use folio_doc::Document;
+    use folio_engine::Session;
 
     use crate::WordApp;
 

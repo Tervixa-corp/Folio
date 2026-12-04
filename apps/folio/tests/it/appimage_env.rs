@@ -1,4 +1,4 @@
-//! A WordCraft started by an AppImage app inherits that app's `APPIMAGE`, which the self-update
+//! A Folio started by an AppImage app inherits that app's `APPIMAGE`, which the self-update
 //! would take for this copy's file and replace (#5653). The real program, started both ways.
 
 use std::ffi::OsString;
@@ -15,7 +15,7 @@ struct Tmp(PathBuf);
 impl Tmp {
     /// An empty folder named after `test` and this process, made afresh.
     fn new(test: &str) -> Tmp {
-        let dir = std::env::temp_dir().join(format!("wordcraft-appimage-it-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("folio-appimage-it-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Tmp(dir)
@@ -42,8 +42,8 @@ fn app(args: &[OsString], appimage: &Path, appdir: &Path) -> Output {
         .env_remove("DISPLAY")
         .env_remove("WAYLAND_DISPLAY")
         .env_remove("WAYLAND_SOCKET")
-        .env_remove("WORDCRAFT_CONTROL_PORT")
-        .env("WORDCRAFT_NO_PREFS", "1")
+        .env_remove("FOLIO_CONTROL_PORT")
+        .env("FOLIO_NO_PREFS", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -54,7 +54,7 @@ fn app(args: &[OsString], appimage: &Path, appdir: &Path) -> Output {
     while child.try_wait().unwrap().is_none() {
         if Instant::now() > deadline {
             let _ = child.kill();
-            panic!("wordcraft {args:?} was still running after 30 s");
+            panic!("folio {args:?} was still running after 30 s");
         }
         std::thread::sleep(Duration::from_millis(50));
     }
@@ -91,7 +91,7 @@ fn starting_over_keeps_the_arguments() {
 fn its_own_images_variables_stay() {
     let exe = Path::new(env!("CARGO_BIN_EXE_folio")).canonicalize().unwrap();
     let mount = exe.parent().unwrap();
-    let out = app(&["--version".into()], &mount.join("WordCraft.AppImage"), mount);
+    let out = app(&["--version".into()], &mount.join("Folio.AppImage"), mount);
     let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     assert!(out.status.success(), "status {:?}, stderr: {stderr}", out.status);
     assert!(stdout.starts_with("folio "), "stdout: {stdout}");

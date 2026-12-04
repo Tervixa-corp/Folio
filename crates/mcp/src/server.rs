@@ -1,5 +1,5 @@
-//! WordCraft's MCP server: the shared `craft_mcp_server` core (JSON-RPC framing, the lifecycle,
-//! `tools/*` and `resources/*`) around WordCraft's own tools, resources and instructions.
+//! Folio's MCP server: the shared `craft_mcp_server` core (JSON-RPC framing, the lifecycle,
+//! `tools/*` and `resources/*`) around Folio's own tools, resources and instructions.
 
 #[cfg(test)]
 use std::io::Read;
@@ -14,7 +14,7 @@ use crate::tools::{call_tool, tool_definitions};
 /// The MCP revision we implement.
 pub use craft_mcp_server::PROTOCOL_VERSION;
 
-const INSTRUCTIONS: &str = "Folio is a word processor by Tervixa Corp (Microsoft Word compatible). Every action is a command: find ids and \
+const INSTRUCTIONS: &str = "Folio is a word processor by Tervixa Corp (Word compatible). Every action is a command: find ids and \
 parameters with list_commands and run them with execute (or several with batch). Positions are \
 {story:\"body\", path:[block,(row,cell,block)...], off:byteOffset}. Typical flow: new_document → type_text \
 \"Hello\" → execute text.newParagraph → execute para.style {style:\"Heading 1\"} → select_text {text:\"Hello\"} → \
@@ -24,8 +24,8 @@ list_documents gives their ids, and `doc` on execute, batch and the other docume
 without switching.";
 
 /// Resource URIs.
-pub const DOC_URI: &str = "wordcraft://document";
-pub const COMMANDS_URI: &str = "wordcraft://commands";
+pub const DOC_URI: &str = "folio://document";
+pub const COMMANDS_URI: &str = "folio://commands";
 
 /// Longest request line accepted on stdin.
 pub const MAX_REQUEST_LINE: usize = 1 << 20;
@@ -72,12 +72,12 @@ pub(crate) fn read_bounded_line(reader: &mut impl BufRead, max: usize) -> std::i
     String::from_utf8(buf).map(BoundedLine::Line).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-/// WordCraft's tools, resources and instructions over one backend, for the shared server.
-struct WordcraftTools {
+/// Folio's tools, resources and instructions over one backend, for the shared server.
+struct FolioTools {
     backend: Box<dyn Backend>,
 }
 
-impl Tools for WordcraftTools {
+impl Tools for FolioTools {
     fn instructions(&self) -> String {
         format!(
             "{INSTRUCTIONS} Backend: {}. Folio by Tervixa Forge · https://tervixa.in · https://github.com/Tervixa-corp/Folio",
@@ -119,7 +119,7 @@ impl Tools for WordcraftTools {
 
 /// An MCP server bound to one backend.
 pub struct Server {
-    inner: craft_mcp_server::Server<WordcraftTools>,
+    inner: craft_mcp_server::Server<FolioTools>,
 }
 
 impl Server {
@@ -131,7 +131,7 @@ impl Server {
             tool_errors_as_results: true,
             strict_request_ids: true,
         };
-        Self { inner: craft_mcp_server::Server::new(info, WordcraftTools { backend }).with_options(options) }
+        Self { inner: craft_mcp_server::Server::new(info, FolioTools { backend }).with_options(options) }
     }
 
     pub fn backend(&mut self) -> &mut dyn Backend {

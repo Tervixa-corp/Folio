@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
-use wordcraft_doc::para::InlineObject;
-use wordcraft_doc::{Comment, Paragraph, PartKind, Pos, StoryRef, para_block};
+use folio_doc::para::InlineObject;
+use folio_doc::{Comment, Paragraph, PartKind, Pos, StoryRef, para_block};
 
 use super::{fmt_revisions, now_iso, pos_json, sel_result};
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -37,7 +37,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("review.editComment", "Edit Comment", "Review › Comments", edit_comment)
             .params(r#"{"id": non-negative 32-bit JSON integer, "text": string}"#)
             .when(comments_change),
-        CommandSpec::new("review.deleteComment", "Delete", "Review › Comments", delete_comment).params(r#"{"id"?: non-negative 32-bit JSON integer (omit to use the caret), "all"?: bool}"#),
+        CommandSpec::new("review.deleteComment", "Delete", "Review › Comments", delete_comment).params(
+            r#"{"id"?: non-negative 32-bit JSON integer (omit to use the caret), "all"?: bool (every comment), "resolved"?: bool (every resolved comment, with its replies; wins over all)}"#,
+        ),
         CommandSpec::new("review.resolveComment", "Resolve", "Review › Comments", |s, v| {
             validate_comment_id(v)?;
             let id = p::u64(v, "id").map(|x| x as u32).or_else(|| comment_at_caret(s)).ok_or_else(|| CmdError::Params("`id` required".into()))?;
@@ -115,11 +117,11 @@ pub fn specs() -> Vec<CommandSpec> {
                 return Err(CmdError::Params("no word".into()));
             }
             // The same rule as loading the dictionary file, so a word added is never dropped later.
-            if wordcraft_proof::custom_word(&w).is_none() {
-                let max = wordcraft_proof::MAX_CUSTOM_WORD_CHARS;
+            if folio_proof::custom_word(&w).is_none() {
+                let max = folio_proof::MAX_CUSTOM_WORD_CHARS;
                 return Err(CmdError::Params(format!("{w:?} isn't a single word of at most {max} characters")));
             }
-            wordcraft_proof::add_word(w.trim());
+            folio_proof::add_word(w.trim());
             s.persist_user_dictionary(&[]);
             s.relayout();
             Ok(json!({"added": w}))
@@ -135,7 +137,7 @@ pub fn specs() -> Vec<CommandSpec> {
             };
             // For this session only, as in Word: not added to (or saved with) the dictionary.
             if !w.trim().is_empty() {
-                wordcraft_proof::ignore_word(w.trim());
+                folio_proof::ignore_word(w.trim());
             }
             s.relayout();
             Ok(json!({"ignored": w}))

@@ -11,7 +11,7 @@ use craft::ui::pickers::{IconPicker, IconPickerGroup, IconPickerGroups, IconPick
 use craft::ui::primitives::{Glyph, IconSpec};
 use craft::ui::runtime::env::{Env, Label};
 use serde::{Deserialize, Serialize};
-use wordcraft_render::icon_lib::{self, Category};
+use folio_render::icon_lib::{self, Category};
 
 use super::host::{Asks, DialogHooks, Settle, WordForm, open_form, open_with};
 use super::{Value, WordApp};
@@ -20,20 +20,20 @@ use serde_json::json;
 
 /// The innermost bookmark around the caret, which the Bookmark dialog opens on (as Word does);
 /// empty when the caret is in none.
-pub(super) fn bookmark_at_caret(s: &wordcraft_engine::Session) -> String {
+pub(super) fn bookmark_at_caret(s: &folio_engine::Session) -> String {
     let at = &s.sel.focus;
     s.doc
         .bookmarks()
         .into_iter()
         .rev()
-        .find(|(name, start)| !name.starts_with('_') && start <= at && *at <= wordcraft_engine::cmd::insert::bookmark_span(&s.doc, name, start).1)
+        .find(|(name, start)| !name.starts_with('_') && start <= at && *at <= folio_engine::cmd::insert::bookmark_span(&s.doc, name, start).1)
         .map(|(name, _)| name)
         .unwrap_or_default()
 }
 
 /// The bookmarks the Bookmark dialog lists: by name or in document order, the hidden ones
 /// (`_Toc…`, `_Ref…`) only when asked for.
-pub(super) fn bookmark_names(doc: &wordcraft_doc::Document, by_location: bool, hidden: bool) -> Vec<String> {
+pub(super) fn bookmark_names(doc: &folio_doc::Document, by_location: bool, hidden: bool) -> Vec<String> {
     let mut names: Vec<String> = doc.bookmarks().into_iter().map(|(n, _)| n).filter(|n| hidden || !n.starts_with('_')).collect();
     if !by_location {
         names.sort_by_key(|n| n.to_lowercase());
@@ -98,7 +98,7 @@ impl StackDialog for BookmarkDialog {
 
     fn confirm(&mut self, _ctx: &egui::Context) -> Option<Self::Result> {
         let name = self.name.trim();
-        if !wordcraft_engine::cmd::insert::bookmark_name_ok(name) {
+        if !folio_engine::cmd::insert::bookmark_name_ok(name) {
             return None;
         }
         Some(Some(name.to_string()))
@@ -111,7 +111,7 @@ impl StackDialog for BookmarkDialog {
         let mut list = ListManager::new(Label::from(tl!("Bookmark")), Label::from(tl!("Bookmark name:")), entries, Self::actions(&words))
             .empty(Label::from(tl!("The document has no bookmarks yet.")))
             .name_box(Bind::bound(name))
-            .name_check(|n| wordcraft_engine::cmd::insert::bookmark_name_ok(n.trim()))
+            .name_check(|n| folio_engine::cmd::insert::bookmark_name_ok(n.trim()))
             .under_list(move |ui| {
                 RadioGroup::new(Label::from(tl!("Sort by:")), Bind::bound(&mut *by_location)).show(ui, |ui, _| {
                     Stack::new().show(ui, |ui, cx| {

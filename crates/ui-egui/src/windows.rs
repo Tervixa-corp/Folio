@@ -36,8 +36,8 @@ use craft::ui::style::StyleCx;
 use craft::window::{Document, WindowId, WindowList, WindowMenu};
 use egui::ViewportId;
 use serde_json::{Value, json};
-use wordcraft_engine::WindowView;
-use wordcraft_engine::cmd::view::OtherWindow;
+use folio_engine::WindowView;
+use folio_engine::cmd::view::OtherWindow;
 
 use crate::{WordApp, documents, window_geometry::MIN_SIZE, window_ui::WindowUi};
 
@@ -68,7 +68,7 @@ mod channel_title_tests {
 
 /// The id of the container that shows window `id`; the window host names its viewport by it.
 fn window_container_id(id: WindowId) -> egui::Id {
-    egui::Id::unique(("wordcraft.window", id.get()))
+    egui::Id::unique(("folio.window", id.get()))
 }
 
 /// An open window.
@@ -493,7 +493,7 @@ impl WordApp {
         title(&name, self.session.dirty)
     }
 
-    /// The title of window `id` as `menu` gives it; `WordCraft` for a window with no document.
+    /// The title of window `id` as `menu` gives it; `Folio` for a window with no document.
     fn title_in(menu: &WindowMenu, id: WindowId) -> String {
         match menu.get(id).filter(|e| !e.title.is_empty()) {
             Some(e) => title(&e.title, e.dirty),

@@ -91,7 +91,7 @@ pub(crate) fn civil(t: i64) -> Civil {
 mod tests {
     use super::metadata;
     use crate::options::PdfOptions;
-    use wordcraft_doc::Document;
+    use folio_doc::Document;
 
     #[test]
     fn pdf_metadata_identifies_folio() {

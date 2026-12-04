@@ -1,9 +1,9 @@
 [package]
-name = "wordcraft-docbin"
+name = "folio-docbin"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WordCraft reader for the Word 97-2003 binary file format (.doc, [MS-DOC])"
+description = "Folio reader for the Word 97-2003 binary file format (.doc, [MS-DOC])"
 
 [lints]
 workspace = true
@@ -11,10 +11,10 @@ workspace = true
 [dependencies]
 craft-doc-binary = { workspace = true }
 craft-wordmodel = { workspace = true }
-wordcraft-doc = { workspace = true }
+folio-doc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-wordcraft-doc = { workspace = true, features = ["test-support"] }
+folio-doc = { workspace = true, features = ["test-support"] }
 cfb = { workspace = true }

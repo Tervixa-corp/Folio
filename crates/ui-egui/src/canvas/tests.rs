@@ -22,7 +22,7 @@ mod overlays;
 /// request the page is the document's own again.
 #[test]
 fn the_page_shows_the_table_the_grid_previews() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Lanterns")), crate::Services::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Lanterns")), crate::Services::default());
     let cells = |l: &DocLayout| l.index.keys().filter(|(st, p)| *st == StoryRef::Body && p.0.len() == 4).count();
     let (doc, rev) = (app.session.doc.clone(), app.session.rev());
     app.canvas.table_preview = Some((2, 3));
@@ -40,11 +40,11 @@ fn the_page_shows_the_table_the_grid_previews() {
 /// table moves "Kites" down a block, so the document's own block there is not its paragraph.
 #[test]
 fn the_previewed_pages_are_drawn_from_the_previewed_document() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Lanterns\nKites")), crate::Services::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Lanterns\nKites")), crate::Services::default());
     app.session.run("caret.end", &json!({})).unwrap();
     app.canvas.table_preview = Some((2, 2));
     let layout = shown_layout(&mut app);
-    let text = |doc: &wordcraft_doc::Document, story, path| doc.para(story, path).map(|p| p.text.clone());
+    let text = |doc: &folio_doc::Document, story, path| doc.para(story, path).map(|p| p.text.clone());
     let mut kites = 0;
     for it in layout.pages.iter().flat_map(|p| &p.items) {
         let Placed::Lines { story, path, .. } = it else { continue };
@@ -62,8 +62,8 @@ fn the_previewed_pages_are_drawn_from_the_previewed_document() {
 /// moved in the preview's layout.
 #[test]
 fn the_preview_draws_the_copy_caret_and_selection() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Lanterns\nKites")), crate::Services::default());
-    app.session.sel = wordcraft_engine::Selection { anchor: Pos::body(0, 3), focus: Pos::body(1, 2) };
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Lanterns\nKites")), crate::Services::default());
+    app.session.sel = folio_engine::Selection { anchor: Pos::body(0, 3), focus: Pos::body(1, 2) };
     app.canvas.table_preview = Some((2, 2));
     let layout = shown_layout(&mut app);
     let sel = preview_sel(&app).expect("the preview's selection").clone();
@@ -81,7 +81,7 @@ fn the_preview_draws_the_copy_caret_and_selection() {
 /// view's width.
 #[test]
 fn the_preview_follows_the_caret_and_the_view() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Lanterns\nKites")), crate::Services::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Lanterns\nKites")), crate::Services::default());
     let tables =
         |l: &DocLayout| l.index.keys().filter(|(st, p)| *st == StoryRef::Body && p.0.len() == 4).map(|(_, p)| p.0[0]).collect::<HashSet<u32>>();
     app.session.run("caret.docEnd", &json!({})).unwrap();
@@ -93,7 +93,7 @@ fn the_preview_follows_the_caret_and_the_view() {
     assert_ne!(at_start, at_end, "the caret moved: so did the table");
     let (_, _, fresh) = app.session.preview_layout("insert.table", &json!({"rows": 2, "cols": 2})).unwrap();
     assert_eq!(at_start, tables(&fresh));
-    app.session.view.mode = wordcraft_layout::ViewMode::Web;
+    app.session.view.mode = folio_layout::ViewMode::Web;
     app.session.view.web_width = 300.0;
     app.canvas.table_preview = Some((2, 2));
     let web = shown_layout(&mut app);
@@ -103,16 +103,16 @@ fn the_preview_follows_the_caret_and_the_view() {
 /// #2545: notes belong to the body editing context, not the faded header/footer context.
 #[test]
 fn editing_notes_keeps_the_body_and_active_note_opaque() {
-    use wordcraft_layout::display::{Draw, page_display};
+    use folio_layout::display::{Draw, page_display};
     for command in ["references.footnote", "references.endnote"] {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Body marker.")), Default::default());
+        let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Body marker.")), Default::default());
         app.run(command, json!({"text": "Note marker."})).unwrap();
         let note = app.session.sel.focus.story;
         assert!(matches!(part_kind(&app, note), Some(PartKind::Footnote | PartKind::Endnote)));
         app.run("insert.header", json!({"text": "Header marker."})).unwrap();
         let header = app.session.sel.focus.story;
         for story in [note, StoryRef::Body, header] {
-            app.session.sel = wordcraft_engine::Selection::caret(app.session.doc.end_of(story));
+            app.session.sel = folio_engine::Selection::caret(app.session.doc.end_of(story));
             let layout = app.session.layout();
             for dark in [false, true] {
                 app.session.view.dark_mode = dark;
@@ -152,7 +152,7 @@ fn hover_tip_hides_generated_bookmark_names_only() {
 /// theme: on white paper, a dark page colour, a dark page (Switch Modes) and a highlight.
 #[test]
 fn caret_contrasts_with_what_lies_under_it() {
-    use wordcraft_doc::props::Rgb;
+    use folio_doc::props::Rgb;
     assert_eq!(caret_contrast(Rgb::WHITE), Color32::BLACK);
     assert_eq!(caret_contrast(Rgb::BLACK), Color32::WHITE);
     assert_eq!(caret_contrast(Rgb(0xFF, 0xFF, 0x00)), Color32::BLACK, "yellow highlight");
@@ -160,8 +160,8 @@ fn caret_contrasts_with_what_lies_under_it() {
     assert_eq!(caret_contrast(Rgb(0x33, 0x33, 0x33)), Color32::WHITE, "dark paper");
     assert_eq!(caret_contrast(Rgb(0xC0, 0xC0, 0xC0)), Color32::BLACK, "light grey");
 
-    let doc = wordcraft_doc::Document::from_text("Hello WordCraft");
-    let mut a = WordApp::new(wordcraft_engine::Session::new(doc), Default::default());
+    let doc = folio_doc::Document::from_text("Hello Folio");
+    let mut a = WordApp::new(folio_engine::Session::new(doc), Default::default());
     let at = |a: &mut WordApp, off: usize| {
         let layout = a.session.layout();
         let c = layout.caret_on(&Pos::body(0, off), 0).unwrap();
@@ -187,8 +187,8 @@ fn caret_contrasts_with_what_lies_under_it() {
 /// page, in place of the document's page color; other views keep the page color.
 #[test]
 fn read_mode_page_color_sets_the_reading_paper() {
-    use wordcraft_doc::props::Rgb;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello WordCraft")), Default::default());
+    use folio_doc::props::Rgb;
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Hello Folio")), Default::default());
     a.run("design.pageColor", json!({"color": "#102040"})).unwrap();
     let paper = |a: &WordApp| page_render_options(a, false).paper_of(&a.session.doc);
     assert_eq!(paper(&a), Rgb(0x10, 0x20, 0x40), "Print Layout shows the page color");
@@ -197,12 +197,12 @@ fn read_mode_page_color_sets_the_reading_paper() {
     assert_eq!(paper(&a), Rgb::WHITE, "None: white, the page color ignored");
     let none_key = view_key(&a, false, None);
     a.run("view.readPageColor", json!({"value": "sepia"})).unwrap();
-    assert_eq!(paper(&a), wordcraft_render::SEPIA_PAPER);
+    assert_eq!(paper(&a), folio_render::SEPIA_PAPER);
     assert!(!page_render_options(&a, false).dark, "Sepia keeps the text's colors");
     let sepia_key = view_key(&a, false, None);
     a.run("view.readPageColor", json!({"value": "inverse"})).unwrap();
     assert!(page_render_options(&a, false).dark);
-    let d = wordcraft_render::DARK_PAPER;
+    let d = folio_render::DARK_PAPER;
     assert_eq!(paper(&a), Rgb(d, d, d));
     let inverse_key = view_key(&a, false, None);
     let keys = [print_key, none_key, sepia_key, inverse_key];
@@ -221,7 +221,7 @@ fn read_mode_page_color_sets_the_reading_paper() {
     assert!(!page_render_options(&a, false).dark);
     assert_eq!(paper(&a), Rgb::WHITE);
     a.run("view.readPageColor", json!({"value": "sepia"})).unwrap();
-    assert_eq!(paper(&a), wordcraft_render::SEPIA_PAPER);
+    assert_eq!(paper(&a), folio_render::SEPIA_PAPER);
     a.run("view.printLayout", json!({})).unwrap();
     assert!(page_render_options(&a, false).dark, "Print Layout keeps Switch Modes");
 }
@@ -230,11 +230,11 @@ fn read_mode_page_color_sets_the_reading_paper() {
 /// paper drawn under a page before its raster follow Read Mode's Page color, not Switch Modes.
 #[test]
 fn drawing_over_the_pages_follows_the_read_mode_page_color() {
-    use wordcraft_doc::props::Rgb;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello WordCraft")), Default::default());
+    use folio_doc::props::Rgb;
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Hello Folio")), Default::default());
     a.run("design.pageColor", json!({"color": "#102040"})).unwrap();
     let blank = |a: &WordApp| page_render_options(a, false).blank_paper();
-    let grey = Rgb(wordcraft_render::DARK_PAPER, wordcraft_render::DARK_PAPER, wordcraft_render::DARK_PAPER);
+    let grey = Rgb(folio_render::DARK_PAPER, folio_render::DARK_PAPER, folio_render::DARK_PAPER);
     a.session.view.dark_mode = true;
     assert!(dark_page(&a), "Switch Modes in Print Layout");
     assert_eq!(blank(&a), grey);
@@ -243,7 +243,7 @@ fn drawing_over_the_pages_follows_the_read_mode_page_color() {
     assert_eq!(blank(&a), Rgb::WHITE);
     a.run("view.readPageColor", json!({"value": "sepia"})).unwrap();
     assert!(!dark_page(&a));
-    assert_eq!(blank(&a), wordcraft_render::SEPIA_PAPER);
+    assert_eq!(blank(&a), folio_render::SEPIA_PAPER);
     a.session.view.dark_mode = false;
     a.run("view.readPageColor", json!({"value": "inverse"})).unwrap();
     assert!(dark_page(&a), "Inverse in Read Mode, with Switch Modes off");
@@ -257,7 +257,7 @@ fn drawing_over_the_pages_follows_the_read_mode_page_color() {
 /// there is no caret, so the page's draw list isn't built for it.
 #[test]
 fn caret_colour_is_not_worked_out_while_the_caret_is_hidden() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Hello WordCraft")), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Hello Folio")), Default::default());
     a.run("select.text", json!({"text": "Hello"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -276,7 +276,7 @@ fn caret_colour_is_not_worked_out_while_the_caret_is_hidden() {
 /// while the Comments pane is open.
 #[test]
 fn a_deletion_alone_opens_the_markup_area_when_revisions_go_in_balloons() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("document.setText", json!({"text": "keep gone"})).unwrap();
     a.run("review.trackChanges", json!({"value": true})).unwrap();
     a.run("select.range", json!({"anchor": {"block": 0, "off": 5}, "focus": {"block": 0, "off": 9}})).unwrap();
@@ -296,7 +296,7 @@ fn a_deletion_alone_opens_the_markup_area_when_revisions_go_in_balloons() {
 #[test]
 fn multi_click_drag_extends_by_units() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Alpha beta gamma delta\rSecond para\rThird para"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -363,7 +363,7 @@ fn multi_click_drag_extends_by_units() {
 #[test]
 fn the_status_bar_names_the_page_in_view_not_only_the_caret_page() {
     use egui_kittest::kittest::Queryable;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     for _ in 0..11 {
         a.run("text.insert", json!({"text": "Page text"})).unwrap();
         a.run("layout.break", json!({"kind": "page"})).unwrap();
@@ -425,7 +425,7 @@ fn the_page_in_view_follows_the_caret_while_it_is_on_screen() {
 fn selection_bar_clicks_select_lines() {
     use egui::{Event, Modifiers, PointerButton};
     let long = "The quick brown fox jumps over the lazy dog. ".repeat(8);
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": format!("{}\rSecond para\rThird para", long.trim_end())})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -479,7 +479,7 @@ fn selection_bar_clicks_select_lines() {
     // Click beside the second line: that whole line is selected, not a caret at its start.
     let at = margin(&mut h, Pos::body(0, 0), 1.0);
     let l2 = line_start(&mut h, at);
-    assert!(l2.off > 0 && l2.path == wordcraft_doc::Path::top(0));
+    assert!(l2.off > 0 && l2.path == folio_doc::Path::top(0));
     clicks_drag(&mut h, at, at, 1, Modifiers::NONE);
     let (_, l2_end, _) = span(&mut h, &l2);
     assert_eq!(h.state().session.sel.ordered(), (l2.clone(), l2_end.clone()), "the line");
@@ -520,7 +520,7 @@ fn selection_bar_clicks_select_lines() {
 #[test]
 fn selection_bar_of_a_right_to_left_paragraph_is_on_the_right() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "First para\r\u{5e9}\u{5dc}\u{5d5}\u{5dd} \u{5e9}\u{5dc}\u{5d5}\u{5dd}\rThird para"})).unwrap();
     a.run("caret.set", json!({"pos": serde_json::to_value(Pos::body(1, 0)).unwrap()})).unwrap();
     a.run("para.rtl", json!({})).unwrap();
@@ -560,7 +560,7 @@ fn selection_bar_of_a_right_to_left_paragraph_is_on_the_right() {
     click(&mut h, right);
     let (s, e) = h.state().session.sel.ordered();
     assert_eq!(s, Pos::body(1, 0), "the line is selected");
-    assert!(e > s && (e.path == wordcraft_doc::Path::top(1) || e == Pos::body(2, 0)), "{s:?}..{e:?}");
+    assert!(e > s && (e.path == folio_doc::Path::top(1) || e == Pos::body(2, 0)), "{s:?}..{e:?}");
     // Beside it on the left: no bar (not the bar's arrow, and a caret, not a line selection).
     // The cursor there is the text cursor, or none at all on some platforms' test windows.
     h.event(Event::PointerMoved(left));
@@ -575,7 +575,7 @@ fn selection_bar_of_a_right_to_left_paragraph_is_on_the_right() {
 #[test]
 fn an_armed_format_painter_changes_the_pointer() {
     use craft::behavior::cursor::{Cursor, CursorIcon, PaintedCursor};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Paint this formatting"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -621,7 +621,7 @@ fn an_armed_format_painter_changes_the_pointer() {
 #[test]
 fn double_clicking_a_word_with_the_format_painter_paints_it() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Bold source then target words"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     a.run("select.text", json!({"text": "Bold"})).unwrap();
@@ -663,7 +663,7 @@ fn double_clicking_a_word_with_the_format_painter_paints_it() {
 /// one: the pages that frame drew are the layout with the typed character.
 #[test]
 fn a_keystroke_is_painted_in_its_own_frame() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Some text"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -693,7 +693,7 @@ fn a_keystroke_is_painted_in_its_own_frame() {
 #[test]
 fn double_click_margin_creates_header_and_footer() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Body text"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 2200.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -763,7 +763,7 @@ fn double_click_margin_creates_header_and_footer() {
 #[test]
 fn double_click_reaches_the_first_page_header_from_another_header() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Body text"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     a.run("insert.header", json!({"text": "Head"})).unwrap();
@@ -806,7 +806,7 @@ fn double_click_reaches_the_first_page_header_from_another_header() {
 #[test]
 fn double_click_switches_between_header_and_footer() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Body text"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 2200.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -889,7 +889,7 @@ fn only_web_and_email_links_are_followed() {
 /// only Go To selects the bookmark's text (#1236).
 #[test]
 fn a_link_to_a_bookmark_puts_the_caret_at_its_start() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Alpha beta gamma\nSee here")), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Alpha beta gamma\nSee here")), Default::default());
     a.run("select.text", json!({"text": "beta"})).unwrap();
     a.run("insert.bookmark", json!({"name": "Spot"})).unwrap();
     a.run("select.text", json!({"text": "here"})).unwrap();
@@ -905,7 +905,7 @@ fn a_link_to_a_bookmark_puts_the_caret_at_its_start() {
     );
     steps(&mut h, 6);
     // Between the link's "h" and "e".
-    let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(1), off: 5 }).unwrap();
+    let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: folio_doc::Path::top(1), off: 5 }).unwrap();
     let at = screen(&mut h, c.x, c.top + c.height / 2.0);
     h.event(egui::Event::PointerMoved(at));
     h.app_frame();
@@ -914,7 +914,7 @@ fn a_link_to_a_bookmark_puts_the_caret_at_its_start() {
     h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
     steps(&mut h, 3);
     let s = &h.state().session;
-    let (start, _) = wordcraft_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
+    let (start, _) = folio_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
     assert!(s.sel.is_collapsed(), "a caret, not a selection: {:?}", s.sel);
     assert_eq!(s.sel.focus, start, "at the bookmark's start");
 }
@@ -922,7 +922,7 @@ fn a_link_to_a_bookmark_puts_the_caret_at_its_start() {
 /// #2945: only a `REF` or `PAGEREF` with `\h` and a bookmark makes a link.
 #[test]
 fn only_hyperlinked_reference_fields_make_links() {
-    let field = |instr: &str| wordcraft_doc::InlineObject::Field {
+    let field = |instr: &str| folio_doc::InlineObject::Field {
         instr: instr.into(),
         result: "x".into(),
         locked: false,
@@ -942,7 +942,7 @@ fn only_hyperlinked_reference_fields_make_links() {
 /// and its hover tip names no bookmark.
 #[test]
 fn ctrl_click_on_a_cross_reference_goes_to_its_target() {
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("Rock\nSee ")), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("Rock\nSee ")), Default::default());
     a.run("select.text", json!({"text": "Rock"})).unwrap();
     a.run("references.caption", json!({"label": "Figure", "text": "A rock"})).unwrap();
     a.run("caret.docEnd", json!({})).unwrap();
@@ -960,10 +960,10 @@ fn ctrl_click_on_a_cross_reference_goes_to_its_target() {
     );
     steps(&mut h, 6);
     // The field sits after "See ": click between its two edges.
-    let obj = wordcraft_doc::para::OBJ.len_utf8();
+    let obj = folio_doc::para::OBJ.len_utf8();
     let (before, after) = {
         let l = h.state_mut().session.layout();
-        let pos = |off| Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(last), off };
+        let pos = |off| Pos { story: StoryRef::Body, path: folio_doc::Path::top(last), off };
         (l.caret(&pos(4)).unwrap(), l.caret(&pos(4 + obj)).unwrap())
     };
     let at = screen(&mut h, (before.x + after.x) / 2.0, before.top + before.height / 2.0);
@@ -983,7 +983,7 @@ fn ctrl_click_on_a_cross_reference_goes_to_its_target() {
 #[test]
 fn right_clicking_a_link_hides_the_hover_tooltip() {
     use egui_kittest::kittest::Queryable;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("See here")), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("See here")), Default::default());
     a.run("select.text", json!({"text": "here"})).unwrap();
     a.run("insert.link", json!({"url": "https://example.com/very/long/tracking/url?with=parameters&and=still-more"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
@@ -996,7 +996,7 @@ fn right_clicking_a_link_hides_the_hover_tooltip() {
     );
     steps(&mut h, 6);
     // Between the link's "h" and "e".
-    let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 5 }).unwrap();
+    let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: folio_doc::Path::top(0), off: 5 }).unwrap();
     let at = screen(&mut h, c.x, c.top + c.height / 2.0);
     h.event(egui::Event::PointerMoved(at));
     rest_for_tip(&mut h);
@@ -1022,7 +1022,7 @@ fn right_clicking_a_link_hides_the_hover_tooltip() {
 fn a_handled_press_skips_the_link_tooltip() {
     use egui::{Event, Modifiers, PointerButton};
     use egui_kittest::kittest::Queryable;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("See here")), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("See here")), Default::default());
     a.run("select.text", json!({"text": "here"})).unwrap();
     a.run("insert.link", json!({"url": "https://example.com/"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
@@ -1034,7 +1034,7 @@ fn a_handled_press_skips_the_link_tooltip() {
         a,
     );
     steps(&mut h, 6);
-    let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: wordcraft_doc::Path::top(0), off: 5 }).unwrap();
+    let c = h.state_mut().session.layout().caret(&Pos { story: StoryRef::Body, path: folio_doc::Path::top(0), off: 5 }).unwrap();
     let at = screen(&mut h, c.x, c.top + c.height / 2.0);
     h.event(Event::PointerMoved(at));
     rest_for_tip(&mut h);
@@ -1055,7 +1055,7 @@ fn a_handled_press_skips_the_link_tooltip() {
 #[test]
 fn hiding_white_space_stacks_page_bands_and_keeps_hit_testing() {
     use egui::{Event, PointerButton};
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     for _ in 0..2 {
         a.run("text.insert", json!({"text": "Page text"})).unwrap();
         a.run("layout.break", json!({"kind": "page"})).unwrap();
@@ -1115,7 +1115,7 @@ fn hiding_white_space_stacks_page_bands_and_keeps_hit_testing() {
 /// Japanese system font), and these IME tests compose Japanese through the interface font
 /// chain. Draw a stand-in for exactly those characters; every other missing glyph still panics.
 fn kana_test_glyphs(ctx: &egui::Context) {
-    ctx.add_glyph_rasterizer(egui::GlyphRasterizer::new("wordcraft::canvas::tests::kana", |req| {
+    ctx.add_glyph_rasterizer(egui::GlyphRasterizer::new("folio::canvas::tests::kana", |req| {
         let kana =
             *req.family == egui::FontFamily::Proportional && !req.cluster.is_empty() && req.cluster.chars().all(|c| matches!(c, 'に' | 'ほ' | 'ん'));
         kana.then(|| egui::RasterizedGlyph {
@@ -1154,7 +1154,7 @@ fn the_ime_fixture_draws_kana_without_a_japanese_font() {
 /// range comes from the OS and is clamped, whatever it holds.
 #[test]
 fn the_caret_follows_the_input_method_cursor_in_the_composition() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("document.setText", json!({"text": "The"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -1189,7 +1189,7 @@ fn the_caret_follows_the_input_method_cursor_in_the_composition() {
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("にほん".into())));
     h.app_frame();
     assert_eq!(h.state().canvas.ime_preedit_range, None, "the commit clears the range");
-    assert!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).contains("にほん"));
+    assert!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).contains("にほん"));
 }
 
 /// A harness of `app` for the composition tests, past the frames the canvas needs to take focus.
@@ -1227,7 +1227,7 @@ fn composition_font(t: &egui::epaint::TextShape) -> Option<egui::FontId> {
 /// Japanese falls back to Microsoft YaHei (19 MB): the composition was a box until committed.
 #[test]
 fn a_cjk_composition_uses_the_cjk_ui_font() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("document.setText", json!({"text": "Hello"})).unwrap();
     app.run("caret.docEnd", json!({})).unwrap();
     let mut h = composing_harness(app);
@@ -1260,7 +1260,7 @@ fn a_cjk_composition_uses_the_cjk_ui_font() {
 /// which made Latin letters look larger and heavier than the same letters once committed.
 #[test]
 fn the_composition_takes_the_documents_font_and_size() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("document.setText", json!({"text": "Hello"})).unwrap();
     app.run("select.all", json!({})).unwrap();
     app.run("format.size", json!({"size": 20})).unwrap();
@@ -1295,7 +1295,7 @@ fn the_composition_takes_the_documents_font_and_size() {
 /// 11,000 points, so the composition is drawn smaller.
 #[test]
 fn a_composition_at_the_largest_size_and_zoom_is_drawn_smaller() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("document.setText", json!({"text": "W"})).unwrap();
     app.run("select.all", json!({})).unwrap();
     app.run("format.size", json!({"size": 1638})).unwrap();
@@ -1317,7 +1317,7 @@ fn a_composition_at_the_largest_size_and_zoom_is_drawn_smaller() {
 #[test]
 fn ime_descriptor_reports_visible_logical_text_and_exact_cause() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("ab")), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("ab")), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1332,7 +1332,7 @@ fn ime_descriptor_reports_visible_logical_text_and_exact_cause() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 2));
+    h.state_mut().session.sel = folio_engine::Selection::caret(folio_doc::Pos::body(0, 2));
     h.app_frame();
     let text = |h: &H| h.output().platform_output.ime.as_ref().and_then(|i| i.surrounding_text.available()).map(|p| p.text.clone());
     let cause = |h: &H| h.output().platform_output.ime.as_ref().map(|i| i.change_cause);
@@ -1354,8 +1354,8 @@ fn ime_descriptor_reports_visible_logical_text_and_exact_cause() {
 /// selection direction survives the visible mapping.
 #[test]
 fn ime_descriptor_hides_tracked_deletions_and_preserves_reversed_selection() {
-    use wordcraft_doc::props::CharProps;
-    use wordcraft_doc::{Paragraph, Run, para_block};
+    use folio_doc::props::CharProps;
+    use folio_doc::{Paragraph, Run, para_block};
     let mut p = Paragraph::new();
     p.text = "abDELcd".into();
     p.runs = vec![
@@ -1363,9 +1363,9 @@ fn ime_descriptor_hides_tracked_deletions_and_preserves_reversed_selection() {
         Run { len: 3, props: CharProps { del: Some(0), ..Default::default() } },
         Run { len: 2, props: CharProps::default() },
     ];
-    let mut doc = wordcraft_doc::Document::from_text("x");
+    let mut doc = folio_doc::Document::from_text("x");
     doc.body = vec![para_block(p)];
-    let app = WordApp::new(wordcraft_engine::Session::new(doc), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(doc), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1377,7 +1377,7 @@ fn ime_descriptor_hides_tracked_deletions_and_preserves_reversed_selection() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 2), focus: wordcraft_doc::Pos::body(0, 7) };
+    h.state_mut().session.sel = folio_engine::Selection { anchor: folio_doc::Pos::body(0, 2), focus: folio_doc::Pos::body(0, 7) };
     h.app_frame();
     let payload = |h: &H| h.output().platform_output.ime.as_ref().and_then(|i| i.surrounding_text.available()).cloned();
     let p = payload(&h).expect("the visible text is available");
@@ -1391,7 +1391,7 @@ fn ime_descriptor_hides_tracked_deletions_and_preserves_reversed_selection() {
 #[test]
 fn ime_byte_deletion_preserves_the_selection_and_earns_input_method() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("abcd")), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("abcd")), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1403,12 +1403,12 @@ fn ime_byte_deletion_preserves_the_selection_and_earns_input_method() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 3), focus: wordcraft_doc::Pos::body(0, 1) };
+    h.state_mut().session.sel = folio_engine::Selection { anchor: folio_doc::Pos::body(0, 3), focus: folio_doc::Pos::body(0, 1) };
     h.app_frame();
     let cause = |h: &H| h.output().platform_output.ime.as_ref().map(|i| i.change_cause);
     h.event(egui::Event::Ime(egui::ImeEvent::DeleteSurroundingBytes { before_bytes: 1, after_bytes: 1 }));
     h.app_frame();
-    let body = |h: &H| h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end().to_string();
+    let body = |h: &H| h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end().to_string();
     assert_eq!(body(&h), "bc", "the selected text is preserved");
     assert_eq!(h.state().session.sel.anchor.off, 2, "the selection anchor moved with the erased prefix");
     assert_eq!(h.state().session.sel.focus.off, 0);
@@ -1422,7 +1422,7 @@ fn ime_byte_deletion_preserves_the_selection_and_earns_input_method() {
 /// A selection wider than the protocol limit is honestly unavailable, not truncated.
 #[test]
 fn ime_descriptor_is_unavailable_for_a_too_wide_selection() {
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(&"a".repeat(5000))), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text(&"a".repeat(5000))), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1434,7 +1434,7 @@ fn ime_descriptor_is_unavailable_for_a_too_wide_selection() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 0), focus: wordcraft_doc::Pos::body(0, 5000) };
+    h.state_mut().session.sel = folio_engine::Selection { anchor: folio_doc::Pos::body(0, 0), focus: folio_doc::Pos::body(0, 5000) };
     h.app_frame();
     let ime = h.output().platform_output.ime.clone().expect("the canvas owns the IME context");
     assert!(ime.surrounding_text.available().is_none(), "a 5000-byte selection is unavailable");
@@ -1443,7 +1443,7 @@ fn ime_descriptor_is_unavailable_for_a_too_wide_selection() {
 /// Replacing the document starts a new IME context; caret motion inside it does not.
 #[test]
 fn ime_generation_changes_on_document_replacement_but_not_on_caret_motion() {
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("hello")), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("hello")), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1460,7 +1460,7 @@ fn ime_generation_changes_on_document_replacement_but_not_on_caret_motion() {
     h.state_mut().run("caret.right", json!({})).unwrap();
     h.app_frame();
     assert_eq!(generation(&h), Some(first), "caret motion keeps the context");
-    h.state_mut().session.set_document(wordcraft_doc::Document::from_text("new"));
+    h.state_mut().session.set_document(folio_doc::Document::from_text("new"));
     h.app_frame();
     assert!(generation(&h) > Some(first), "a replaced document starts a new context");
 }
@@ -1472,7 +1472,7 @@ fn ime_generation_changes_on_document_replacement_but_not_on_caret_motion() {
 #[test]
 fn ime_equation_is_unavailable_with_a_stable_session_context() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     assert!(app.session.math.is_some(), "the equation is being edited");
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -1508,7 +1508,7 @@ fn ime_equation_is_unavailable_with_a_stable_session_context() {
 fn ime_transformed_equation_commits_are_other() {
     use egui::ImeChangeCause;
     for (typed, latex) in [("a/b ", "\\frac{a}{b}"), ("\\alpha ", "\\alpha")] {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
         app.run("insert.equation", json!({})).unwrap();
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
             |ui, app: &mut WordApp| {
@@ -1535,7 +1535,7 @@ fn ime_transformed_equation_commits_are_other() {
 #[test]
 fn ime_literal_commit_after_autoformat_is_input_method() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     for text in ["Word", " ", "(c)", " "] {
         app.run("text.insert", json!({"text": text})).unwrap();
     }
@@ -1553,7 +1553,7 @@ fn ime_literal_commit_after_autoformat_is_input_method() {
     }
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("x".into())));
     h.app_frame();
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "Word \u{a9} x");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "Word \u{a9} x");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::InputMethod, "the literal commit is not the earlier AutoFormat");
 }
@@ -1563,7 +1563,7 @@ fn ime_literal_commit_after_autoformat_is_input_method() {
 #[test]
 fn exhausted_ime_revisions_never_certify_equation_or_wide_body_edits() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -1586,7 +1586,7 @@ fn exhausted_ime_revisions_never_certify_equation_or_wide_body_edits() {
     let ime = h.output().platform_output.ime.clone().expect("still editing the equation");
     assert_eq!(ime.change_cause, ImeChangeCause::Other, "without a revision the change cannot be certified");
 
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(&"a".repeat(5000))), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text(&"a".repeat(5000))), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1598,13 +1598,13 @@ fn exhausted_ime_revisions_never_certify_equation_or_wide_body_edits() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 1), focus: wordcraft_doc::Pos::body(0, 5000) };
+    h.state_mut().session.sel = folio_engine::Selection { anchor: folio_doc::Pos::body(0, 1), focus: folio_doc::Pos::body(0, 5000) };
     h.app_frame();
     h.state_mut().session.exhaust_ime_state_revision();
     h.app_frame();
     h.event(egui::Event::Ime(egui::ImeEvent::DeleteSurroundingBytes { before_bytes: 1, after_bytes: 0 }));
     h.app_frame();
-    let body = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+    let body = h.state().session.doc.plain_text(folio_doc::StoryRef::Body);
     assert_eq!(body.matches('a').count(), 4999, "the wide body delete still happened");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::Other, "the exhausted revision cannot prove the delete");
@@ -1614,7 +1614,7 @@ fn exhausted_ime_revisions_never_certify_equation_or_wide_body_edits() {
 /// live composition, even when the replacement text (and so the bounded window) is identical.
 #[test]
 fn ime_generation_changes_on_body_replacement_with_the_same_text() {
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("hello")), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("hello")), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1645,7 +1645,7 @@ fn ime_generation_changes_on_body_replacement_with_the_same_text() {
 /// Undo (and a version restore) puts a whole body back: the IME generation follows it too.
 #[test]
 fn ime_generation_changes_on_undo_and_version_restore() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("one")), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("one")), Default::default());
     app.run("file.versions", json!({"save": "v1"})).unwrap();
     app.run("document.setText", json!({"text": "two"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -1668,7 +1668,7 @@ fn ime_generation_changes_on_undo_and_version_restore() {
     h.state_mut().run("file.versions", json!({"restore": 0})).unwrap();
     h.app_frame();
     assert!(generation(&h) > after_undo, "a version restore replaces the body");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "one");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "one");
 }
 
 /// With smart quotes off the engine inserts the quote as typed: that is the input method's
@@ -1676,7 +1676,7 @@ fn ime_generation_changes_on_undo_and_version_restore() {
 #[test]
 fn ime_apostrophe_with_smart_quotes_off_is_an_input_method_change() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("tools.autocorrect", json!({"smartQuotes": false})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -1691,7 +1691,7 @@ fn ime_apostrophe_with_smart_quotes_off_is_an_input_method_change() {
     }
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("'".into())));
     h.app_frame();
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "'", "the quote is not curled");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "'", "the quote is not curled");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::InputMethod, "the engine inserted it unchanged");
 }
@@ -1701,7 +1701,7 @@ fn ime_apostrophe_with_smart_quotes_off_is_an_input_method_change() {
 #[test]
 fn ime_apostrophe_with_smart_quotes_on_stays_other() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     // Smart quotes are on by default.
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -1716,7 +1716,7 @@ fn ime_apostrophe_with_smart_quotes_on_stays_other() {
     }
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("'".into())));
     h.app_frame();
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "\u{2018}", "curled");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "\u{2018}", "curled");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::Other, "AutoFormat changed the text");
 }
@@ -1725,7 +1725,7 @@ fn ime_apostrophe_with_smart_quotes_on_stays_other() {
 #[test]
 fn ime_literal_commit_is_input_method() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1739,7 +1739,7 @@ fn ime_literal_commit_is_input_method() {
     }
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("literal".into())));
     h.app_frame();
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "literal");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "literal");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::InputMethod);
 }
@@ -1749,7 +1749,7 @@ fn ime_literal_commit_is_input_method() {
 #[test]
 fn para_alignment_before_ime_commit_is_other() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("hello")), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("hello")), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1761,17 +1761,17 @@ fn para_alignment_before_ime_commit_is_other() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 5));
+    h.state_mut().session.sel = folio_engine::Selection::caret(folio_doc::Pos::body(0, 5));
     h.app_frame();
     h.state_mut().run("para.alignCenter", json!({})).unwrap();
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("x".into())));
     h.app_frame();
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::Other, "an application change before the receipt poisons the frame");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "hellox");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "hellox");
     assert_eq!(
-        h.state().session.doc.para_at(&wordcraft_doc::Pos::body(0, 0)).and_then(|p| p.props.align),
-        Some(wordcraft_doc::props::Align::Center),
+        h.state().session.doc.para_at(&folio_doc::Pos::body(0, 0)).and_then(|p| p.props.align),
+        Some(folio_doc::props::Align::Center),
         "the application command really ran"
     );
 }
@@ -1781,7 +1781,7 @@ fn para_alignment_before_ime_commit_is_other() {
 #[test]
 fn para_alignment_after_ime_commit_is_other() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("hello")), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text("hello")), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1793,7 +1793,7 @@ fn para_alignment_after_ime_commit_is_other() {
     for _ in 0..8 {
         h.app_frame();
     }
-    h.state_mut().session.sel = wordcraft_engine::Selection::caret(wordcraft_doc::Pos::body(0, 5));
+    h.state_mut().session.sel = folio_engine::Selection::caret(folio_doc::Pos::body(0, 5));
     h.app_frame();
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("x".into())));
     h.event(egui::Event::Key {
@@ -1808,10 +1808,10 @@ fn para_alignment_after_ime_commit_is_other() {
     h.app_frame();
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::Other, "an application change after the receipt poisons the frame");
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "hellox");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "hellox");
     assert_eq!(
-        h.state().session.doc.para_at(&wordcraft_doc::Pos::body(0, 0)).and_then(|p| p.props.align),
-        Some(wordcraft_doc::props::Align::Center),
+        h.state().session.doc.para_at(&folio_doc::Pos::body(0, 0)).and_then(|p| p.props.align),
+        Some(folio_doc::props::Align::Center),
         "the application command really ran"
     );
 }
@@ -1821,7 +1821,7 @@ fn para_alignment_after_ime_commit_is_other() {
 #[test]
 fn smart_art_item_ime_commit_is_other_and_does_not_reach_the_body() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.smartArt", json!({"items": ["A"]})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -1836,9 +1836,9 @@ fn smart_art_item_ime_commit_is_other_and_does_not_reach_the_body() {
     }
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("x".into())));
     h.app_frame();
-    let body = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end().to_string();
+    let body = h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end().to_string();
     assert_eq!(body, "", "the commit must not fall through into the body");
-    let item = wordcraft_engine::cmd::smart_art::selected_smart_art(&h.state().session).and_then(|g| g.items.first().map(|i| i.text.clone()));
+    let item = folio_engine::cmd::smart_art::selected_smart_art(&h.state().session).and_then(|g| g.items.first().map(|i| i.text.clone()));
     assert_eq!(item.as_deref(), Some("Ax"), "the SmartArt item really changed");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::Other);
@@ -1849,12 +1849,12 @@ fn smart_art_item_ime_commit_is_other_and_does_not_reach_the_body() {
 #[test]
 fn empty_smart_art_ime_commit_is_consumed_without_body_insertion() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.smartArt", json!({"items": ["A"]})).unwrap();
     // `insert.smartArt` refuses an empty item list, but an imported/edited model may hold
     // none: make the selected graphic empty while keeping its identity.
     let at = app.session.sel.ordered().0;
-    if let Some(wordcraft_doc::InlineObject::Graphic { graphic, .. }) =
+    if let Some(folio_doc::InlineObject::Graphic { graphic, .. }) =
         app.session.doc.para_mut(at.story, &at.path).expect("paragraph").object_at_mut(at.off)
         && let Some(spec) = std::sync::Arc::make_mut(graphic).smart_art.as_mut()
     {
@@ -1874,7 +1874,7 @@ fn empty_smart_art_ime_commit_is_consumed_without_body_insertion() {
     let depth = h.state().session.undo_depth();
     h.event(egui::Event::Ime(egui::ImeEvent::Commit("x".into())));
     h.app_frame();
-    assert_eq!(h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).trim_end(), "", "no body insertion");
+    assert_eq!(h.state().session.doc.plain_text(folio_doc::StoryRef::Body).trim_end(), "", "no body insertion");
     assert_eq!(h.state().session.undo_depth(), depth, "consuming an empty graphic changes no document");
     let ime = h.output().platform_output.ime.clone().expect("an IME context");
     assert_eq!(ime.change_cause, ImeChangeCause::Other, "no receipt and no application edit");
@@ -1885,7 +1885,7 @@ fn empty_smart_art_ime_commit_is_consumed_without_body_insertion() {
 #[test]
 fn ime_wide_unavailable_deletion_uses_engine_revisions() {
     use egui::ImeChangeCause;
-    let app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text(&"a".repeat(5000))), Default::default());
+    let app = WordApp::new(folio_engine::Session::new(folio_doc::Document::from_text(&"a".repeat(5000))), Default::default());
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -1899,13 +1899,13 @@ fn ime_wide_unavailable_deletion_uses_engine_revisions() {
     }
     // A wide selection with one character before it: the counted deletion is outside the
     // selection, so the selection stays wide (unavailable) after it.
-    h.state_mut().session.sel = wordcraft_engine::Selection { anchor: wordcraft_doc::Pos::body(0, 1), focus: wordcraft_doc::Pos::body(0, 5000) };
+    h.state_mut().session.sel = folio_engine::Selection { anchor: folio_doc::Pos::body(0, 1), focus: folio_doc::Pos::body(0, 5000) };
     h.app_frame();
     let before = h.output().platform_output.ime.clone().expect("an IME context");
     assert!(before.surrounding_text.available().is_none(), "the wide selection is unavailable");
     h.event(egui::Event::Ime(egui::ImeEvent::DeleteSurroundingBytes { before_bytes: 1, after_bytes: 0 }));
     h.app_frame();
-    let body = h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body);
+    let body = h.state().session.doc.plain_text(folio_doc::StoryRef::Body);
     assert_eq!(body.matches('a').count(), 4999);
     let after = h.output().platform_output.ime.clone().expect("an IME context");
     assert!(after.surrounding_text.available().is_none(), "the selection is still wide after the deletion");
@@ -1917,7 +1917,7 @@ fn ime_wide_unavailable_deletion_uses_engine_revisions() {
 #[test]
 fn ime_equation_delete_at_start_is_refused_without_a_receipt() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     app.run("equation.move", json!({"dir": "home"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
@@ -1951,7 +1951,7 @@ fn ime_equation_delete_at_start_is_refused_without_a_receipt() {
 #[test]
 fn ime_equation_byte_delete_drops_only_its_immediate_replacement() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -2011,7 +2011,7 @@ fn ime_equation_byte_delete_drops_only_its_immediate_replacement() {
 #[test]
 fn ime_equation_delete_is_one_input_method_change() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -2037,7 +2037,7 @@ fn ime_equation_delete_is_one_input_method_change() {
 #[test]
 fn ime_equation_context_mixes_with_application_changes() {
     use egui::ImeChangeCause;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -2072,7 +2072,7 @@ fn ime_equation_context_mixes_with_application_changes() {
 /// the IME context changes and the old composition is interrupted.
 #[test]
 fn ime_equation_replacement_starts_a_new_context() {
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     app.run("insert.equation", json!({"linear": "x+y"})).unwrap();
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -2104,8 +2104,8 @@ fn ime_equation_replacement_starts_a_new_context() {
 /// the preview follows the pointer, and the object shows twice.
 #[test]
 fn the_view_key_changes_when_a_drag_takes_an_object_off_the_page() {
-    let doc = wordcraft_doc::Document::from_text("Hello WordCraft");
-    let app = WordApp::new(wordcraft_engine::Session::new(doc), Default::default());
+    let doc = folio_doc::Document::from_text("Hello Folio");
+    let app = WordApp::new(folio_engine::Session::new(doc), Default::default());
     let object = Pos::body(0, 5);
     let hidden = view_key(&app, false, Some(&object));
     assert_ne!(hidden, view_key(&app, false, None), "the page without the dragged object is rendered again");
@@ -2114,11 +2114,11 @@ fn the_view_key_changes_when_a_drag_takes_an_object_off_the_page() {
 
 #[test]
 fn screen_paper_color_changes_raster_and_cache_without_changing_export_paper() {
-    use wordcraft_doc::props::Rgb;
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    use folio_doc::props::Rgb;
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     let layout = app.session.layout();
     let page = &layout.pages[0];
-    let print_before = wordcraft_render::render_page(&app.session.doc, page, 0.1, &Default::default());
+    let print_before = folio_render::render_page(&app.session.doc, page, 0.1, &Default::default());
     let mut keys = vec![view_key(&app, false, None)];
     for (value, expected) in [("green", Rgb(0xCC, 0xE8, 0xCF)), ("cream", Rgb(0xFA, 0xF0, 0xDC)), ("gray", Rgb(0xE8, 0xEA, 0xED))] {
         app.run("view.paperColor", json!({"value":value})).unwrap();
@@ -2127,13 +2127,13 @@ fn screen_paper_color_changes_raster_and_cache_without_changing_export_paper() {
         keys.push(key);
         let opts = page_render_options(&app, false);
         assert_eq!(opts.paper_of(&app.session.doc), expected);
-        let screen = wordcraft_render::render_page(&app.session.doc, page, 0.1, &opts);
+        let screen = folio_render::render_page(&app.session.doc, page, 0.1, &opts);
         assert_eq!(&screen.pixels[..4], &[expected.0, expected.1, expected.2, 255]);
-        let print = wordcraft_render::render_page(&app.session.doc, page, 0.1, &Default::default());
+        let print = folio_render::render_page(&app.session.doc, page, 0.1, &Default::default());
         assert_eq!(print.pixels, print_before.pixels, "screen tints cannot leak into output rasters");
     }
     app.run("view.darkMode", json!({"value":true})).unwrap();
-    let d = wordcraft_render::DARK_PAPER;
+    let d = folio_render::DARK_PAPER;
     assert_eq!(page_render_options(&app, false).paper_of(&app.session.doc), Rgb(d, d, d));
     app.run("view.darkMode", json!({"value":false})).unwrap();
     assert_eq!(page_render_options(&app, false).paper_of(&app.session.doc), Rgb(0xE8, 0xEA, 0xED));
@@ -2147,9 +2147,9 @@ fn screen_paper_color_changes_raster_and_cache_without_changing_export_paper() {
     app.run("view.darkMode", json!({"value":false})).unwrap();
     assert_eq!(page_render_options(&app, false).paper_of(&app.session.doc), Rgb(0xE8, 0xEA, 0xED));
     app.run("view.readPageColor", json!({"value":"sepia"})).unwrap();
-    assert_eq!(page_render_options(&app, false).paper_of(&app.session.doc), wordcraft_render::SEPIA_PAPER);
+    assert_eq!(page_render_options(&app, false).paper_of(&app.session.doc), folio_render::SEPIA_PAPER);
     app.run("view.readPageColor", json!({"value":"inverse"})).unwrap();
-    let d = wordcraft_render::DARK_PAPER;
+    let d = folio_render::DARK_PAPER;
     assert_eq!(page_render_options(&app, false).paper_of(&app.session.doc), Rgb(d, d, d));
 }
 
@@ -2159,13 +2159,13 @@ fn screen_paper_color_changes_raster_and_cache_without_changing_export_paper() {
 /// layout isn't freed and its address reused, so this looks at the picture's items alone.
 #[test]
 fn a_pictures_corrections_and_crop_change_its_page_key() {
-    use wordcraft_doc::para::{Anchor, Float, Wrap};
-    use wordcraft_doc::picfx::PicFx;
-    let mut d = wordcraft_doc::Document::new();
+    use folio_doc::para::{Anchor, Float, Wrap};
+    use folio_doc::picfx::PicFx;
+    let mut d = folio_doc::Document::new();
     let media = d.add_media(b"not really a png".to_vec(), "png");
     let float = Float { wrap: Wrap::Square, h_rel: Anchor::Column, v_rel: Anchor::Paragraph, ..Default::default() };
-    let mut p = wordcraft_doc::Paragraph::new();
-    let pic = wordcraft_doc::para::InlineObject::Image {
+    let mut p = folio_doc::Paragraph::new();
+    let pic = folio_doc::para::InlineObject::Image {
         media,
         w: 40.0,
         h: 20.0,
@@ -2176,9 +2176,9 @@ fn a_pictures_corrections_and_crop_change_its_page_key() {
         ole: None,
     };
     p.insert_object(0, pic, &Default::default()).unwrap();
-    d.body = vec![wordcraft_doc::para_block(p)];
-    let mut s = wordcraft_engine::Session::new(d);
-    let key = |s: &mut wordcraft_engine::Session| {
+    d.body = vec![folio_doc::para_block(p)];
+    let mut s = folio_engine::Session::new(d);
+    let key = |s: &mut folio_engine::Session| {
         let layout = s.layout();
         let items: Vec<Placed> = layout.pages[0].items.iter().filter(|i| matches!(i, Placed::Image { .. })).cloned().collect();
         assert_eq!(items.len(), 1, "the picture is an item of its page");
@@ -2214,19 +2214,19 @@ fn a_pictures_corrections_and_crop_change_its_page_key() {
 fn a_picture_linked_from_its_context_menu_shows_and_follows_its_link() {
     use egui_kittest::kittest::Queryable;
     for floating in [false, true] {
-        let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
         a.run("text.insert", json!({"text": "Text before the picture "})).unwrap();
         a.run("select.text", json!({"text": "before"})).unwrap();
         a.run("insert.bookmark", json!({"name": "Spot"})).unwrap();
         a.run("caret.docEnd", json!({})).unwrap();
         let img = image::RgbaImage::from_pixel(40, 20, image::Rgba([200, 30, 30, 255]));
-        let png = wordcraft_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
-        a.run("insert.picture", json!({"data": wordcraft_engine::cmd::insert::base64_encode(&png), "width": 160})).unwrap();
+        let png = folio_geom::picture::encode_format(&image::DynamicImage::ImageRgba8(img).clone(), image::ImageFormat::Png).unwrap();
+        a.run("insert.picture", json!({"data": folio_engine::cmd::insert::base64_encode(&png), "width": 160})).unwrap();
         if floating {
             a.run("arrange.wrap", json!({"wrap": "inFrontOfText"})).unwrap();
         }
-        let pos = wordcraft_engine::cmd::objects::selected(&a.session).unwrap().0;
-        a.session.sel = wordcraft_engine::Selection::caret(Pos::body(0, 0));
+        let pos = folio_engine::cmd::objects::selected(&a.session).unwrap().0;
+        a.session.sel = folio_engine::Selection::caret(Pos::body(0, 0));
         let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
             |ui, app: &mut WordApp| {
                 let ctx = ui.ctx().clone();
@@ -2266,7 +2266,7 @@ fn a_picture_linked_from_its_context_menu_shows_and_follows_its_link() {
         h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
         steps(&mut h, 3);
         let s = &h.state().session;
-        let (start, _) = wordcraft_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
+        let (start, _) = folio_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
         assert!(s.sel.is_collapsed() && s.sel.focus == start, "floating {floating}: the caret went to the bookmark: {:?}", s.sel);
         assert!(h.state().canvas.object_gesture().is_none(), "floating {floating}: no copy-drag started");
     }
@@ -2277,7 +2277,7 @@ fn a_picture_linked_from_its_context_menu_shows_and_follows_its_link() {
 #[test]
 fn a_linked_text_box_shows_and_follows_its_link_from_inside() {
     use egui_kittest::kittest::Queryable;
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Text before the box "})).unwrap();
     a.run("select.text", json!({"text": "before"})).unwrap();
     a.run("insert.bookmark", json!({"name": "Spot"})).unwrap();
@@ -2285,10 +2285,10 @@ fn a_linked_text_box_shows_and_follows_its_link_from_inside() {
     a.run("insert.textBox", json!({"text": "Boxed words"})).unwrap();
     let link_box = |a: &mut WordApp, link: serde_json::Value| {
         let bx = a.session.layout().find_object(0, |o| o.text_box.is_some()).expect("the box");
-        let end = Pos { off: bx.off + wordcraft_doc::para::OBJ.len_utf8(), ..bx.pos() };
+        let end = Pos { off: bx.off + folio_doc::para::OBJ.len_utf8(), ..bx.pos() };
         a.run("select.range", json!({"anchor": bx.pos(), "focus": end})).unwrap();
         a.run("insert.link", link).unwrap();
-        a.session.sel = wordcraft_engine::Selection::caret(Pos::body(0, 0));
+        a.session.sel = folio_engine::Selection::caret(Pos::body(0, 0));
         bx.pos()
     };
     let pos = link_box(&mut a, json!({"url": "https://example.com/box"}));
@@ -2316,7 +2316,7 @@ fn a_linked_text_box_shows_and_follows_its_link_from_inside() {
     h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() });
     steps(&mut h, 3);
     let s = &h.state().session;
-    let (start, _) = wordcraft_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
+    let (start, _) = folio_engine::cmd::insert::bookmark_range(&s.doc, "Spot").unwrap();
     assert!(s.sel.is_collapsed() && s.sel.focus == start, "the caret went to the bookmark: {:?}", s.sel);
 }
 
@@ -2359,7 +2359,7 @@ fn hostile_scroll_and_zoom_logic_is_ignored() {
     assert_eq!(ease.step(f64::NAN), Vec2::ZERO);
     assert!(!ease.owes());
 
-    let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     for bad_cmd in [json!({"value": -10.0}), json!({"value": 1e30}), json!({"value": "warp"})] {
         assert!(app.run("view.zoom", bad_cmd).is_err());
     }
@@ -2384,7 +2384,7 @@ fn hostile_scroll_and_zoom_logic_is_ignored() {
 fn hostile_numbers_are_ignored() {
     use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, TouchPhase, Vec2};
 
-    let mut a = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+    let mut a = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
     a.run("text.insert", json!({"text": "Page text"})).unwrap();
     a.run("layout.break", json!({"kind": "page"})).unwrap();
     a.run("view.commentsPane", json!({"value": false})).unwrap();

@@ -213,7 +213,7 @@ impl SymbolForm {
             .doc
             .para_at(&app.session.sel.focus)
             .map(|p| app.session.doc.styles.resolve_char(p.props.style.as_deref(), &app.session.typing_props()).font)
-            .unwrap_or_else(|| wordcraft_doc::styles::BODY_FONT.to_string())
+            .unwrap_or_else(|| folio_doc::styles::BODY_FONT.to_string())
     }
 
     /// The font the grid shows: the chosen one, or the text's.
@@ -228,7 +228,7 @@ impl SymbolForm {
             return;
         }
         // The face the document's text would use (with Word's font substitutes).
-        let face = wordcraft_fonts::word::resolve(&family, false, false).face.get();
+        let face = folio_fonts::word::resolve(&family, false, false).face.get();
         self.chars = face.chars().into_iter().map(|(c, _)| c).filter(|c| !c.is_control() && !(0xD800..=0xDFFF).contains(&(*c as u32))).collect();
         self.chars_of = Some(family);
         // Keep the selection when the new font has it; otherwise its first character.
@@ -528,7 +528,7 @@ fn symbol_body(
 /// Paints `ch` in `font` as the tile's picture. The image comes from `previews::glyph_image`.
 fn paint_glyph(cx: &ContentPainterCx<'_>, rect: egui::Rect, ch: char, font: &str, dark: bool) {
     let ctx = cx.painter.ctx();
-    let chr = wordcraft_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
+    let chr = folio_doc::props::CharProps { font: Some(font.to_string()).filter(|f| !f.is_empty()), ..Default::default() };
     let ppp = ctx.pixels_per_point();
     // The texture is kept by what makes the picture, so a settled grid paints without rendering again.
     let key = egui::Id::unique(("symbol-glyph", ch, font, dark, rect.width().round() as i32, rect.height().round() as i32, (ppp * 100.0) as i32));

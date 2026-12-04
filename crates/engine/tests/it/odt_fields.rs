@@ -1,9 +1,9 @@
-//! Fields in an ODT file update in WordCraft as they do in Word: a reference to a bookmark shows
+//! Fields in an ODT file update in Folio as they do in Word: a reference to a bookmark shows
 //! the bookmarked text (a bookmark over text, `text:bookmark-start`…`-end`, not a point). The
-//! ODT is original and synthetic, shaped like LibreOffice's.
+//! ODT is original and synthetic, shaped like another editor's.
 
 use serde_json::json;
-use wordcraft_engine::{Session, io};
+use folio_engine::{Session, io};
 
 const NS: &str = r#"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0""#;
 
@@ -17,7 +17,7 @@ fn odt(body: &str) -> Vec<u8> {
 }
 
 fn text(s: &Session) -> Vec<String> {
-    s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(wordcraft_doc::para::OBJ, "")).collect()
+    s.doc.body.iter().filter_map(|b| b.as_para()).map(|p| p.text.replace(folio_doc::para::OBJ, "")).collect()
 }
 
 /// The displayed results of the fields in the body.
@@ -28,7 +28,7 @@ fn results(s: &Session) -> Vec<String> {
         .filter_map(|b| b.as_para())
         .flat_map(|p| p.objects.iter())
         .filter_map(|o| match o {
-            wordcraft_doc::para::InlineObject::Field { result, .. } => Some(result.clone()),
+            folio_doc::para::InlineObject::Field { result, .. } => Some(result.clone()),
             _ => None,
         })
         .collect()
@@ -94,7 +94,7 @@ fn a_user_field_updates_from_its_property() {
 
 #[test]
 fn a_table_formula_updates_as_a_word_formula() {
-    // LibreOffice's sum of the cells above, its value out of date: Update Field works it out.
+    // another editor's sum of the cells above, its value out of date: Update Field works it out.
     let cell = |v: &str| {
         format!(
             r#"<table:table-row><table:table-cell office:value-type="float" office:value="{v}"><text:p>{v}</text:p></table:table-cell></table:table-row>"#
@@ -114,7 +114,7 @@ fn a_table_formula_updates_as_a_word_formula() {
             .flat_map(|c| c.blocks.iter().filter_map(|b| b.as_para()))
             .flat_map(|p| p.objects.iter())
             .filter_map(|o| match o {
-                wordcraft_doc::para::InlineObject::Field { instr, result, .. } => Some((instr.clone(), result.clone())),
+                folio_doc::para::InlineObject::Field { instr, result, .. } => Some((instr.clone(), result.clone())),
                 _ => None,
             })
             .collect()
@@ -126,7 +126,7 @@ fn a_table_formula_updates_as_a_word_formula() {
 
 #[test]
 fn odt_variables_update_as_set_and_ref() {
-    // A variable set, displayed; set again, hidden; then shown: LibreOffice shows "Ada", nothing,
+    // A variable set, displayed; set again, hidden; then shown: another editor shows "Ada", nothing,
     // "Grace". Its results out of date here, Update Field works them out again.
     let body = r#"<text:variable-decls><text:variable-decl office:value-type="string" text:name="who"/></text:variable-decls><text:p><text:variable-set text:name="who" office:value-type="string" office:string-value="Ada">stale</text:variable-set>|<text:variable-set text:name="who" text:display="none" office:value-type="string" office:string-value="Grace"/>|<text:variable-get text:name="who">stale</text:variable-get></text:p>"#;
     let mut s = Session::new(io::open_bytes("vars.odt", &odt(body)).unwrap());

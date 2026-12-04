@@ -52,11 +52,11 @@ fn mcp_server_ends_cleanly_when_its_client_closes_stdout() {
 #[test]
 fn validate_closed_stdout_preserves_verdict() {
     let corpus = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/validate/corpus/calibration");
-    let sparse = std::env::temp_dir().join(format!("wordcraft-validate-closed-stdout-{}.docx", std::process::id()));
+    let sparse = std::env::temp_dir().join(format!("folio-validate-closed-stdout-{}.docx", std::process::id()));
     // The validator checks metadata before reading inputs over its 512 MiB limit.
     std::fs::File::create(&sparse).unwrap().set_len((512 << 20) + 1).unwrap();
-    let pass = sparse.with_file_name(format!("wordcraft-validate-closed-stdout-pass-{}.docx", std::process::id()));
-    let bytes = wordcraft_engine::io::save_bytes("pass.docx", &wordcraft_doc::Document::from_text("Control")).unwrap();
+    let pass = sparse.with_file_name(format!("folio-validate-closed-stdout-pass-{}.docx", std::process::id()));
+    let bytes = folio_engine::io::save_bytes("pass.docx", &folio_doc::Document::from_text("Control")).unwrap();
     std::fs::write(&pass, bytes).unwrap();
     let mut results = Vec::new();
     for (fixture, expected) in [(pass.clone(), 0), (corpus.join("14-comment-dup.docx"), 1), (sparse.clone(), 2)] {
@@ -91,7 +91,7 @@ fn validate_closed_stdout_preserves_verdict() {
 #[test]
 fn validate_stdout_write_error_is_io_status() {
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/validate/corpus/calibration/14-comment-dup.docx");
-    let stdout = std::env::temp_dir().join(format!("wordcraft-validate-stdout-error-{}", std::process::id()));
+    let stdout = std::env::temp_dir().join(format!("folio-validate-stdout-error-{}", std::process::id()));
     let mut results = Vec::new();
     for json in [false, true] {
         // Ignore SIGXFSZ so the write returns an error rather than terminating the CLI.

@@ -1,11 +1,11 @@
-//! File › Options › General › Make WordCraft the default for Word documents (#295).
+//! File › Options › General › Make Folio the default for Word documents (#295).
 //!
-//! The installers register WordCraft for Word, RTF and ODT files without taking over the
-//! defaults (`packaging/windows/wordcraft.wxs`, the `.desktop` file's `MimeType=`, `Info.plist`).
+//! The installers register Folio for Word, RTF and ODT files without taking over the
+//! defaults (`packaging/windows/folio.wxs`, the `.desktop` file's `MimeType=`, `Info.plist`).
 //! This is the button that makes it the default when the user asks; the work is
-//! `craft::platform::default_app::make_default`, which this file gives WordCraft's identity:
-//! - **Windows** doesn't let apps set defaults: it opens Settings › Default apps on WordCraft's
-//!   registered page, where the user picks WordCraft per type.
+//! `craft::platform::default_app::make_default`, which this file gives Folio's identity:
+//! - **Windows** doesn't let apps set defaults: it opens Settings › Default apps on Folio's
+//!   registered page, where the user picks Folio per type.
 //! - **Linux and BSD**: `xdg-mime default in.tervixa.folio.desktop <types>` for
 //!   [`WORD_MIME_TYPES`], which writes the user's `mimeapps.list`. Only when the desktop entry is
 //!   installed (deb, rpm, Flatpak; a bare AppImage has none), and not from inside the Flatpak
@@ -21,9 +21,9 @@ use craft::platform::default_app::AppIdentity;
 #[cfg(any(unix, windows, test))]
 const DESKTOP_ID: &str = "in.tervixa.folio.desktop";
 
-/// The types the button makes WordCraft the default for on Linux and BSD: Word documents and
+/// The types the button makes Folio the default for on Linux and BSD: Word documents and
 /// templates (also macro-enabled and legacy), RTF and ODT. The same set the Windows installer
-/// lists under WordCraft's Capabilities; Markdown is only offered under Open With, and plain
+/// lists under Folio's Capabilities; Markdown is only offered under Open With, and plain
 /// text only on Windows and macOS (the `.desktop` file leaves it out, #4137).
 /// Every one is in the `.desktop` file's `MimeType=` (a test checks).
 #[cfg(any(unix, windows, test))]
@@ -39,7 +39,7 @@ const WORD_MIME_TYPES: &[&str] = &[
     "application/vnd.oasis.opendocument.text",                                 // .odt
 ];
 
-/// Who WordCraft is to the system: the name the MSI registers under `RegisteredApplications`, the
+/// Who Folio is to the system: the name the MSI registers under `RegisteredApplications`, the
 /// desktop entry, and the types the button claims.
 #[cfg(any(unix, windows, test))]
 pub fn identity() -> AppIdentity {

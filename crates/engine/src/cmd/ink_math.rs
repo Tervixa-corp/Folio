@@ -3,7 +3,7 @@
 //! native Folio UnicodeMath/OMML equation.
 
 use serde_json::{Value, json};
-use wordcraft_doc::Pos;
+use folio_doc::Pos;
 
 use super::draw::{delete_object, lasso_selection, strokes_in_drawing_order};
 use super::equation::insert_equation_from;
@@ -523,7 +523,7 @@ fn dist(a: [f32; 2], b: [f32; 2]) -> f32 {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, InlineObject, StoryRef};
+    use folio_doc::{Document, InlineObject, StoryRef};
 
     use super::recognise_math;
     use crate::Session;

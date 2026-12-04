@@ -14,17 +14,17 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
-wordcraft-doc = { workspace = true }
-wordcraft-engine = { workspace = true }
-wordcraft-render = { workspace = true }
-wordcraft-mcp = { workspace = true }
-wordcraft-zotero = { workspace = true }
-wordcraft-validate = { workspace = true }
+folio-doc = { workspace = true }
+folio-engine = { workspace = true }
+folio-render = { workspace = true }
+folio-mcp = { workspace = true }
+folio-zotero = { workspace = true }
+folio-validate = { workspace = true }
 serde_json = { workspace = true }
 sys-locale = "0.3"
 
 [dev-dependencies]
-wordcraft-fonts = { workspace = true }
-wordcraft-geom = { workspace = true, features = ["image"] }
+folio-fonts = { workspace = true }
+folio-geom = { workspace = true, features = ["image"] }
 image = { workspace = true }
 craft-zip = { workspace = true }

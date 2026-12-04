@@ -3,16 +3,16 @@
 //!
 //! A chart is an inline [`InlineObject::Graphic`] whose graphic keeps its model
 //! ([`ChartSpec`]); it is drawn by the same code that draws charts read from files, and saved as
-//! a chart part with its data in it (see `wordcraft_docx::chart_xml`). Charts made by other
+//! a chart part with its data in it (see `folio_docx::chart_xml`). Charts made by other
 //! programs are shown as they are; the chart commands only edit charts with a model.
 
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use wordcraft_doc::chart::{ChartAxis, ChartSeries, ChartSpec, ChartType, LegendPos, MAX_POINTS, MAX_SERIES, value_axis};
-use wordcraft_doc::graphic::{Graphic, GraphicKind};
-use wordcraft_doc::para::{Float, InlineObject};
-use wordcraft_doc::props::Rgb;
+use folio_doc::chart::{ChartAxis, ChartSeries, ChartSpec, ChartType, LegendPos, MAX_POINTS, MAX_SERIES, value_axis};
+use folio_doc::graphic::{Graphic, GraphicKind};
+use folio_doc::para::{Float, InlineObject};
+use folio_doc::props::Rgb;
 
 use super::objects::selected;
 use super::{delete_selection, sel_result};
@@ -157,7 +157,7 @@ fn has_chart(s: &Session) -> Option<&'static str> {
 /// The graphic for `spec` drawn `w` × `h` points in the theme's colours.
 pub fn chart_graphic(spec: ChartSpec, theme: &[Rgb], w: f32, h: f32) -> Graphic {
     let spec = spec.sanitized();
-    let items = wordcraft_docx::chart_items(&spec, theme, w, h);
+    let items = folio_docx::chart_items(&spec, theme, w, h);
     Graphic { kind: GraphicKind::Chart, items, w, h, source: None, chart: Some(Arc::new(spec)), smart_art: None }
 }
 
@@ -232,7 +232,7 @@ fn edit(s: &mut Session, f: impl Fn(&mut ChartSpec) -> Result<(), CmdError>) -> 
 
 /// Draw the chart of `o` again at its current size (after a resize, or when it opens), if it
 /// has a model. It keeps the chart as read (its `source`): the chart itself is unchanged, and
-/// saving writes that back with the look WordCraft doesn't model.
+/// saving writes that back with the look Folio doesn't model.
 pub fn redraw(o: &mut InlineObject, theme: &[Rgb]) {
     if let InlineObject::Graphic { w, h, graphic, .. } = o
         && let Some(spec) = graphic.chart.as_deref()
@@ -250,9 +250,9 @@ fn categories(v: &Value) -> Result<Vec<String>, CmdError> {
 
 fn cell_text(v: &Value) -> String {
     match v {
-        Value::String(t) => wordcraft_doc::chart::clean_text(t),
+        Value::String(t) => folio_doc::chart::clean_text(t),
         Value::Null => String::new(),
-        other => wordcraft_doc::chart::clean_text(&other.to_string()),
+        other => folio_doc::chart::clean_text(&other.to_string()),
     }
 }
 

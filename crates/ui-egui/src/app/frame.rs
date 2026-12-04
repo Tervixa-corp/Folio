@@ -76,6 +76,10 @@ impl WordApp {
     /// shell's regions; a window another command swapped in mid-draw returns none.
     pub(super) fn paint_window(&mut self, ui: &mut egui::Ui) -> ShellRegions {
         crate::announce::expose(self, ui.ctx());
+        // The File page fades in as it opens rather than cutting in (see `crate::motion`): the
+        // fade needs the open flag on the passes where the page itself is not drawn, so it is
+        // fed from here, once per pass; `backstage::show` only reads the progress back.
+        let _ = crate::motion::fade(ui, self, "backstage", if self.ui.backstage { "open" } else { "closed" }, 0.0);
         let window = self.windows.shown();
         let stale = |app: &WordApp| app.windows.shown() != window;
         let mode = self.screen_mode();

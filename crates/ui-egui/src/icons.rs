@@ -1,4 +1,4 @@
-//! WordCraft's icon set: SVG documents on a 20×20 view box, registered as the app icon set beside
+//! Folio's icon set: SVG documents on a 20×20 view box, registered as the app icon set beside
 //! the framework's catalog, plus the Insert › Icons library glyph.
 
 use std::borrow::Cow;
@@ -13,7 +13,7 @@ use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2, vec2};
 /// One row per file in `crates/ui-egui/icons/`, in sorted order: the icon's name and its document.
 ///
 /// The names come from the exporter's file names, so a reader names an icon exactly as its file does.
-static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
+static FOLIO_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("accept", include_bytes!("../icons/accept.svg")),
     ("accessibility", include_bytes!("../icons/accessibility.svg")),
     ("addNote", include_bytes!("../icons/addNote.svg")),
@@ -34,7 +34,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("blankPage", include_bytes!("../icons/blankPage.svg")),
     ("blockAuthors", include_bytes!("../icons/blockAuthors.svg")),
     ("bold", include_bytes!("../icons/bold.svg")),
-    ("wordcraft.bookmark", include_bytes!("../icons/bookmark.svg")),
+    ("folio.bookmark", include_bytes!("../icons/bookmark.svg")),
     ("borderPainter", include_bytes!("../icons/borderPainter.svg")),
     ("borders", include_bytes!("../icons/borders.svg")),
     ("breaks", include_bytes!("../icons/breaks.svg")),
@@ -59,7 +59,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("chart", include_bytes!("../icons/chart.svg")),
     ("chartData", include_bytes!("../icons/chartData.svg")),
     ("chartTitle", include_bytes!("../icons/chartTitle.svg")),
-    ("wordcraft.check", include_bytes!("../icons/check.svg")),
+    ("folio.check", include_bytes!("../icons/check.svg")),
     ("checkErrors", include_bytes!("../icons/checkErrors.svg")),
     ("chevronDoubleRight", include_bytes!("../icons/chevronDoubleRight.svg")),
     ("chevronDown", include_bytes!("../icons/chevronDown.svg")),
@@ -68,7 +68,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("chevronUp", include_bytes!("../icons/chevronUp.svg")),
     ("citation", include_bytes!("../icons/citation.svg")),
     ("clear", include_bytes!("../icons/clear.svg")),
-    ("wordcraft.close", include_bytes!("../icons/close.svg")),
+    ("folio.close", include_bytes!("../icons/close.svg")),
     ("closeOutline", include_bytes!("../icons/closeOutline.svg")),
     ("colWidth", include_bytes!("../icons/colWidth.svg")),
     ("colors", include_bytes!("../icons/colors.svg")),
@@ -76,9 +76,9 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("combine", include_bytes!("../icons/combine.svg")),
     ("comment", include_bytes!("../icons/comment.svg")),
     ("compare", include_bytes!("../icons/compare.svg")),
-    ("wordcraft.copy", include_bytes!("../icons/copy.svg")),
+    ("folio.copy", include_bytes!("../icons/copy.svg")),
     ("coverPage", include_bytes!("../icons/coverPage.svg")),
-    ("wordcraft.crop", include_bytes!("../icons/crop.svg")),
+    ("folio.crop", include_bytes!("../icons/crop.svg")),
     ("crossRef", include_bytes!("../icons/crossRef.svg")),
     ("cut", include_bytes!("../icons/cut.svg")),
     ("darkMode", include_bytes!("../icons/darkMode.svg")),
@@ -108,15 +108,15 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("endnote", include_bytes!("../icons/endnote.svg")),
     ("envelope", include_bytes!("../icons/envelope.svg")),
     ("equation", include_bytes!("../icons/equation.svg")),
-    ("wordcraft.eraser", include_bytes!("../icons/eraser.svg")),
+    ("folio.eraser", include_bytes!("../icons/eraser.svg")),
     ("export", include_bytes!("../icons/export.svg")),
-    ("wordcraft.file", include_bytes!("../icons/file.svg")),
+    ("folio.file", include_bytes!("../icons/file.svg")),
     ("find", include_bytes!("../icons/find.svg")),
     ("finish", include_bytes!("../icons/finish.svg")),
     ("first", include_bytes!("../icons/first.svg")),
     ("fitOnePage", include_bytes!("../icons/fitOnePage.svg")),
     ("focus", include_bytes!("../icons/focus.svg")),
-    ("wordcraft.folder", include_bytes!("../icons/folder.svg")),
+    ("folio.folder", include_bytes!("../icons/folder.svg")),
     ("fontMissing", include_bytes!("../icons/fontMissing.svg")),
     ("fontcolor", include_bytes!("../icons/fontcolor.svg")),
     ("fontdialog", include_bytes!("../icons/fontdialog.svg")),
@@ -143,7 +143,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("indentLeft", include_bytes!("../icons/indentLeft.svg")),
     ("indentRight", include_bytes!("../icons/indentRight.svg")),
     ("index", include_bytes!("../icons/index.svg")),
-    ("wordcraft.info", include_bytes!("../icons/info.svg")),
+    ("folio.info", include_bytes!("../icons/info.svg")),
     ("inkToMath", include_bytes!("../icons/inkToMath.svg")),
     ("inkToShape", include_bytes!("../icons/inkToShape.svg")),
     ("insertAbove", include_bytes!("../icons/insertAbove.svg")),
@@ -155,13 +155,13 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("justify", include_bytes!("../icons/justify.svg")),
     ("labels", include_bytes!("../icons/labels.svg")),
     ("language", include_bytes!("../icons/language.svg")),
-    ("wordcraft.lasso", include_bytes!("../icons/lasso.svg")),
+    ("folio.lasso", include_bytes!("../icons/lasso.svg")),
     ("last", include_bytes!("../icons/last.svg")),
     ("launcher", include_bytes!("../icons/launcher.svg")),
     ("legend", include_bytes!("../icons/legend.svg")),
     ("lineNumbers", include_bytes!("../icons/lineNumbers.svg")),
     ("lineSpacing", include_bytes!("../icons/lineSpacing.svg")),
-    ("wordcraft.link", include_bytes!("../icons/link.svg")),
+    ("folio.link", include_bytes!("../icons/link.svg")),
     ("macros", include_bytes!("../icons/macros.svg")),
     ("mailMerge", include_bytes!("../icons/mailMerge.svg")),
     ("margins", include_bytes!("../icons/margins.svg")),
@@ -172,9 +172,9 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("matchFields", include_bytes!("../icons/matchFields.svg")),
     ("merge", include_bytes!("../icons/merge.svg")),
     ("mergeField", include_bytes!("../icons/mergeField.svg")),
-    ("wordcraft.minus", include_bytes!("../icons/minus.svg")),
+    ("folio.minus", include_bytes!("../icons/minus.svg")),
     ("models3d", include_bytes!("../icons/models3d.svg")),
-    ("wordcraft.more", include_bytes!("../icons/more.svg")),
+    ("folio.more", include_bytes!("../icons/more.svg")),
     ("multilevel", include_bytes!("../icons/multilevel.svg")),
     ("multiplePages", include_bytes!("../icons/multiplePages.svg")),
     ("navPane", include_bytes!("../icons/navPane.svg")),
@@ -188,7 +188,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("object", include_bytes!("../icons/object.svg")),
     ("onePage", include_bytes!("../icons/onePage.svg")),
     ("onlinePicture", include_bytes!("../icons/onlinePicture.svg")),
-    ("wordcraft.open", include_bytes!("../icons/open.svg")),
+    ("folio.open", include_bytes!("../icons/open.svg")),
     ("options", include_bytes!("../icons/options.svg")),
     ("orientation", include_bytes!("../icons/orientation.svg")),
     ("outdent", include_bytes!("../icons/outdent.svg")),
@@ -211,12 +211,12 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("pastCitation", include_bytes!("../icons/pastCitation.svg")),
     ("paste", include_bytes!("../icons/paste.svg")),
     ("pen", include_bytes!("../icons/pen.svg")),
-    ("wordcraft.pencil", include_bytes!("../icons/pencil.svg")),
+    ("folio.pencil", include_bytes!("../icons/pencil.svg")),
     ("phonetic", include_bytes!("../icons/phonetic.svg")),
     ("picture", include_bytes!("../icons/picture.svg")),
-    ("wordcraft.pilcrow", include_bytes!("../icons/pilcrow.svg")),
-    ("wordcraft.pin", include_bytes!("../icons/pin.svg")),
-    ("wordcraft.plus", include_bytes!("../icons/plus.svg")),
+    ("folio.pilcrow", include_bytes!("../icons/pilcrow.svg")),
+    ("folio.pin", include_bytes!("../icons/pin.svg")),
+    ("folio.plus", include_bytes!("../icons/plus.svg")),
     ("position", include_bytes!("../icons/position.svg")),
     ("prevChange", include_bytes!("../icons/prevChange.svg")),
     ("prevComment", include_bytes!("../icons/prevComment.svg")),
@@ -232,7 +232,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("readMode", include_bytes!("../icons/readMode.svg")),
     ("recipients", include_bytes!("../icons/recipients.svg")),
     ("recover", include_bytes!("../icons/recover.svg")),
-    ("wordcraft.redo", include_bytes!("../icons/redo.svg")),
+    ("folio.redo", include_bytes!("../icons/redo.svg")),
     ("reject", include_bytes!("../icons/reject.svg")),
     ("repeatHeader", include_bytes!("../icons/repeatHeader.svg")),
     ("replace", include_bytes!("../icons/replace.svg")),
@@ -248,12 +248,12 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("reviewingPane", include_bytes!("../icons/reviewingPane.svg")),
     ("rotate", include_bytes!("../icons/rotate.svg")),
     ("rowHeight", include_bytes!("../icons/rowHeight.svg")),
-    ("wordcraft.ruler", include_bytes!("../icons/ruler.svg")),
+    ("folio.ruler", include_bytes!("../icons/ruler.svg")),
     ("rules", include_bytes!("../icons/rules.svg")),
-    ("wordcraft.save", include_bytes!("../icons/save.svg")),
+    ("folio.save", include_bytes!("../icons/save.svg")),
     ("saveAs", include_bytes!("../icons/saveAs.svg")),
     ("screenshot", include_bytes!("../icons/screenshot.svg")),
-    ("wordcraft.search", include_bytes!("../icons/search.svg")),
+    ("folio.search", include_bytes!("../icons/search.svg")),
     ("select", include_bytes!("../icons/select.svg")),
     ("selectTable", include_bytes!("../icons/selectTable.svg")),
     ("selectionPane", include_bytes!("../icons/selectionPane.svg")),
@@ -294,7 +294,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("spaceAfter", include_bytes!("../icons/spaceAfter.svg")),
     ("spaceBefore", include_bytes!("../icons/spaceBefore.svg")),
     ("spelling", include_bytes!("../icons/spelling.svg")),
-    ("wordcraft.split", include_bytes!("../icons/split.svg")),
+    ("folio.split", include_bytes!("../icons/split.svg")),
     ("splitCells", include_bytes!("../icons/splitCells.svg")),
     ("splitTable", include_bytes!("../icons/splitTable.svg")),
     ("strike", include_bytes!("../icons/strike.svg")),
@@ -328,7 +328,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("transform", include_bytes!("../icons/transform.svg")),
     ("translate", include_bytes!("../icons/translate.svg")),
     ("underline", include_bytes!("../icons/underline.svg")),
-    ("wordcraft.undo", include_bytes!("../icons/undo.svg")),
+    ("folio.undo", include_bytes!("../icons/undo.svg")),
     ("unlinkCitations", include_bytes!("../icons/unlinkCitations.svg")),
     ("update", include_bytes!("../icons/update.svg")),
     ("updateTable", include_bytes!("../icons/updateTable.svg")),
@@ -348,15 +348,15 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
 
 /// The app icon set. Every document is drawn with the pen width 1.25 of the 20-unit view box,
 /// which the framework scales to its own stroke.
-pub static WORDCRAFT_ICONS: AppIcons = AppIcons::new("wordcraft", Some(1.25), WORDCRAFT_ICONS_TABLE);
+pub static FOLIO_ICONS: AppIcons = AppIcons::new("folio", Some(1.25), FOLIO_ICONS_TABLE);
 
 /// Registers the app icon set beside the framework's catalog; runs before the first pass.
 pub fn register() {
-    register_app_icons(&WORDCRAFT_ICONS);
+    register_app_icons(&FOLIO_ICONS);
 }
 
 /// The app icons whose names the framework's catalog also has. The catalog wins a clash, so the
-/// app registers its own drawings of these as `wordcraft.<name>`, and [`id`] names them so.
+/// app registers its own drawings of these as `folio.<name>`, and [`id`] names them so.
 /// The icon art's fixed inks, the same in every theme: the red, green, orange and pink the SVG
 /// icon set draws with (`icons/*.svg`), and the soft shadow under the Text Effects letter. The
 /// text-drawn glyphs (`glyphs.rs`) take theirs from here; every other ink comes from the theme.
@@ -367,33 +367,33 @@ pub(crate) const ART_PINK: Color32 = Color32::from_rgb(0xE8, 0x6F, 0xA0);
 pub(crate) const ART_SHADOW: Color32 = Color32::from_rgba_premultiplied(0, 0, 0, 40);
 
 const OWN_OVER_CATALOG: &[(&str, &str)] = &[
-    ("bookmark", "wordcraft.bookmark"),
-    ("check", "wordcraft.check"),
-    ("close", "wordcraft.close"),
-    ("copy", "wordcraft.copy"),
-    ("crop", "wordcraft.crop"),
-    ("eraser", "wordcraft.eraser"),
-    ("file", "wordcraft.file"),
-    ("folder", "wordcraft.folder"),
-    ("info", "wordcraft.info"),
-    ("lasso", "wordcraft.lasso"),
-    ("link", "wordcraft.link"),
-    ("minus", "wordcraft.minus"),
-    ("more", "wordcraft.more"),
-    ("open", "wordcraft.open"),
-    ("pencil", "wordcraft.pencil"),
-    ("pilcrow", "wordcraft.pilcrow"),
-    ("pin", "wordcraft.pin"),
-    ("plus", "wordcraft.plus"),
-    ("redo", "wordcraft.redo"),
-    ("ruler", "wordcraft.ruler"),
-    ("save", "wordcraft.save"),
-    ("search", "wordcraft.search"),
-    ("split", "wordcraft.split"),
-    ("undo", "wordcraft.undo"),
+    ("bookmark", "folio.bookmark"),
+    ("check", "folio.check"),
+    ("close", "folio.close"),
+    ("copy", "folio.copy"),
+    ("crop", "folio.crop"),
+    ("eraser", "folio.eraser"),
+    ("file", "folio.file"),
+    ("folder", "folio.folder"),
+    ("info", "folio.info"),
+    ("lasso", "folio.lasso"),
+    ("link", "folio.link"),
+    ("minus", "folio.minus"),
+    ("more", "folio.more"),
+    ("open", "folio.open"),
+    ("pencil", "folio.pencil"),
+    ("pilcrow", "folio.pilcrow"),
+    ("pin", "folio.pin"),
+    ("plus", "folio.plus"),
+    ("redo", "folio.redo"),
+    ("ruler", "folio.ruler"),
+    ("save", "folio.save"),
+    ("search", "folio.search"),
+    ("split", "folio.split"),
+    ("undo", "folio.undo"),
 ];
 
-/// The icon WordCraft draws for `name`: its own drawing where the framework's catalog has the
+/// The icon Folio draws for `name`: its own drawing where the framework's catalog has the
 /// same name, else `name` itself.
 pub fn id(name: &'static str) -> IconId {
     match OWN_OVER_CATALOG.iter().find(|(plain, _)| *plain == name) {
@@ -447,7 +447,7 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
         None => Cow::Owned(id.rsplit('.').next().unwrap_or(id).to_owned()),
     };
     // A text glyph is found by the plain name (`pilcrow`); the app's own SVG of a catalog name
-    // (`wordcraft.pilcrow`) applies only to the SVG fallback.
+    // (`folio.pilcrow`) applies only to the SVG fallback.
     if let Some(icon) = glyphs::ICONS.iter().find(|icon| icon.0 == name) {
         return IconSpec::glyph(icon);
     }
@@ -458,21 +458,21 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
 }
 
 /// An Insert › Icons library icon as a value glyph, drawn from the same path data the inserted
-/// picture is rendered from (`wordcraft_render::icon_lib`).
+/// picture is rendered from (`folio_render::icon_lib`).
 #[derive(craft::ui::contract::MemoProps)]
 pub struct LibraryGlyph {
     #[memo_props(address = "library icons are items of the static `ICONS`")]
-    icon: &'static wordcraft_render::icon_lib::Icon,
+    icon: &'static folio_render::icon_lib::Icon,
 }
 
 /// The glyph of a library icon; bind it to a local so `IconSpec::glyph(&glyph)` can borrow it.
-pub fn library_glyph(icon: &'static wordcraft_render::icon_lib::Icon) -> impl Glyph {
+pub fn library_glyph(icon: &'static folio_render::icon_lib::Icon) -> impl Glyph {
     LibraryGlyph { icon }
 }
 
 impl Glyph for LibraryGlyph {
     fn paint(&self, p: &Painter, _tokens: &UiTokens, r: Rect, c: Color32, _mirrored: bool) {
-        use wordcraft_render::icon_lib::{GRID, STROKE};
+        use folio_render::icon_lib::{GRID, STROKE};
         let s = r.width().min(r.height()) / GRID;
         let o = r.center() - vec2(GRID / 2.0 * s, GRID / 2.0 * s);
         let stroke = Stroke::new(STROKE * s, c);
@@ -526,7 +526,7 @@ mod tests {
     #[test]
     fn no_app_icon_is_shadowed_by_the_catalog() {
         let catalog = craft::ui::primitives::icon_names();
-        let names: Vec<&str> = WORDCRAFT_ICONS.icons.iter().map(|(name, _)| *name).collect();
+        let names: Vec<&str> = FOLIO_ICONS.icons.iter().map(|(name, _)| *name).collect();
         let shadowed: Vec<&&str> = names.iter().filter(|name| catalog.binary_search(name).is_ok()).collect();
         assert!(shadowed.is_empty(), "the catalog has these names: {shadowed:?}");
         for (plain, own) in OWN_OVER_CATALOG {
@@ -537,7 +537,7 @@ mod tests {
             craft::ui::primitives::IconSource::Svg(id) => id.name().to_owned(),
             _ => String::new(),
         };
-        assert_eq!(undo, "wordcraft.undo");
+        assert_eq!(undo, "folio.undo");
     }
 
     /// QAT and custom-group buttons draw `view.marks` as the pilcrow text glyph, as the ribbon does, not the
@@ -551,10 +551,10 @@ mod tests {
     /// document draws it, not a thin line with a head.
     #[test]
     fn the_arrow_tile_is_the_block_arrow_it_inserts() {
-        let (_, bytes) = WORDCRAFT_ICONS.icons.iter().find(|(name, _)| *name == "shape.arrow").expect("shape.arrow is registered");
+        let (_, bytes) = FOLIO_ICONS.icons.iter().find(|(name, _)| *name == "shape.arrow").expect("shape.arrow is registered");
         let svg = std::str::from_utf8(bytes).expect("an SVG document is text");
         let got = path_points(svg);
-        let want = wordcraft_doc::wrap::arrow_outline(wordcraft_doc::para::ShapeKind::Arrow, 14.0, 10.0);
+        let want = folio_doc::wrap::arrow_outline(folio_doc::para::ShapeKind::Arrow, 14.0, 10.0);
         assert_eq!(got.len(), want.len(), "{got:?}");
         for ((x, y), (u, v)) in got.iter().zip(want) {
             let (ex, ey) = (3.0 + u * 14.0, 5.0 + v * 10.0);

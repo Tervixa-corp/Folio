@@ -5,9 +5,9 @@ use std::io::Read;
 #[test]
 fn the_launcher_profile_bootstrap_is_refused_in_both_forms() {
     for argv in [
-        &["--launch-profile", "nightly-v1", "--profile-root", "/nightly/profiles/wordcraft", "--version"][..],
-        &["--launch-profile=nightly-v1", "--profile-root=/nightly/profiles/wordcraft"][..],
-        &["--profile-root", "/nightly/profiles/wordcraft"][..],
+        &["--launch-profile", "nightly-v1", "--profile-root", "/nightly/profiles/folio", "--version"][..],
+        &["--launch-profile=nightly-v1", "--profile-root=/nightly/profiles/folio"][..],
+        &["--profile-root", "/nightly/profiles/folio"][..],
     ] {
         let argv: Vec<std::ffi::OsString> = argv.iter().map(std::ffi::OsString::from).collect();
         assert!(launcher_profile_flag(&argv), "{argv:?}");
@@ -130,7 +130,7 @@ fn usage_lists_exactly_the_subcommands() {
 
 #[test]
 fn text_keeps_bullet_and_number_labels() {
-    let doc = wordcraft_engine::io::open_bytes("lists.md", b"- alpha\n- beta\n\n1. first\n2. second\n").unwrap();
+    let doc = folio_engine::io::open_bytes("lists.md", b"- alpha\n- beta\n\n1. first\n2. second\n").unwrap();
     assert_eq!(listed_text(&doc).unwrap(), "\u{2022}\talpha\n\u{2022}\tbeta\n1.\tfirst\n2.\tsecond");
 }
 
@@ -138,13 +138,13 @@ fn text_keeps_bullet_and_number_labels() {
 fn author_flag_names_the_headless_session() {
     assert!(validate_options("run", &args(&["--author", "Claude (copyedit)", "--cmd", "edit.undo"]), RUN_OPTIONS).is_ok());
     assert!(validate_options("mcp", &args(&["--author", "Claude"]), MCP_OPTIONS).is_ok());
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(folio_doc::Document::new());
     assert!(set_author(&mut s, " Claude (copyedit) ").is_ok());
     assert_eq!(s.author, "Claude (copyedit)");
     assert!(set_author(&mut s, "   ").is_err_and(|e| e.starts_with("--author:")));
     assert!(run(&args(&["run", "--author", "Claude", "--cmd", "review.trackChanges={\"value\":true}"])).is_ok());
     // The flag goes through the same protection check as the command.
-    let mut s = Session::new(wordcraft_doc::Document::new());
+    let mut s = Session::new(folio_doc::Document::new());
     s.run("review.restrict", &json!({"mode": "readOnly"})).unwrap();
     let before = s.author.clone();
     assert!(set_author(&mut s, "Claude").is_err());
@@ -154,9 +154,9 @@ fn author_flag_names_the_headless_session() {
 
 #[test]
 fn author_flag_cannot_claim_a_named_exception_after_protection() {
-    use wordcraft_doc::{CharProps, InlineObject, StoryRef};
+    use folio_doc::{CharProps, InlineObject, StoryRef};
 
-    let mut s = Session::new(wordcraft_doc::Document::from_text("Named exception."));
+    let mut s = Session::new(folio_doc::Document::from_text("Named exception."));
     let end = s.doc.end_of(StoryRef::Body);
     s.doc.insert_object(&end, InlineObject::PermEnd { id: 1 }, &CharProps::default()).unwrap();
     let start = s.doc.start_of(StoryRef::Body);
@@ -190,7 +190,7 @@ fn automation_root_flags_are_taken_out_of_the_mcp_arguments() {
     let (roots, _) = automation_roots("mcp", &args(&["--automation-read-root", &read])).unwrap();
     let roots = roots.unwrap();
     assert!(roots.write_root().is_none());
-    assert!(roots.check(&format!("{write}/x.docx"), wordcraft_engine::file_access::Access::Write).unwrap_err().contains("write authority is absent"));
+    assert!(roots.check(&format!("{write}/x.docx"), folio_engine::file_access::Access::Write).unwrap_err().contains("write authority is absent"));
 
     // No flags: nothing is confined and the arguments pass through.
     let (roots, left) = automation_roots("mcp", &args(&["--connect", "127.0.0.1:9"])).unwrap();
@@ -345,11 +345,11 @@ fn mcp_connect_is_refused_until_the_app_confines_its_control_channel() {
 #[test]
 fn mcp_headless_session_takes_the_author_flag() {
     let scratch = Scratch::new("mcp-author");
-    let roots = wordcraft_engine::file_access::AutomationRoots::new(Some(&scratch.0), Some(&scratch.0)).unwrap().unwrap();
+    let roots = folio_engine::file_access::AutomationRoots::new(Some(&scratch.0), Some(&scratch.0)).unwrap().unwrap();
     assert_eq!(headless_mcp(roots.clone(), Some("Claude (copyedit)")).unwrap().session.author, "Claude (copyedit)");
     assert!(headless_mcp(roots.clone(), Some("   ")).is_err_and(|e| e.starts_with("--author:")));
     let unnamed = headless_mcp(roots, None).unwrap();
-    assert_eq!(unnamed.session.author, wordcraft_mcp::Headless::default().session.author, "no flag keeps the default author");
+    assert_eq!(unnamed.session.author, folio_mcp::Headless::default().session.author, "no flag keeps the default author");
 }
 
 /// `--connect` is refused whether or not it has a value, written apart or as `--connect=…`, even with both roots valid.
@@ -742,8 +742,8 @@ fn validate_accepts_a_file_name_that_is_not_unicode() {
     let dir = std::env::temp_dir().join(format!("wc-cli-validate-nonutf8-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let doc = wordcraft_doc::Document::from_text("Bonjour");
-    let bytes = wordcraft_engine::io::save_bytes("x.docx", &doc).unwrap();
+    let doc = folio_doc::Document::from_text("Bonjour");
+    let bytes = folio_engine::io::save_bytes("x.docx", &doc).unwrap();
     let mut name = dir.as_os_str().to_os_string().into_vec();
     name.extend_from_slice(b"/caf\xe9.docx");
     let path = PathBuf::from(OsString::from_vec(name));
@@ -790,7 +790,7 @@ fn human_report_escapes_document_controlled_text() {
     let evil = "word/evil\u{1b}[2J.bin";
     let printable = "word/café—naïve.bin";
     let zip = validate_fixture_zip(&[(evil, b"x"), (printable, b"x")]);
-    let report = wordcraft_validate::validate_bytes(&zip);
+    let report = folio_validate::validate_bytes(&zip);
     // The undeclared part carries the raw control character in its part field and its message.
     let finding = report
         .findings
@@ -835,7 +835,7 @@ fn invisible_characters_are_escaped_and_json_lines_still_parse_back() {
 #[test]
 fn validate_preserves_a_non_unicode_path_without_creating_a_file() {
     use std::os::unix::ffi::OsStringExt;
-    let raw_path = OsString::from_vec(b"wordcraft-nonexistent-caf\xe9.docx".to_vec());
+    let raw_path = OsString::from_vec(b"folio-nonexistent-caf\xe9.docx".to_vec());
     let raw = vec![OsString::from("validate"), OsString::from("--json"), raw_path.clone()];
     let (_, parsed) = text_args(&raw).unwrap();
     assert_eq!(parsed.as_deref(), Some(Path::new(&raw_path)));

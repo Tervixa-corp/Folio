@@ -19,8 +19,8 @@ use craft::ui::primitives::{PaintShape, StrokeWidth};
 use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{CornerRadius, Pos2, Rect, Response, Ui, Vec2, pos2};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::table_resize::{self, Edge, Plan, ResizeTarget, Share};
-use wordcraft_layout::DocLayout;
+use folio_engine::cmd::table_resize::{self, Edge, Plan, ResizeTarget, Share};
+use folio_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -171,7 +171,7 @@ fn resize_cursor(edge: Edge) -> CursorIcon {
 
 /// The screen rectangle of page-point area `a` on `placed`, cut to the part of the page that shows; `None` when
 /// none of it shows.
-pub(crate) fn screen_area(placed: &PlacedPage, a: &wordcraft_geom::Rect) -> Option<Rect> {
+pub(crate) fn screen_area(placed: &PlacedPage, a: &folio_geom::Rect) -> Option<Rect> {
     let r = Rect::from_two_pos(screen_of(placed, a.x, a.y), screen_of(placed, a.right(), a.bottom()));
     let (top, bottom) = placed.band;
     let shown = Rect::from_min_max(pos2(placed.rect.min.x, placed.rect.min.y + top), pos2(placed.rect.max.x, placed.rect.min.y + bottom));
@@ -481,13 +481,13 @@ pub(crate) fn caret_handles(
     app: &WordApp,
     pages: &[PlacedPage],
     layout: &DocLayout,
-) -> Vec<(usize, Option<wordcraft_geom::Rect>, Option<wordcraft_geom::Rect>)> {
+) -> Vec<(usize, Option<folio_geom::Rect>, Option<folio_geom::Rect>)> {
     let focus = &app.session.sel.focus;
     let Some((tp, _, _)) = focus.path.cell() else { return Vec::new() };
     pages
         .iter()
         .map(|placed| {
-            let (m, z) = wordcraft_engine::cmd::table_mouse::caret_handles(layout, &app.session.doc, focus.story, &tp, placed.page);
+            let (m, z) = folio_engine::cmd::table_mouse::caret_handles(layout, &app.session.doc, focus.story, &tp, placed.page);
             (placed.page, m, z)
         })
         .filter(|(_, m, z)| m.is_some() || z.is_some())

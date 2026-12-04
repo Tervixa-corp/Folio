@@ -5,7 +5,7 @@
 <h3 align="center">Modern Pure-Rust Native Desktop Word Processor</h3>
 
 <p align="center">
-  <strong>100% Native Rust · Zero Electron · Zero WebView · Full Microsoft Word Feature Parity</strong><br />
+  <strong>100% Native Rust · Zero Electron · Zero WebView · Full Word Feature Parity</strong><br />
   Crafted by <a href="https://tervixa.in"><strong>Tervixa Forge</strong></a> · <a href="https://tervixa.in"><strong>Tervixa Corp</strong></a>
 </p>
 
@@ -13,7 +13,7 @@
 
 ## Overview
 
-**Folio** is a complete, fast, 100% pure-Rust native desktop word processor engineered for Windows, macOS, and Linux — with **zero Electron, zero Chromium WebView, and zero HTML/CSS chrome**. It renders pages directly with native GPU graphics (`eframe`/`egui` + `wgpu` + `vello_cpu` + `harfrust` + `skrifa`) and implements **510+ live Microsoft Word commands (97.7% feature-catalog parity)**.
+**Folio** is a complete, fast, 100% pure-Rust native desktop word processor engineered for Windows, macOS, and Linux — with **zero Electron, zero Chromium WebView, and zero HTML/CSS chrome**. It renders pages directly with native GPU graphics (`eframe`/`egui` + `wgpu` + `vello_cpu` + `harfrust` + `skrifa`) and implements **510+ live Word commands (97.7% feature-catalog parity)**.
 
 ### Modern Folio UI Design
 
@@ -24,7 +24,7 @@
 
 ---
 
-## Full Microsoft Word Tool & Feature Parity
+## Full Word Tool & Feature Parity
 
 | Category | Capabilities Included |
 | :--- | :--- |
@@ -105,4 +105,13 @@ Folio/
 Copyright (c) 2026 **Tervixa Corp** ([tervixa.in](https://tervixa.in)).  
 Original Folio branding, icons, themes, modern dock UI, and Windows packaging are crafted by **Tervixa Forge**.
 
-Folio is built upon the open-source **WordCraft** pure-Rust word-processing engine, dual-licensed under the **MIT License** (`LICENSE-MIT`) and **Apache License, Version 2.0** (`LICENSE-APACHE`). See `NOTICE` and `ATTRIBUTION.md` for complete third-party copyright and license notices.
+Folio is dual-licensed under the **MIT License** (`LICENSE-MIT`) and **Apache License, Version 2.0** (`LICENSE-APACHE`). See `NOTICE` and `ATTRIBUTION.md` for complete third-party copyright and license notices.
+
+## References & Credits
+
+Folio is an independent Tervixa product. The following names appear **only here, as references** — they are not used in the app's interface, code, file names, or documentation:
+
+- **WordCraft** (by the ArtCraft Team) — the open-source pure-Rust word-processing engine Folio was originally derived from, dual-licensed MIT OR Apache-2.0. Its copyright notice is preserved in `LICENSE-MIT` / `LICENSE-APACHE` as the licences require.
+- **Microsoft Word** — the reference application for document-format compatibility. Folio reads and writes Word formats (`.docx`, `.doc`, `.rtf`, templates) and keeps Word's conventional format names in file dialogs (e.g. "Word Document (.docx)") so users recognise their files.
+- **LibreOffice Writer** — an interoperability reference: Folio exchanges OpenDocument (`.odt`) files with it and matches its behaviour where documents require it.
+- **ArtCraft** — the original upstream project organisation; its brand assets are **not** included. All Folio brand assets are original Tervixa work, generated from scratch by `cargo xtask brand` (pure Rust).

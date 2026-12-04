@@ -52,8 +52,12 @@ pub(crate) fn visible(app: &WordApp) -> bool {
 /// Shows Folio's floating Quick-Action Dock above the bottom-center of the document area.
 pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     if !visible(app) {
+        // Away: say so, so the next appearance fades in instead of popping (see `crate::motion`).
+        crate::motion::hidden(ui, "quick-dock");
         return;
     }
+    // The dock fades in where it lands rather than appearing whole (see `crate::motion`).
+    let appear = crate::motion::fade(ui, app, "quick-dock", "shown", 0.0);
     let Some(rect) = app.canvas.canvas_rect().filter(|r| {
         r.min.x.is_finite() && r.min.y.is_finite() && r.max.x.is_finite() && r.max.y.is_finite() && r.is_positive() && r.width() >= 560.0
     }) else {
@@ -69,10 +73,13 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
     let mut open_search = false;
     let mut hide_dock = false;
     let _ = QuickDockLayer::new(overlay).show(ui, |ui, _| {
+        if appear < 1.0 {
+            ui.set_opacity(appear);
+        }
         let _ = Bar::new(tl!("Folio Quick Dock").to_string(), BarKind::Tool).show(ui, |ui, _| {
             let _ = Row::new().gap(Gap::Inline).show(ui, |ui, _| {
                 open_search = show_search_pill(ui);
-                let _ = IconButton::command(IconId::new("wordcraft.save"), CommandRef::new("file.save"))
+                let _ = IconButton::command(IconId::new("folio.save"), CommandRef::new("file.save"))
                     .label(tl!("Quick Save").to_string())
                     .tooltip(TooltipSpec::new(tl!("Save document (Ctrl+S)").to_string()))
                     .show(ui);
@@ -100,7 +107,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
 fn show_search_pill(ui: &mut Ui) -> bool {
     let tip = TooltipSpec::new(tl!("Search all 510+ Folio commands, tools and styles").to_string());
     Button::new(tl!("Search").to_string())
-        .icon(IconId::new("wordcraft.search"))
+        .icon(IconId::new("folio.search"))
         .variant(Variant::Custom(DOCK_SEARCH_PILL))
         .tooltip(tip)
         .show(ui)
@@ -116,7 +123,7 @@ fn format_flag(state: &Value, key: &str) -> bool {
 }
 
 fn show_format_group(app: &WordApp, ui: &mut Ui) {
-    let st = wordcraft_engine::cmd::format::state(&app.session);
+    let st = folio_engine::cmd::format::state(&app.session);
     for (cmd, icon, label, active) in [
         ("format.bold", "bold", tl!("Bold"), format_flag(&st, "bold")),
         ("format.italic", "italic", tl!("Italic"), format_flag(&st, "italic")),
@@ -199,7 +206,7 @@ fn show_review_and_view_group(app: &WordApp, ui: &mut Ui) {
 }
 
 fn show_hide_button(ui: &mut Ui) -> bool {
-    IconButton::new(IconId::new("wordcraft.close"))
+    IconButton::new(IconId::new("folio.close"))
         .label(tl!("Hide Quick Dock").to_string())
         .tooltip(TooltipSpec::new(tl!("Hide Quick Dock (re-enable in View › Show › Quick Dock)").to_string()))
         .show(ui)

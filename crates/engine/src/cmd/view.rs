@@ -2,8 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::{Zoom, ZoomFit};
-use wordcraft_layout::{NumeralMode, ViewMode};
+use folio_doc::{Zoom, ZoomFit};
+use folio_layout::{NumeralMode, ViewMode};
 
 use super::sel_result;
 use crate::{CmdError, CmdResult, CommandSpec, Session, p};
@@ -200,7 +200,7 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .key("Mod+Alt+S")
         .pure(),
-        // View › Window across WordCraft windows (#322): the desktop app's native windows
+        // View › Window across Folio windows (#322): the desktop app's native windows
         // perform these (see `Windows`), elsewhere they are disabled.
         CommandSpec::new("view.arrangeAll", "Arrange All", "View › Window", |s, _| {
             s.ui_requests.push(json!({"windows": "arrange"}));
@@ -272,7 +272,7 @@ pub struct Windows {
     pub sync_scroll: bool,
 }
 
-/// Another open WordCraft window.
+/// Another open Folio window.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct OtherWindow {
     pub id: u64,
@@ -424,8 +424,8 @@ impl PaperColor {
         }
     }
 
-    pub fn color(self) -> wordcraft_doc::props::Rgb {
-        use wordcraft_doc::props::Rgb;
+    pub fn color(self) -> folio_doc::props::Rgb {
+        use folio_doc::props::Rgb;
         match self {
             Self::Document => Rgb::WHITE,
             Self::Green => Rgb(0xCC, 0xE8, 0xCF),

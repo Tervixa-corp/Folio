@@ -1,10 +1,10 @@
-# Evidence record — wordcraft-validate
+# Evidence record — folio-validate
 
 One row per (fixture × consumer). An `observed` evidence grade in the checker
 traces to a row here. New consumers add rows; a result for one consumer is
 never silently promoted to a claim about another.
 
-**Consumer for the original calibration:** Word for the web (Microsoft 365 web
+**Consumer for the original calibration:** Word for the web (the subscription suite web
 build; exact build/version not exposed by the product UI).
 **Dates:** 2026-11-06. **Protocol:** file uploaded, opened, editing attempted
 (Edit clicked when the file opened in Reading View); verdicts scored only
@@ -50,7 +50,7 @@ corruption — the verbatim wording is what distinguishes the two.
 | 19-note-ref | tier 5: opens, silent content loss | phantom footnote: mark renders, footnote pane shows "1 / 1" with an empty body |
 | 20-header-ref | refusal, blocking dialog | "can't be opened for editing" |
 | 21-style-ref | opens clean | fallback styling, no complaint |
-| 22-fld-unbalanced | tier 4: Edit refused | "Sorry, there was a problem and we can't open this document. If this happens again, try opening the document in Microsoft Word." **contradicts §17.16.18 graceful-degradation text**; Error restored |
+| 22-fld-unbalanced | tier 4: Edit refused | "Sorry, there was a problem and we can't open this document. If this happens again, try opening the document in Word." **contradicts §17.16.18 graceful-degradation text**; Error restored |
 | 23-tc-no-p | opens clean | cell present in structure, nothing visible; spec basis stands, web tolerance recorded |
 | 24-deltext | opens clean | text renders as a tracked deletion anyway (lenient recovery) |
 | 25-move-unpaired | opens clean, semantic loss | text demoted to plain text; move semantics silently dropped |
@@ -271,7 +271,7 @@ Dissection rows (same consumer, same dates):
   all still edit-refused with the corruption wording, **except** the
   glossary-removal derivative, which instead drew the unsupported-feature
   refusal: "Sorry, this document can't be opened because it contains custom
-  XML elements. To edit this document, please open it in Microsoft Word."
+  XML elements. To edit this document, please open it in Word."
 - Seven derivatives each adding one residue feature to the scaffolding base
   (bookmarks, permission ranges, hyperlinks, block SDT, block `w:customXml`,
   rsid accumulation, pure scale to ~626 KB): all open clean **except** the

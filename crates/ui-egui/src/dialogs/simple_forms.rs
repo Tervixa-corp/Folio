@@ -25,7 +25,7 @@ pub(crate) fn open(app: &mut WordApp, name: &str, _params: &Value, parent: Optio
         "watermark" => Some(open_watermark(app, &ctx, parent)),
         "fieldCode" => Some(open_field_code(app, &ctx, parent, None)),
         "editFieldCode" => {
-            let field = wordcraft_engine::cmd::fields::selected(&app.session).into_iter().next()?;
+            let field = folio_engine::cmd::fields::selected(&app.session).into_iter().next()?;
             Some(open_field_code(app, &ctx, parent, Some(field.instr.clone())))
         }
         "tableCellMargins" => open_cell_margins(app, &ctx, parent),

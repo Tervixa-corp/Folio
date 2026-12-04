@@ -8,8 +8,8 @@ use craft::ui::sections::{DialogRole, FooterButton, Section};
 use craft::ui::text::{NumberField, TextField};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_engine::cmd::mailings::{ENVELOPE_SIZES, LABEL_PRODUCTS};
-use wordcraft_geom::Region;
+use folio_engine::cmd::mailings::{ENVELOPE_SIZES, LABEL_PRODUCTS};
+use folio_geom::Region;
 
 use crate::WordApp;
 use crate::dialogs::host::{Asks, WordForm, open_form};

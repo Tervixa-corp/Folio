@@ -1,7 +1,7 @@
 //! Local LAN WebSocket real-time co-authoring commands (`collab.*`).
 
 use serde_json::{Value, json};
-use wordcraft_doc::StoryRef;
+use folio_doc::StoryRef;
 
 use crate::collab::snapshot_json;
 use crate::doc_state::Selection;

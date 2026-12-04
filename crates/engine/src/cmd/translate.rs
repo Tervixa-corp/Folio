@@ -3,7 +3,7 @@
 //! preserved capitalization, punctuation, and paragraph breaks.
 
 use serde_json::{Value, json};
-use wordcraft_doc::{Pos, StoryRef};
+use folio_doc::{Pos, StoryRef};
 
 use super::type_text;
 use crate::{CmdError, CmdResult, CommandSpec, Selection, Session, p};
@@ -976,7 +976,7 @@ const GLOSSARY_AR: &[(&str, &str)] = &[
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use wordcraft_doc::{Document, StoryRef};
+    use folio_doc::{Document, StoryRef};
 
     use super::translate_text;
     use crate::Session;

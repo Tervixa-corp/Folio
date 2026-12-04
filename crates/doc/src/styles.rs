@@ -851,7 +851,7 @@ impl StyleSheet {
             None => self.styles.push(st),
         }
     }
-    /// For a file from a producer that never writes `w:qFormat` (LibreOffice): give it Word's
+    /// For a file from a producer that never writes `w:qFormat` (other editors): give it Word's
     /// usual Quick Styles gallery. Each built-in style whose id or name matches a quick style of
     /// [`StyleSheet::builtin`] becomes quick (taking the built-in's priority when it has none), and
     /// the quick built-ins the file lacks are added with their linked styles. Existing ids and
@@ -1137,7 +1137,7 @@ mod tests {
         assert_eq!(s.new_id("!!!"), "Style");
     }
 
-    /// #4198: Word and LibreOffice make a complex-script (Arabic, Hebrew…) run bold or italic only
+    /// #4198: Word and other editors make a complex-script (Arabic, Hebrew…) run bold or italic only
     /// through `w:bCs` / `w:iCs`, so every built-in style and table-style part that sets `bold` or
     /// `italic` sets `bold_cs` or `italic_cs` alongside it.
     #[test]

@@ -310,7 +310,7 @@ fn sentences_carry_the_run_language() {
     let mut doc = Document::from_text("Привет как твои дела?\nPrivet.");
     let s = sentences(&doc, &Pos::body(0, 0), None, true);
     assert_eq!(s.iter().map(|u| u.lang.as_deref()).collect::<Vec<_>>(), [Some("ru"), Some("en-US")]);
-    if let wordcraft_doc::Block::Para(p) = Arc::make_mut(&mut doc.body[1]) {
+    if let folio_doc::Block::Para(p) = Arc::make_mut(&mut doc.body[1]) {
         for r in &mut p.runs {
             r.props.lang = Some("ru-RU".into());
         }
@@ -435,7 +435,7 @@ fn right_to_left_text_uses_the_complex_script_tag() {
 #[test]
 fn mixed_sentences_follow_the_other_script() {
     // More English letters than Cyrillic ones: the English voice would spell the Russian out.
-    assert_eq!(detect_language("Я открыл Microsoft Word and PowerPoint"), Some("ru"));
+    assert_eq!(detect_language("Я открыл Word and PowerPoint"), Some("ru"));
     // A single foreign word in an English sentence isn't a real share: the default voice.
     assert_eq!(detect_language("The word дом means house"), None);
     // Ties between scripts always go the same way, the first script in the list.

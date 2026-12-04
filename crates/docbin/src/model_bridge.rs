@@ -1,4 +1,4 @@
-//! Bounded conversion from the shared Word model to WordCraft's app model.
+//! Bounded conversion from the shared Word model to Folio's app model.
 //!
 //! The model crates intentionally have independent Rust types. Convert document stories a
 //! paragraph at a time, recursively through tables, so a large document never needs a second
@@ -31,7 +31,7 @@ where
     serde_json::from_slice(&bytes).map_err(|error| DocbinError::Malformed(format!("shared model conversion: {error}")))
 }
 
-fn blocks(source: craft_wordmodel::Blocks) -> Result<wordcraft_doc::Blocks, DocbinError> {
+fn blocks(source: craft_wordmodel::Blocks) -> Result<folio_doc::Blocks, DocbinError> {
     source
         .into_iter()
         .map(|block| {
@@ -41,19 +41,19 @@ fn blocks(source: craft_wordmodel::Blocks) -> Result<wordcraft_doc::Blocks, Docb
         .collect()
 }
 
-fn block_value(source: craft_wordmodel::Block) -> Result<wordcraft_doc::Block, DocbinError> {
+fn block_value(source: craft_wordmodel::Block) -> Result<folio_doc::Block, DocbinError> {
     match source {
-        craft_wordmodel::Block::Para(paragraph) => paragraph_value(paragraph).map(wordcraft_doc::Block::Para),
-        craft_wordmodel::Block::Table(table) => table_value(table).map(wordcraft_doc::Block::Table),
+        craft_wordmodel::Block::Para(paragraph) => paragraph_value(paragraph).map(folio_doc::Block::Para),
+        craft_wordmodel::Block::Table(table) => table_value(table).map(folio_doc::Block::Table),
     }
 }
 
-fn paragraph_value(source: craft_wordmodel::para::Paragraph) -> Result<wordcraft_doc::para::Paragraph, DocbinError> {
+fn paragraph_value(source: craft_wordmodel::para::Paragraph) -> Result<folio_doc::para::Paragraph, DocbinError> {
     let craft_wordmodel::para::Paragraph { text, runs, props, mark, objects, section, .. } = source;
-    let mut paragraph = wordcraft_doc::para::Paragraph::new();
+    let mut paragraph = folio_doc::para::Paragraph::new();
     paragraph.text = text;
     paragraph.runs =
-        runs.into_iter().map(|run| Ok(wordcraft_doc::para::Run { len: run.len, props: convert(run.props)? })).collect::<Result<_, DocbinError>>()?;
+        runs.into_iter().map(|run| Ok(folio_doc::para::Run { len: run.len, props: convert(run.props)? })).collect::<Result<_, DocbinError>>()?;
     paragraph.props = convert(props)?;
     paragraph.mark = convert(mark)?;
     paragraph.objects = objects.into_iter().map(object_value).collect::<Result<_, _>>()?;
@@ -61,9 +61,9 @@ fn paragraph_value(source: craft_wordmodel::para::Paragraph) -> Result<wordcraft
     Ok(paragraph)
 }
 
-fn object_value(source: craft_wordmodel::para::InlineObject) -> Result<wordcraft_doc::para::InlineObject, DocbinError> {
+fn object_value(source: craft_wordmodel::para::InlineObject) -> Result<folio_doc::para::InlineObject, DocbinError> {
     use craft_wordmodel::para::InlineObject as Source;
-    use wordcraft_doc::para::InlineObject as Target;
+    use folio_doc::para::InlineObject as Target;
 
     match source {
         Source::Group { w, h, float, ch_w, ch_h, children, canvas } => Ok(Target::Group {
@@ -79,12 +79,12 @@ fn object_value(source: craft_wordmodel::para::InlineObject) -> Result<wordcraft
     }
 }
 
-fn group_child_value(source: craft_wordmodel::para::GroupChild) -> Result<wordcraft_doc::para::GroupChild, DocbinError> {
-    Ok(wordcraft_doc::para::GroupChild { x: source.x, y: source.y, obj: object_value(source.obj)? })
+fn group_child_value(source: craft_wordmodel::para::GroupChild) -> Result<folio_doc::para::GroupChild, DocbinError> {
+    Ok(folio_doc::para::GroupChild { x: source.x, y: source.y, obj: object_value(source.obj)? })
 }
 
-fn table_value(source: craft_wordmodel::table::Table) -> Result<wordcraft_doc::table::Table, DocbinError> {
-    Ok(wordcraft_doc::table::Table {
+fn table_value(source: craft_wordmodel::table::Table) -> Result<folio_doc::table::Table, DocbinError> {
+    Ok(folio_doc::table::Table {
         props: convert(source.props)?,
         grid: source.grid,
         rows: source.rows.into_iter().map(row_value).collect::<Result<_, _>>()?,
@@ -92,24 +92,24 @@ fn table_value(source: craft_wordmodel::table::Table) -> Result<wordcraft_doc::t
     })
 }
 
-fn row_value(source: craft_wordmodel::table::Row) -> Result<wordcraft_doc::table::Row, DocbinError> {
-    Ok(wordcraft_doc::table::Row {
+fn row_value(source: craft_wordmodel::table::Row) -> Result<folio_doc::table::Row, DocbinError> {
+    Ok(folio_doc::table::Row {
         props: convert(source.props)?,
         cells: source.cells.into_iter().map(cell_value).collect::<Result<_, _>>()?,
         controls: convert(source.controls)?,
     })
 }
 
-fn cell_value(source: craft_wordmodel::table::Cell) -> Result<wordcraft_doc::table::Cell, DocbinError> {
-    Ok(wordcraft_doc::table::Cell { props: convert(source.props)?, blocks: blocks(source.blocks)?, controls: convert(source.controls)? })
+fn cell_value(source: craft_wordmodel::table::Cell) -> Result<folio_doc::table::Cell, DocbinError> {
+    Ok(folio_doc::table::Cell { props: convert(source.props)?, blocks: blocks(source.blocks)?, controls: convert(source.controls)? })
 }
 
-fn part_value(source: craft_wordmodel::Part) -> Result<wordcraft_doc::Part, DocbinError> {
-    Ok(wordcraft_doc::Part { kind: convert(source.kind)?, blocks: blocks(source.blocks)?, body: convert(source.body)? })
+fn part_value(source: craft_wordmodel::Part) -> Result<folio_doc::Part, DocbinError> {
+    Ok(folio_doc::Part { kind: convert(source.kind)?, blocks: blocks(source.blocks)?, body: convert(source.body)? })
 }
 
-fn glossary_value(source: craft_wordmodel::BuildingBlock) -> Result<wordcraft_doc::BuildingBlock, DocbinError> {
-    Ok(wordcraft_doc::BuildingBlock {
+fn glossary_value(source: craft_wordmodel::BuildingBlock) -> Result<folio_doc::BuildingBlock, DocbinError> {
+    Ok(folio_doc::BuildingBlock {
         name: source.name,
         gallery: source.gallery,
         category: source.category,
@@ -124,10 +124,10 @@ fn glossary_value(source: craft_wordmodel::BuildingBlock) -> Result<wordcraft_do
 
 /// Converts the shared reader's model without copying the full document or its embedded media.
 ///
-/// The DOC reader leaves WordCraft-only transient fit state, editor fragments, and style change
+/// The DOC reader leaves Folio-only transient fit state, editor fragments, and style change
 /// annotations at their defaults; the persistent document fields are transferred here. Body and
 /// table-cell stories are mapped one paragraph at a time, while shared media buffers are moved.
-pub fn from_shared_model(source: craft_wordmodel::Document) -> Result<wordcraft_doc::Document, DocbinError> {
+pub fn from_shared_model(source: craft_wordmodel::Document) -> Result<folio_doc::Document, DocbinError> {
     let craft_wordmodel::Document {
         body,
         last_section,
@@ -148,7 +148,7 @@ pub fn from_shared_model(source: craft_wordmodel::Document) -> Result<wordcraft_
         ..
     } = source;
 
-    let mut document = wordcraft_doc::Document::new();
+    let mut document = folio_doc::Document::new();
     document.body = blocks(body)?;
     document.last_section = convert(last_section)?;
     document.parts = parts.into_iter().map(|(id, part)| Ok((id, part_value(part)?))).collect::<Result<_, DocbinError>>()?;
@@ -168,18 +168,18 @@ pub fn from_shared_model(source: craft_wordmodel::Document) -> Result<wordcraft_
     Ok(document)
 }
 
-fn to_blocks(source: &wordcraft_doc::Blocks) -> Result<craft_wordmodel::Blocks, DocbinError> {
+fn to_blocks(source: &folio_doc::Blocks) -> Result<craft_wordmodel::Blocks, DocbinError> {
     source.iter().map(|block| to_block_value(block).map(Arc::new)).collect()
 }
 
-fn to_block_value(source: &wordcraft_doc::Block) -> Result<craft_wordmodel::Block, DocbinError> {
+fn to_block_value(source: &folio_doc::Block) -> Result<craft_wordmodel::Block, DocbinError> {
     match source {
-        wordcraft_doc::Block::Para(paragraph) => to_paragraph_value(paragraph).map(craft_wordmodel::Block::Para),
-        wordcraft_doc::Block::Table(table) => to_table_value(table).map(craft_wordmodel::Block::Table),
+        folio_doc::Block::Para(paragraph) => to_paragraph_value(paragraph).map(craft_wordmodel::Block::Para),
+        folio_doc::Block::Table(table) => to_table_value(table).map(craft_wordmodel::Block::Table),
     }
 }
 
-fn to_paragraph_value(source: &wordcraft_doc::para::Paragraph) -> Result<craft_wordmodel::para::Paragraph, DocbinError> {
+fn to_paragraph_value(source: &folio_doc::para::Paragraph) -> Result<craft_wordmodel::para::Paragraph, DocbinError> {
     let mut paragraph = craft_wordmodel::para::Paragraph::new();
     paragraph.text = source.text.clone();
     paragraph.runs = source
@@ -194,9 +194,9 @@ fn to_paragraph_value(source: &wordcraft_doc::para::Paragraph) -> Result<craft_w
     Ok(paragraph)
 }
 
-fn to_object_value(source: &wordcraft_doc::para::InlineObject) -> Result<craft_wordmodel::para::InlineObject, DocbinError> {
+fn to_object_value(source: &folio_doc::para::InlineObject) -> Result<craft_wordmodel::para::InlineObject, DocbinError> {
     use craft_wordmodel::para::InlineObject as Target;
-    use wordcraft_doc::para::InlineObject as Source;
+    use folio_doc::para::InlineObject as Source;
 
     match source {
         Source::Group { w, h, float, ch_w, ch_h, children, canvas } => Ok(Target::Group {
@@ -212,11 +212,11 @@ fn to_object_value(source: &wordcraft_doc::para::InlineObject) -> Result<craft_w
     }
 }
 
-fn to_group_child_value(source: &wordcraft_doc::para::GroupChild) -> Result<craft_wordmodel::para::GroupChild, DocbinError> {
+fn to_group_child_value(source: &folio_doc::para::GroupChild) -> Result<craft_wordmodel::para::GroupChild, DocbinError> {
     Ok(craft_wordmodel::para::GroupChild { x: source.x, y: source.y, obj: to_object_value(&source.obj)? })
 }
 
-fn to_table_value(source: &wordcraft_doc::table::Table) -> Result<craft_wordmodel::table::Table, DocbinError> {
+fn to_table_value(source: &folio_doc::table::Table) -> Result<craft_wordmodel::table::Table, DocbinError> {
     Ok(craft_wordmodel::table::Table {
         props: convert_ref(&source.props)?,
         grid: source.grid.clone(),
@@ -225,7 +225,7 @@ fn to_table_value(source: &wordcraft_doc::table::Table) -> Result<craft_wordmode
     })
 }
 
-fn to_row_value(source: &wordcraft_doc::table::Row) -> Result<craft_wordmodel::table::Row, DocbinError> {
+fn to_row_value(source: &folio_doc::table::Row) -> Result<craft_wordmodel::table::Row, DocbinError> {
     Ok(craft_wordmodel::table::Row {
         props: convert_ref(&source.props)?,
         cells: source.cells.iter().map(to_cell_value).collect::<Result<_, _>>()?,
@@ -233,7 +233,7 @@ fn to_row_value(source: &wordcraft_doc::table::Row) -> Result<craft_wordmodel::t
     })
 }
 
-fn to_cell_value(source: &wordcraft_doc::table::Cell) -> Result<craft_wordmodel::table::Cell, DocbinError> {
+fn to_cell_value(source: &folio_doc::table::Cell) -> Result<craft_wordmodel::table::Cell, DocbinError> {
     Ok(craft_wordmodel::table::Cell {
         props: convert_ref(&source.props)?,
         blocks: to_blocks(&source.blocks)?,
@@ -241,11 +241,11 @@ fn to_cell_value(source: &wordcraft_doc::table::Cell) -> Result<craft_wordmodel:
     })
 }
 
-fn to_part_value(source: &wordcraft_doc::Part) -> Result<craft_wordmodel::Part, DocbinError> {
+fn to_part_value(source: &folio_doc::Part) -> Result<craft_wordmodel::Part, DocbinError> {
     Ok(craft_wordmodel::Part { kind: convert_ref(&source.kind)?, blocks: to_blocks(&source.blocks)?, body: convert_ref(&source.body)? })
 }
 
-fn to_glossary_value(source: &wordcraft_doc::BuildingBlock) -> Result<craft_wordmodel::BuildingBlock, DocbinError> {
+fn to_glossary_value(source: &folio_doc::BuildingBlock) -> Result<craft_wordmodel::BuildingBlock, DocbinError> {
     Ok(craft_wordmodel::BuildingBlock {
         name: source.name.clone(),
         gallery: source.gallery.clone(),
@@ -259,9 +259,9 @@ fn to_glossary_value(source: &wordcraft_doc::BuildingBlock) -> Result<craft_word
     })
 }
 
-/// Converts a Folio/WordCraft document into the shared Word model for binary `.doc` writing,
+/// Converts a Folio/Folio document into the shared Word model for binary `.doc` writing,
 /// sharing `Arc<Vec<u8>>` media buffers without copying their bytes.
-pub fn to_shared_model(source: &wordcraft_doc::Document) -> Result<craft_wordmodel::Document, DocbinError> {
+pub fn to_shared_model(source: &folio_doc::Document) -> Result<craft_wordmodel::Document, DocbinError> {
     let mut document = craft_wordmodel::Document::new();
     document.body = to_blocks(&source.body)?;
     document.last_section = convert_ref(&source.last_section)?;
@@ -333,7 +333,7 @@ mod tests {
         assert_eq!(document.body.len(), 2);
         assert_eq!(document.body[0].as_para().map(|p| p.text.as_str()), Some(long_text.as_str()));
         let group = match &document.body[0].as_para().expect("paragraph").objects[0] {
-            wordcraft_doc::para::InlineObject::Group { children, ch_w, .. } => {
+            folio_doc::para::InlineObject::Group { children, ch_w, .. } => {
                 assert_eq!(*ch_w, 64.0);
                 children
             }
@@ -341,7 +341,7 @@ mod tests {
         };
         assert_eq!((group[0].x, group[0].y), (4.0, 6.0));
         assert!(
-            matches!(&group[0].obj, wordcraft_doc::para::InlineObject::Field { instr, result, locked: true, .. } if instr == "PAGE" && result == "7")
+            matches!(&group[0].obj, folio_doc::para::InlineObject::Field { instr, result, locked: true, .. } if instr == "PAGE" && result == "7")
         );
         let table = document.body[1].as_table().expect("table block");
         assert_eq!(table.rows[0].cells[0].blocks[0].as_para().map(|p| p.text.as_str()), Some("nested cell"));

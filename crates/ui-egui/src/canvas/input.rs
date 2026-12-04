@@ -108,7 +108,7 @@ impl<'a> PageTextTool<'a> {
     }
 
     fn hf_zone(&self, page: usize, y: f32) -> Option<(Option<StoryRef>, bool)> {
-        if self.app.session.view.mode == wordcraft_layout::ViewMode::Print && !self.app.session.view.read_mode {
+        if self.app.session.view.mode == folio_layout::ViewMode::Print && !self.app.session.view.read_mode {
             self.layout.header_footer_zone(page, y)
         } else {
             None
@@ -293,24 +293,24 @@ impl CanvasTool for PageTextTool<'_> {
 /// goes there.
 pub(crate) fn handle_secondary_selection(app: &mut WordApp, body: &PageBody<'_>, layout: &DocLayout, at: Pos2) {
     let Some((page, x, y)) = page_of(body.pages, at) else { return };
-    let point = wordcraft_geom::Point::new(x, y);
+    let point = folio_geom::Point::new(x, y);
     // Selected table cells: a right-click off them drops them, even between the selection's ends
     // (beside a selected column), so the menu acts on the cell clicked.
     if let Some(range) = app.session.cell_range() {
         let on_cells =
-            wordcraft_engine::cmd::table_mouse::cell_rects(layout, &app.session.doc, range).iter().any(|(pi, r)| *pi == page && r.contains(point));
+            folio_engine::cmd::table_mouse::cell_rects(layout, &app.session.doc, range).iter().any(|(pi, r)| *pi == page && r.contains(point));
         // On a selected cell the cells stay selected for the menu.
         if on_cells {
             return;
         }
         if let Some(pos) = layout.hit(page, x, y, app.session.sel.focus.story) {
-            app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+            app.session.set_selection(folio_engine::Selection::caret(pos));
             app.session.page_hint = page;
         }
     }
     match layout.equation_hit(page, x, y, app.session.sel.focus.story) {
         Some((pos, inner)) => {
-            app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+            app.session.set_selection(folio_engine::Selection::caret(pos));
             let _ = app.run("equation.edit", json!({"pos": serde_json::to_value(&inner).unwrap_or_default()}));
             return;
         }
@@ -334,7 +334,7 @@ pub(crate) fn handle_secondary_selection(app: &mut WordApp, body: &PageBody<'_>,
         }
     }
     if let Some(pos) = layout.hit(page, x, y, app.session.sel.focus.story) {
-        app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+        app.session.set_selection(folio_engine::Selection::caret(pos));
         app.session.page_hint = page;
     }
 }
@@ -372,7 +372,7 @@ fn handle_primary_press(
         if app.run(id, json!({ "page": page })).is_ok() {
             let to = app.session.sel.focus.story;
             if let Some(pos) = app.session.layout().hit(page, x, y, to) {
-                app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+                app.session.set_selection(folio_engine::Selection::caret(pos));
             }
             app.session.page_hint = page;
         }
@@ -388,7 +388,7 @@ fn handle_primary_press(
     if !mods.shift
         && let Some((at, inner)) = layout.equation_hit(page, x, y, story)
     {
-        app.session.set_selection(wordcraft_engine::Selection::caret(at));
+        app.session.set_selection(folio_engine::Selection::caret(at));
         let _ = app.run("equation.edit", json!({"pos": serde_json::to_value(&inner).unwrap_or_default()}));
         app.session.page_hint = page;
         return true;
@@ -503,7 +503,7 @@ fn handle_completed_click(app: &mut WordApp, pointer: &PagePointer<'_>) -> bool 
     }
     // Double-click in the header/footer area edits it (creating it when the page has none, #960);
     // double-click in the body leaves it. Print Layout only: the other views show no margins.
-    let hf_zone = if app.session.view.mode == wordcraft_layout::ViewMode::Print && !app.session.view.read_mode {
+    let hf_zone = if app.session.view.mode == folio_layout::ViewMode::Print && !app.session.view.read_mode {
         layout.header_footer_zone(page, y)
     } else {
         None
@@ -521,14 +521,14 @@ fn handle_completed_click(app: &mut WordApp, pointer: &PagePointer<'_>) -> bool 
             if app.run(id, json!({ "page": page })).is_ok()
                 && let Some(pos) = app.session.layout().hit(page, x, y, app.session.sel.focus.story)
             {
-                app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+                app.session.set_selection(folio_engine::Selection::caret(pos));
             }
             return true;
         }
         if matches!(story, StoryRef::Part(_)) && !in_text_box(app) && hf_zone.is_none() {
             let _ = app.run("insert.closeHeader", json!({}));
             if let Some(pos) = layout.hit(page, x, y, StoryRef::Body) {
-                app.session.set_selection(wordcraft_engine::Selection::caret(pos));
+                app.session.set_selection(folio_engine::Selection::caret(pos));
             }
             return true;
         }
@@ -536,7 +536,7 @@ fn handle_completed_click(app: &mut WordApp, pointer: &PagePointer<'_>) -> bool 
         if let Some(pos) = layout.hit(page, x, y, story)
             && let Some(field) = field_showing_code(app, &pos)
         {
-            app.session.set_selection(wordcraft_engine::Selection::caret(field));
+            app.session.set_selection(folio_engine::Selection::caret(field));
             let _ = app.run("fields.setCode", json!({}));
             return true;
         }
@@ -559,7 +559,7 @@ fn skip_equation_or_outline(app: &mut WordApp, pointer: &PagePointer<'_>) -> boo
     }
     // Outline view: a paragraph's symbol selects it with what is under it; a double-click
     // expands or collapses the heading.
-    if app.session.view.mode == wordcraft_layout::ViewMode::Outline
+    if app.session.view.mode == folio_layout::ViewMode::Outline
         && let Some(block) = layout.outline_symbol_at(page, x, y)
     {
         if clicks >= 2 {

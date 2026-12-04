@@ -38,8 +38,8 @@ pub(crate) fn push_caps(rc: &ResolvedChar, c: char, out: &mut String) {
 
 /// The OpenType ligature features a `w14:ligatures` value sets, each on or off. Required
 /// ligatures (`rlig`, Arabic lam-alef) are never turned off.
-pub(crate) fn ligature_features(l: wordcraft_doc::props::Ligatures) -> [wordcraft_fonts::Feature; 4] {
-    let f = |tag: &[u8; 4], on: bool| wordcraft_fonts::feature_value(tag, on as u32);
+pub(crate) fn ligature_features(l: folio_doc::props::Ligatures) -> [folio_fonts::Feature; 4] {
+    let f = |tag: &[u8; 4], on: bool| folio_fonts::feature_value(tag, on as u32);
     [f(b"liga", l.standard), f(b"clig", l.contextual), f(b"hlig", l.historical), f(b"dlig", l.discretional)]
 }
 
@@ -135,7 +135,7 @@ pub(super) const MISSING_ROMAN_FONT: &str = "Cambria";
 ///    (drawn in a Thai face, #1549), a symbol font, or a font with substitutes of its own (Times
 ///    New Roman is roman in every font table, and where it isn't installed Liberation Serif has
 ///    its metrics; Word never meets it missing);
-/// 3. else as `font`, which [`wordcraft_fonts::word::resolve`] substitutes.
+/// 3. else as `font`, which [`folio_fonts::word::resolve`] substitutes.
 pub(super) fn lookup_family<'f>(doc: &'f Document, font: &'f str) -> &'f str {
     let settings = &doc.settings;
     // A fallback list (`Liberation Serif;Times New Roman`) is in a class when one of its
@@ -148,16 +148,16 @@ pub(super) fn lookup_family<'f>(doc: &'f Document, font: &'f str) -> &'f str {
     if alternate.is_none() && !roman {
         return font;
     }
-    let db = wordcraft_fonts::FontDb::global();
-    let installed = |f: &str| db.has_family(f) || db.has_family(wordcraft_fonts::word::charset_base_family(f));
+    let db = folio_fonts::FontDb::global();
+    let installed = |f: &str| db.has_family(f) || db.has_family(folio_fonts::word::charset_base_family(f));
     // A fallback list is there when one of its candidates is.
-    let missing = if font.contains(';') { wordcraft_fonts::word::resolve(font, false, false).substituted } else { !installed(font) };
+    let missing = if font.contains(';') { folio_fonts::word::resolve(font, false, false).substituted } else { !installed(font) };
     if !missing {
         return font;
     }
     // Calibri has no list of its own because the generic sans list is its (Carlito first).
     let drawable =
-        |f: &&str| !f.is_empty() && (installed(f) || wordcraft_fonts::word::has_installed_substitute(f) || f.eq_ignore_ascii_case("Calibri"));
+        |f: &&str| !f.is_empty() && (installed(f) || folio_fonts::word::has_installed_substitute(f) || f.eq_ignore_ascii_case("Calibri"));
     // ECMA-376 calls the alternate a comma-separated list, but Word reads the whole value as one
     // name (MS-OE376 2.1.264), so a value with a comma names a font that isn't there.
     if let Some(alt) = alternate.map(str::trim).filter(drawable) {
@@ -167,9 +167,9 @@ pub(super) fn lookup_family<'f>(doc: &'f Document, font: &'f str) -> &'f str {
     // Thai, symbol and fonts with substitutes of their own keep their name: those substitutes
     // draw them, Cambria wouldn't.
     if (roman || modern_alternate_missing)
-        && !wordcraft_fonts::word::is_thai_family(font)
-        && !wordcraft_doc::symbol_fonts::is_symbol_font(font)
-        && !wordcraft_fonts::word::has_named_substitutes(font)
+        && !folio_fonts::word::is_thai_family(font)
+        && !folio_doc::symbol_fonts::is_symbol_font(font)
+        && !folio_fonts::word::has_named_substitutes(font)
     {
         MISSING_ROMAN_FONT
     } else {
@@ -184,14 +184,14 @@ pub(super) fn lookup_family<'f>(doc: &'f Document, font: &'f str) -> &'f str {
 /// characters; then the first face covering all of them, if one does. Other families keep Latin
 /// text in their own substitute, as Word does.
 pub(crate) fn thai_run_face(font: &str, substituted: bool, primary: FaceRef, text: &str, bold: bool, italic: bool) -> Option<FaceRef> {
-    if !substituted || !wordcraft_fonts::word::is_thai_family(font) {
+    if !substituted || !folio_fonts::word::is_thai_family(font) {
         return None;
     }
     let run: Vec<char> = text.chars().filter(|c| thai_or_latin(*c)).collect();
     if run.iter().all(|c| primary.covers(*c)) {
         return None;
     }
-    wordcraft_fonts::FontDb::global().fallback_for_run(&run, primary.id(), bold, italic).map(|f| FaceRef::of(&f))
+    folio_fonts::FontDb::global().fallback_for_run(&run, primary.id(), bold, italic).map(|f| FaceRef::of(&f))
 }
 
 /// Text a Thai substitute draws: Thai letters, digits and signs (฿), and Latin letters, digits
@@ -208,7 +208,7 @@ pub fn substitute_face(doc: &Document, font: &str) -> Option<FaceRef> {
         return None;
     }
     let family = lookup_family(doc, font);
-    let r = wordcraft_fonts::word::resolve(family, false, false);
+    let r = folio_fonts::word::resolve(family, false, false);
     (r.substituted || family != font).then_some(r.face)
 }
 
@@ -218,16 +218,16 @@ pub fn substitute_face(doc: &Document, font: &str) -> Option<FaceRef> {
 /// [`substitute_face`] is for the run's font), and the text goes to the run's font when it has the
 /// characters, else to the first fallback face that does.
 pub fn east_asian_substitute_face(doc: &Document, font_ea: &str, font: &str) -> Option<FaceRef> {
-    if font_ea.trim().is_empty() || !wordcraft_fonts::word::resolve(font_ea, false, false).substituted {
+    if font_ea.trim().is_empty() || !folio_fonts::word::resolve(font_ea, false, false).substituted {
         return None;
     }
     // 日: one ideograph stands for the text, which isn't known yet.
     const IDEOGRAPH: char = '\u{65E5}';
-    let primary = wordcraft_fonts::word::resolve(lookup_family(doc, font), false, false).face;
+    let primary = folio_fonts::word::resolve(lookup_family(doc, font), false, false).face;
     if primary.covers(IDEOGRAPH) {
         return Some(primary);
     }
-    let fallback = wordcraft_fonts::FontDb::global().fallback_for_run(&[IDEOGRAPH], primary.id(), false, false);
+    let fallback = folio_fonts::FontDb::global().fallback_for_run(&[IDEOGRAPH], primary.id(), false, false);
     Some(fallback.map_or(primary, |f| FaceRef::of(&f)))
 }
 

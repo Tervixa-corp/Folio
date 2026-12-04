@@ -19,9 +19,9 @@ use craft::ui::runtime::env::{Env, Label};
 use craft::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
 use egui::{CornerRadius, Rect, Response, Ui, Vec2, pos2, vec2};
 use serde_json::json;
-use wordcraft_doc::Pos;
-use wordcraft_doc::control::{ControlKind, ControlRange};
-use wordcraft_layout::DocLayout;
+use folio_doc::Pos;
+use folio_doc::control::{ControlKind, ControlRange};
+use folio_layout::DocLayout;
 
 use crate::WordApp;
 
@@ -369,14 +369,14 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
 fn date_of(app: &WordApp, at: &Pos) -> Option<(i64, u32, u32)> {
     let r = app.session.doc.control_at(at)?;
     match &r.control.kind {
-        ControlKind::Date { full_date, .. } => wordcraft_engine::cmd::controls::parse_date(full_date),
+        ControlKind::Date { full_date, .. } => folio_engine::cmd::controls::parse_date(full_date),
         _ => None,
     }
 }
 
 fn today() -> (i64, u32, u32) {
     // The local day, as Word's date picker shows it (#1707).
-    let (y, m, d, ..) = wordcraft_engine::cmd::local_now();
+    let (y, m, d, ..) = folio_engine::cmd::local_now();
     (y, m, d)
 }
 
@@ -388,7 +388,7 @@ mod tests {
     /// A harness showing a drop-down control followed by text, with the caret in the control and
     /// its list button on screen.
     fn dropdown_harness() -> egui_kittest::Harness<'static, WordApp> {
-        let mut app = WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), Default::default());
+        let mut app = WordApp::new(folio_engine::Session::new(folio_doc::Document::new()), Default::default());
         app.run("text.insert", json!({"text": "tail text"})).unwrap();
         app.run("caret.docStart", json!({})).unwrap();
         app.run("developer.dropDown", json!({"items": ["A", "B"]})).unwrap();

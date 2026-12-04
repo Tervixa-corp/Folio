@@ -39,7 +39,7 @@ impl WordApp {
         crate::icons::register();
         // Numeral › System follows the system locale, found here rather than in layout.
         if let Some(tag) = sys_locale::get_locale() {
-            wordcraft_engine::set_system_locale(&tag);
+            folio_engine::set_system_locale(&tag);
         }
         // What the window shows starts as a new window's.
         let window_ui::WindowUi {
@@ -126,7 +126,7 @@ impl WordApp {
             autosave_path: None,
             saves_in_flight: Vec::new(),
             fallback_chooser: false,
-            font_generation: wordcraft_fonts::FontDb::global().generation(),
+            font_generation: folio_fonts::FontDb::global().generation(),
             recovery_seen: false,
             no_document: None,
             parked: Default::default(),
@@ -184,7 +184,7 @@ impl WordApp {
     }
 
     /// This frame's root values: the wheel speed, the Alt-code pages, the interface mode,
-    /// motion, scale, direction and the component set (WordCraft takes the productivity set). Built from the saved settings every frame, so a change
+    /// motion, scale, direction and the component set (Folio takes the productivity set). Built from the saved settings every frame, so a change
     /// applies at once.
     pub fn root_env(&self) -> RootEnv {
         let lang = i18n::Lang::from_pref(&self.ui.language);
@@ -193,7 +193,7 @@ impl WordApp {
         #[cfg(windows)]
         let (ansi, oem) = craft::codepage::windows_code_pages(locale.as_deref());
         #[cfg(not(windows))]
-        let (ansi, oem) = (1252, wordcraft_engine::cmd::text::oem_code_page(locale.as_deref()));
+        let (ansi, oem) = (1252, folio_engine::cmd::text::oem_code_page(locale.as_deref()));
         let line = self.ui.scroll_speed.wheel_factor();
         #[cfg(not(target_arch = "wasm32"))]
         let point = self.ui.touchpad_scroll_speed.touchpad_factor();
@@ -322,9 +322,9 @@ impl WordApp {
         crate::language_packs::tick(self);
         // PDFs and prints show a page reference or a REF to a missing bookmark in the
         // interface's language, as Word prints them in its own.
-        wordcraft_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
-        wordcraft_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
-        // New documents are written in the interface's language when WordCraft can proof it
+        folio_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
+        folio_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
+        // New documents are written in the interface's language when Folio can proof it
         // (a Polish interface: Polish spelling, grammar and hyphenation from the first word).
         // An English interface writes the region's English (English (UK) on a British system,
         // #1045), a Spanish one the region's Spanish (Spanish (Uruguay) on a Uruguayan system,

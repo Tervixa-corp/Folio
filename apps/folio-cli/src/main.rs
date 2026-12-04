@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use serde_json::{Value, json};
-use wordcraft_engine::{CmdError, Session};
+use folio_engine::{CmdError, Session};
 
 const USAGE: &str = "\
 folio-cli — Folio from the command line
@@ -71,13 +71,13 @@ USAGE:
   folio-cli --version
 
 A password-protected Word file is opened with --password PASS, --password-file PATH or the
-WORDCRAFT_PASSWORD environment variable; a password given on the command line is readable by
+FOLIO_PASSWORD environment variable; a password given on the command line is readable by
 every other process, so the other two are better. A file opened with a password is written with
 it again, as the app does. Exports that cannot carry a password (pdf, html, txt) stay plain.
 
 Paper: documents created here, and HTML, Markdown and text files (which give no page size), use
 the system region's paper (A4, or Letter in the US and other Letter regions), read from
-LC_ALL / LC_PAPER / LANG or the platform. Set WORDCRAFT_REGION=en-US (or another tag) for the
+LC_ALL / LC_PAPER / LANG or the platform. Set FOLIO_REGION=en-US (or another tag) for the
 same output on every machine.
 ";
 
@@ -108,11 +108,11 @@ fn open(path: &Path, password: Option<&str>) -> Result<Session, Failure> {
     // A file that gives no page size (HTML, Markdown, plain text) opens on the system region's
     // paper, as in the app: A4 in Italy, Letter in the US (#1381).
     let region = system_region();
-    let (doc, encrypted) = wordcraft_engine::io::open_path_in(path, password, &region).map_err(engine_error)?;
+    let (doc, encrypted) = folio_engine::io::open_path_in(path, password, &region).map_err(engine_error)?;
     let mut s = session(doc);
     s.path = Some(path.into());
     if encrypted {
-        s.password = password.map(wordcraft_engine::io::Password::new);
+        s.password = password.map(folio_engine::io::Password::new);
     }
     Ok(s)
 }
@@ -155,7 +155,7 @@ fn text_args<S: AsRef<OsStr>>(raw: &[S]) -> Result<(Vec<String>, Option<PathBuf>
 }
 
 /// The password for a protected Word file: `--password`, `--password-file`, or
-/// `WORDCRAFT_PASSWORD`, in that order. The file form exists because a password on a command line
+/// `FOLIO_PASSWORD`, in that order. The file form exists because a password on a command line
 /// is readable by every other process on the machine; a trailing newline is dropped so a file
 /// written by `echo` works. Never logged, and never named in an error.
 fn password_from(args: &[String]) -> Result<Option<String>, String> {
@@ -166,7 +166,7 @@ fn password_from(args: &[String]) -> Result<Option<String>, String> {
         let raw = std::fs::read_to_string(&path).map_err(|e| format!("--password-file {path}: {e}"))?;
         return Ok(Some(raw.trim_end_matches(['\r', '\n']).to_string()));
     }
-    Ok(std::env::var("WORDCRAFT_PASSWORD").ok().filter(|p| !p.is_empty()))
+    Ok(std::env::var("FOLIO_PASSWORD").ok().filter(|p| !p.is_empty()))
 }
 
 /// The positional arguments, skipping every option's value so an option value is never read as a
@@ -196,20 +196,20 @@ fn positional_indices(args: &[String], specs: &[OptionSpec]) -> Vec<usize> {
 
 /// A headless session in the system region: every way the CLI starts one gives `file.new` the
 /// same paper (#1381).
-fn session(doc: wordcraft_doc::Document) -> Session {
+fn session(doc: folio_doc::Document) -> Session {
     let mut s = Session::new(doc);
     s.system_region = system_region();
     s
 }
 
 /// The system region, read as the app reads it (locale variables, else the platform's locale).
-fn system_region() -> wordcraft_engine::Region {
-    wordcraft_engine::Region::from_locale_vars(|name| std::env::var(name).ok(), sys_locale::get_locale)
+fn system_region() -> folio_engine::Region {
+    folio_engine::Region::from_locale_vars(|name| std::env::var(name).ok(), sys_locale::get_locale)
 }
 
 /// The body text for `text`: the plain-text export, so list items keep their bullet or number label.
-fn listed_text(doc: &wordcraft_doc::Document) -> Result<String, String> {
-    let bytes = wordcraft_engine::io::save_bytes("out.txt", doc)?;
+fn listed_text(doc: &folio_doc::Document) -> Result<String, String> {
+    let bytes = folio_engine::io::save_bytes("out.txt", doc)?;
     Ok(String::from_utf8_lossy(&bytes).replace("\r\n", "\n"))
 }
 
@@ -223,10 +223,10 @@ fn set_author(s: &mut Session, name: &str) -> Result<(), String> {
 /// `mcp`'s headless backend: a session confined to `roots`, its author `author` when given. The caller confines the
 /// process to the same roots first (`confine_process`), which a test must not do.
 fn headless_mcp(
-    roots: std::sync::Arc<wordcraft_engine::file_access::AutomationRoots>,
+    roots: std::sync::Arc<folio_engine::file_access::AutomationRoots>,
     author: Option<&str>,
-) -> Result<wordcraft_mcp::Headless, String> {
-    let mut headless = wordcraft_mcp::Headless::default().with_automation_roots(Some(roots));
+) -> Result<folio_mcp::Headless, String> {
+    let mut headless = folio_mcp::Headless::default().with_automation_roots(Some(roots));
     if let Some(name) = author {
         set_author(&mut headless.session, name)?;
     }
@@ -320,7 +320,7 @@ fn validate_options(command: &str, args: &[String], specs: &[OptionSpec]) -> Res
 fn automation_roots(
     command: &str,
     args: &[String],
-) -> Result<(Option<std::sync::Arc<wordcraft_engine::file_access::AutomationRoots>>, Vec<String>), String> {
+) -> Result<(Option<std::sync::Arc<folio_engine::file_access::AutomationRoots>>, Vec<String>), String> {
     let mut found = automation_args::AutomationArgs::new(None, None);
     let mut left = Vec::new();
     let mut it = args.iter().cloned();
@@ -329,13 +329,13 @@ fn automation_roots(
             left.push(arg);
         }
     }
-    let roots = wordcraft_engine::file_access::AutomationRoots::new(found.read_root.as_deref(), found.write_root.as_deref())
+    let roots = folio_engine::file_access::AutomationRoots::new(found.read_root.as_deref(), found.write_root.as_deref())
         .map_err(|e| format!("{command}: {e}"))?;
     Ok((roots, left))
 }
 
 /// The password a protected Word file is opened with: `--password` (which any other process on
-/// the machine can read from the command line), `--password-file`, or `WORDCRAFT_PASSWORD`.
+/// the machine can read from the command line), `--password-file`, or `FOLIO_PASSWORD`.
 const PASSWORD_OPTIONS: &[OptionSpec] =
     &[OptionSpec { name: "--password", takes_value: true }, OptionSpec { name: "--password-file", takes_value: true }];
 const CONVERT_OPTIONS: &[OptionSpec] = &[
@@ -377,7 +377,7 @@ const MCP_NEEDS_ROOTS: &str = "mcp: give both --automation-read-root DIR and --a
 /// Why `mcp --connect` is refused: the running app would not confine the agent's file access.
 // lean: refused outright; allow it once the app confines its control channel and reports both roots.
 const MCP_CONNECT_REFUSED: &str = "mcp: --connect is refused for now: the desktop app does not confine its control \
-     channel to automation roots yet (storytold/wordcraft#3695, #5819). Use the headless server: folio-cli mcp \
+     channel to automation roots yet (Tervixa-corp/Folio#3695, #5819). Use the headless server: folio-cli mcp \
      --automation-read-root DIR --automation-write-root DIR";
 
 const MCP_OPTIONS: &[OptionSpec] = &[OptionSpec { name: "--connect", takes_value: true }, OptionSpec { name: "--author", takes_value: true }];
@@ -451,8 +451,8 @@ fn script_operand<S: AsRef<OsStr>>(raw: &[S]) -> Option<PathBuf> {
 /// shows (each line of the report as `folio-cli: …`, then its JSON on one line, from
 /// `file.strictReport` for `page` of a page image, else the PDF); any other error is an ordinary
 /// failure.
-fn refusal(s: &mut Session, e: wordcraft_engine::CmdError, markup: bool, page: Option<u64>) -> Failure {
-    if !matches!(&e, wordcraft_engine::CmdError::Failed(m) if m.starts_with("strict: ")) {
+fn refusal(s: &mut Session, e: folio_engine::CmdError, markup: bool, page: Option<u64>) -> Failure {
+    if !matches!(&e, folio_engine::CmdError::Failed(m) if m.starts_with("strict: ")) {
         return engine_error(e);
     }
     let mut params = json!({"markup": markup});
@@ -473,7 +473,7 @@ fn refusal(s: &mut Session, e: wordcraft_engine::CmdError, markup: bool, page: O
 
 /// The report's human lines, from its JSON (the engine's `StrictReport::lines`).
 fn report_lines(json: &Value) -> Vec<String> {
-    wordcraft_engine::strict::lines_from_json(json)
+    folio_engine::strict::lines_from_json(json)
 }
 
 /// Explicitly update unlocked fields in a session before saving the document.
@@ -643,7 +643,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
                 // `file.new` opens beside the session's first document, which is then closed: the
                 // run starts with one open document.
                 (None, t) => {
-                    let mut s = session(wordcraft_doc::Document::new());
+                    let mut s = session(folio_doc::Document::new());
                     let first = s.document_id();
                     let params = t.map_or_else(|| json!({}), |t| json!({"template": t}));
                     s.run("file.new", &params).map_err(engine_error)?;
@@ -691,7 +691,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
                     return Err(format!("{out}: is a folder, not a file").into());
                 }
                 if !out.to_ascii_lowercase().ends_with(".png") {
-                    wordcraft_engine::io::save_bytes(out, &s.doc).map_err(engine_error)?;
+                    folio_engine::io::save_bytes(out, &s.doc).map_err(engine_error)?;
                 }
             }
             for out in outputs {
@@ -714,7 +714,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
         }
         "commands" => {
             validate_options("commands", &rest, COMMANDS_OPTIONS)?;
-            let s = session(wordcraft_doc::Document::new());
+            let s = session(folio_doc::Document::new());
             if rest.iter().any(|a| a == "--json") {
                 let list = serde_json::to_string_pretty(&s.registry.describe()).unwrap_or_default();
                 write_stdout(|o| writeln!(o, "{list}"))
@@ -729,8 +729,8 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
         }
         "parity" => {
             validate_options("parity", &rest, PARITY_OPTIONS)?;
-            let s = session(wordcraft_doc::Document::new());
-            let p = wordcraft_engine::catalog::parity(&s.registry);
+            let s = session(folio_doc::Document::new());
+            let p = folio_engine::catalog::parity(&s.registry);
             if rest.iter().any(|a| a == "--markdown") {
                 write_stdout(|o| write!(o, "{}", parity_markdown(&p)))
             } else {
@@ -751,11 +751,11 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
                 return Err(MCP_NEEDS_ROOTS.into());
             };
             // Every thread of this process, not only the server's: nothing reaches past the roots.
-            wordcraft_engine::file_access::confine_process(roots.clone());
+            folio_engine::file_access::confine_process(roots.clone());
             let show = |root: Option<&std::path::Path>| root.map_or_else(|| "none".to_string(), |r| r.display().to_string());
             eprintln!("folio-cli: files confined: read root {}, write root {}", show(roots.read_root()), show(roots.write_root()));
-            let backend: Box<dyn wordcraft_mcp::Backend> = Box::new(headless_mcp(roots, arg_value(&rest, "--author").as_deref())?);
-            let mut server = wordcraft_mcp::Server::new(backend);
+            let backend: Box<dyn folio_mcp::Backend> = Box::new(headless_mcp(roots, arg_value(&rest, "--author").as_deref())?);
+            let mut server = folio_mcp::Server::new(backend);
             let stdin = std::io::stdin();
             // A client that closes our stdout has hung up: `serve` returns BrokenPipe and we end cleanly.
             Ok(server.serve(stdin.lock(), std::io::stdout())?)
@@ -766,7 +766,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
             let (Some(name), Some(file)) = (paths.first(), paths.get(1)) else {
                 return Err(missing_argument());
             };
-            let command = wordcraft_zotero::Command::from_name(name).ok_or_else(|| format!("unknown Zotero command `{name}`\n\n{USAGE}"))?;
+            let command = folio_zotero::Command::from_name(name).ok_or_else(|| format!("unknown Zotero command `{name}`\n\n{USAGE}"))?;
             let mut s = open(file, None)?;
             for spec in rest.iter().zip(rest.iter().skip(1)).filter(|(a, _)| *a == "--cmd").map(|(_, v)| v) {
                 let (id, params) = match spec.split_once('=') {
@@ -777,18 +777,18 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
                 };
                 s.run(&id, &params).map_err(|e| engine_error(format!("{id}: {e}")))?;
             }
-            let mut opts = wordcraft_zotero::client::Options::default();
+            let mut opts = folio_zotero::client::Options::default();
             if let Some(p) = arg_value(&rest, "--port") {
                 opts.addr.set_port(p.parse().map_err(|_| format!("bad port `{p}`"))?);
             }
             let trace = rest.iter().any(|a| a == "--trace");
-            let mut bridge = wordcraft_zotero::Bridge::new();
-            let mut host = wordcraft_zotero::Headless::default();
-            let out = wordcraft_zotero::client::run_command(&opts, command, &mut |call| {
+            let mut bridge = folio_zotero::Bridge::new();
+            let mut host = folio_zotero::Headless::default();
+            let out = folio_zotero::client::run_command(&opts, command, &mut |call| {
                 let r = bridge.handle(&mut s, &mut host, call);
                 if trace {
                     eprintln!("← {} {}", escape_peer(&call.method), escape_peer(&clip(&Value::Array(call.args.clone()).to_string())));
-                    eprintln!("→ {}", escape_peer(&clip(&String::from_utf8_lossy(&wordcraft_zotero::wire::encode_reply(&r)))));
+                    eprintln!("→ {}", escape_peer(&clip(&String::from_utf8_lossy(&folio_zotero::wire::encode_reply(&r)))));
                 }
                 r
             })
@@ -891,7 +891,7 @@ fn parity_markdown(p: &Value) -> String {
     }
     let h = &p["headless"];
     s += &format!(
-        "\n**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): {} yes, {} no (window {}, os {}, engine-gap {}), {} partial, {} unknown.** A feature is `headless: yes` when its command is in the engine registry that `folio-cli` and the MCP server load, so every live feature above is `yes`; the missing ones carry the hand mark from `HEADLESS` in `crates/engine/src/catalog.rs`, or `unknown`.\n",
+        "\n**Headless ([RFC-0052]): {} yes, {} no (window {}, os {}, engine-gap {}), {} partial, {} unknown.** A feature is `headless: yes` when its command is in the engine registry that `folio-cli` and the MCP server load, so every live feature above is `yes`; the missing ones carry the hand mark from `HEADLESS` in `crates/engine/src/catalog.rs`, or `unknown`.\n",
         h["yes"],
         h["no"]["window"].as_u64().unwrap_or(0) + h["no"]["os"].as_u64().unwrap_or(0) + h["no"]["engine-gap"].as_u64().unwrap_or(0),
         h["no"]["window"],
@@ -929,7 +929,7 @@ fn run_validate(file: Option<&Path>, rest: &[String]) -> Result<(), Failure> {
         return Err(Failure::Status(3));
     }
     let path = file.unwrap_or_else(|| Path::new(paths[0]));
-    let report = match wordcraft_validate::validate_path(path) {
+    let report = match folio_validate::validate_path(path) {
         Ok(report) => report,
         Err(e) => {
             eprintln!("folio-cli: {}: {e}", path.display());
@@ -951,15 +951,15 @@ fn run_validate(file: Option<&Path>, rest: &[String]) -> Result<(), Failure> {
         }
     }
     match report.verdict {
-        wordcraft_validate::Verdict::Pass => Ok(()),
-        wordcraft_validate::Verdict::Fail => Err(Failure::Status(1)),
-        wordcraft_validate::Verdict::Incomplete => Err(Failure::Status(2)),
+        folio_validate::Verdict::Pass => Ok(()),
+        folio_validate::Verdict::Fail => Err(Failure::Status(1)),
+        folio_validate::Verdict::Incomplete => Err(Failure::Status(2)),
     }
 }
 
 /// Write a `validate` report for people: the verdict, then one line per finding
 /// (`SEVERITY RULE [part] message`), then the coverage notes.
-fn write_validate_report(o: &mut std::io::StdoutLock<'static>, report: &wordcraft_validate::Report) -> std::io::Result<()> {
+fn write_validate_report(o: &mut std::io::StdoutLock<'static>, report: &folio_validate::Report) -> std::io::Result<()> {
     o.write_all(render_validate_report(report).as_bytes())
 }
 
@@ -976,7 +976,7 @@ fn write_validate_report(o: &mut std::io::StdoutLock<'static>, report: &wordcraf
 /// not a terminal-safe rendering. Only the human report below escapes those characters, and it does
 /// so to defend the terminal; keeping the JSON byte-for-byte the validator's own serialization is
 /// why its escaping is left to `serde_json`.
-fn render_validate_report(report: &wordcraft_validate::Report) -> String {
+fn render_validate_report(report: &folio_validate::Report) -> String {
     let mut out = format!("{}\n", verdict_label(report.verdict));
     for f in &report.findings {
         let severity = severity_label(f.severity);
@@ -1021,20 +1021,20 @@ fn is_invisible_format(c: char) -> bool {
 }
 
 /// Map a validation verdict enum to its human-readable uppercase display label.
-fn verdict_label(v: wordcraft_validate::Verdict) -> &'static str {
+fn verdict_label(v: folio_validate::Verdict) -> &'static str {
     match v {
-        wordcraft_validate::Verdict::Pass => "PASS",
-        wordcraft_validate::Verdict::Fail => "FAIL",
-        wordcraft_validate::Verdict::Incomplete => "INCOMPLETE",
+        folio_validate::Verdict::Pass => "PASS",
+        folio_validate::Verdict::Fail => "FAIL",
+        folio_validate::Verdict::Incomplete => "INCOMPLETE",
     }
 }
 
 /// Map a validation severity enum to its human-readable uppercase display label.
-fn severity_label(s: wordcraft_validate::Severity) -> &'static str {
+fn severity_label(s: folio_validate::Severity) -> &'static str {
     match s {
-        wordcraft_validate::Severity::Corrupt => "CORRUPT",
-        wordcraft_validate::Severity::Error => "ERROR",
-        wordcraft_validate::Severity::Warning => "WARNING",
+        folio_validate::Severity::Corrupt => "CORRUPT",
+        folio_validate::Severity::Error => "ERROR",
+        folio_validate::Severity::Warning => "WARNING",
     }
 }
 
@@ -1055,8 +1055,8 @@ fn main() -> ExitCode {
     }
     // Language packs installed in the suite's font store are used; `proof.installPack` installs
     // only while the person has turned downloading on in the app.
-    wordcraft_engine::packs::use_font_store(false);
-    if let Some(source) = wordcraft_engine::packs::index_override() {
+    folio_engine::packs::use_font_store(false);
+    if let Some(source) = folio_engine::packs::index_override() {
         eprintln!("folio-cli: Language packs come from a test source: {source}");
     }
     match run(&args) {

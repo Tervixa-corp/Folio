@@ -1,8 +1,8 @@
-//! `window.wordcraft`: the page command API (`craft-web-api`, storytold/craft-libs#413) over the
+//! `window.folio`: the page command API (`craft-web-api`, the companion libraries#413) over the
 //! app's own control channel, the one the desktop control server drives (`docs/control-protocol.md`).
 //!
 //! The crate owns the JavaScript side (`request`, `execute`, `commands`, `docInspect`, `uiInspect`,
-//! `screenshot`, as promises with a timeout). This module is WordCraft's part: a [`Request`] that
+//! `screenshot`, as promises with a timeout). This module is Folio's part: a [`Request`] that
 //! queues a [`ControlRequest`] for the app, which answers it on its next frame, and waits for the
 //! reply. A call the page gave up on still runs when the app reaches it, as it does for a desktop
 //! client that timed out.
@@ -22,8 +22,8 @@ const APP: &str = "folio";
 /// How often a waiting call looks for the app's reply, in milliseconds (about a frame).
 const POLL_MS: i32 = 16;
 
-/// Put `window.wordcraft` on the page and return the queue the app drains each frame (hand it to
-/// `ControlChannel::new`). An existing `window.wordcraft` keeps the functions it already has.
+/// Put `window.folio` on the page and return the queue the app drains each frame (hand it to
+/// `ControlChannel::new`). An existing `window.folio` keeps the functions it already has.
 pub fn install(ctx: egui::Context) -> Receiver<ControlRequest> {
     let (queue, requests) = channel::<ControlRequest>();
     let request: Request = Rc::new(move |method, params| {

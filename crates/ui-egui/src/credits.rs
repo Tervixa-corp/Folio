@@ -67,14 +67,14 @@ pub fn credits() -> Credits {
 
 /// The About tab's contents: name, blurb, version and build, and Tervixa / Folio links.
 pub fn about_info() -> AboutInfo {
-    about_info_for(crate::os_window::identity(), option_env!("FOLIO_BUILD_SHA").or(option_env!("WORDCRAFT_BUILD_SHA")))
+    about_info_for(crate::os_window::identity(), option_env!("FOLIO_BUILD_SHA"))
 }
 
 /// The About tab's three lines for `identity`: (name, blurb, version line).
 fn about_text(identity: crate::os_window::LaunchIdentity, commit: Option<&str>) -> (String, String, String) {
     match identity {
         crate::os_window::LaunchIdentity::NightlyV1 => {
-            let version = option_env!("FOLIO_VERSION").or(option_env!("WORDCRAFT_VERSION")).unwrap_or(env!("CARGO_PKG_VERSION"));
+            let version = option_env!("FOLIO_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
             let commit = commit.filter(|value| !value.is_empty()).unwrap_or("unavailable");
             (
                 crate::os_window::name_for(identity).to_string(),
@@ -107,7 +107,7 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, commit: Option<&st
                 AboutLink::new("Report a problem".to_string(), "https://github.com/Tervixa-corp/Folio/issues"),
             ])
             .built_with(
-                "Copyright (c) 2026 Tervixa Corp (tervixa.in). Built on the open-source WordCraft Rust engine (MIT OR Apache-2.0, Copyright (c) 2026 ArtCraft Team & contributors)."
+                "Copyright (c) 2026 Tervixa Corp (tervixa.in). Folio is engineered in 100% pure Rust by Tervixa Forge (MIT OR Apache-2.0)."
                     .to_string(),
             );
     }
@@ -117,7 +117,7 @@ fn about_info_for(identity: crate::os_window::LaunchIdentity, commit: Option<&st
             AboutLink::new("Folio repository: github.com/Tervixa-corp/Folio".to_string(), "https://github.com/Tervixa-corp/Folio"),
         ])
         .built_with(
-            "Copyright (c) 2026 Tervixa Corp (tervixa.in). Built on the open-source WordCraft Rust engine (MIT OR Apache-2.0, Copyright (c) 2026 ArtCraft Team & contributors)."
+            "Copyright (c) 2026 Tervixa Corp (tervixa.in). Folio is engineered in 100% pure Rust by Tervixa Forge (MIT OR Apache-2.0)."
                 .to_string(),
         )
 }
@@ -142,7 +142,7 @@ mod nightly_about_tests {
         let (name, blurb, version) = super::about_text(LaunchIdentity::NightlyV1, Some(COMMIT));
         assert_eq!(name, "Folio Preview");
         assert!(blurb.contains("word processor"));
-        let package = option_env!("FOLIO_VERSION").or(option_env!("WORDCRAFT_VERSION")).unwrap_or(env!("CARGO_PKG_VERSION"));
+        let package = option_env!("FOLIO_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
         assert_eq!(version, format!("{package}\nCommit: {COMMIT}"));
     }
 
@@ -189,20 +189,29 @@ mod tests {
         fixture.by_role(Role::TABLE).first().expect("the credits table shows").rect
     }
 
-    /// Verifies that WordCraft's `about(AboutTab::Models)` (`AboutLayout::Listed` with the baked
-    /// `MODELS` table) fits within the dialog and refits its `Company` column when narrowed.
+    /// Verifies that a hosted About Models tab (`AboutLayout::Listed`) fits within the dialog
+    /// and refits its `Company` column when narrowed. The credits shown are a local fixture:
+    /// Folio's baked tables start empty (contributors credit themselves in
+    /// `contributors/people.toml`), so the layout check brings its own rows.
     /// The original drag-then-content-change refit check (#5588) belongs in `craft-libs` and is
-    /// tracked in `storytold/craft-libs#3372`.
+    /// tracked in `the companion libraries#3372`.
     #[test]
     fn models_table_refits_to_narrower_window() {
         let wide = egui::vec2(1400.0, 800.0);
         let narrow = egui::vec2(660.0, 800.0);
 
+        let fixture_credits = Credits::new(
+            vec![ContributorCredit::new("folio-dev").counts(1, 1).lines(10, 2)],
+            vec![ModelCredit::new("Example Co", "Example Model", "1.0").work(1, 10, 2)],
+            1,
+        );
+        let about = HostedAbout::new(about_info(), fixture_credits).tab(AboutTab::Models).layout(AboutLayout::Listed);
+
         let host = Rc::new(RefCell::new(DialogHost::new()));
         let shown_host = Rc::clone(&host);
         let mut fixture = Fixture::new(move |ui| shown_host.borrow_mut().run(ui));
         fixture.room(wide);
-        host.borrow_mut().open(about(AboutTab::Models));
+        host.borrow_mut().open(about);
         fixture.settle();
 
         let wide_table = table_rect(&fixture);

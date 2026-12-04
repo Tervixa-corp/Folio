@@ -1,4 +1,4 @@
-//! Structural integrity validation for WordCraft OOXML (`.docx`) packages.
+//! Structural integrity validation for Folio OOXML (`.docx`) packages.
 //!
 //! [`validate_bytes`] examines a `.docx` package as bytes and returns a [`Report`] of every
 //! problem it can prove from the package alone: container and content-type declarations,
@@ -156,7 +156,7 @@ pub enum Severity {
 pub enum Evidence {
     /// Structurally certain at the XML/package level; does not establish a consumer reaction.
     ByConstruction,
-    /// Documented by OOXML or Microsoft's format/implementation specifications.
+    /// Documented by OOXML or the vendor's format/implementation specifications.
     MsDocumented,
     /// Consumer reaction observed on a defective fixture in a named Word oracle, with fixture,
     /// date, and consumer/open-path details recorded in corpus/EVIDENCE.md. One consumer's reaction

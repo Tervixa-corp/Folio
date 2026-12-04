@@ -11,13 +11,13 @@ use craft::ui::layout_components::{Row, Stack};
 use craft::ui::patterns::form_dialogs::{PreviewPane, PreviewState, PreviewZoom};
 use craft::ui::primitives::textures::{Priority, Revision, TextureState, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
 use egui::{Color32, ColorImage, Ui};
-use wordcraft_layout::DocLayout;
+use folio_layout::DocLayout;
 
 use super::{PrintPage, layout_key, preview_options};
 use crate::WordApp;
 
 /// The salt of the preview's thumbnail store.
-const SALT: &str = "wordcraft.print_preview";
+const SALT: &str = "folio.print_preview";
 
 /// The store the sheets are drawn into. Its side limit is the GPU's, so a sheet never asks for more than a
 /// texture can hold (#6284). A store keeps the options it was first made with, so the limit is part of the salt:
@@ -36,13 +36,13 @@ pub(super) fn inputs(app: &WordApp) -> Revision {
 pub(super) struct SheetSource<'a> {
     app: &'a WordApp,
     lay: &'a Arc<DocLayout>,
-    sheets: &'a [wordcraft_engine::print::Sheet],
+    sheets: &'a [folio_engine::print::Sheet],
     inputs: Revision,
 }
 
 impl<'a> SheetSource<'a> {
     /// A source over `sheets` of `lay`.
-    pub(super) fn new(app: &'a WordApp, lay: &'a Arc<DocLayout>, sheets: &'a [wordcraft_engine::print::Sheet]) -> Self {
+    pub(super) fn new(app: &'a WordApp, lay: &'a Arc<DocLayout>, sheets: &'a [folio_engine::print::Sheet]) -> Self {
         SheetSource { app, lay, sheets, inputs: inputs(app) }
     }
 }
@@ -68,7 +68,7 @@ impl ThumbSource<usize> for SheetSource<'_> {
             }
             let x0 = ((slot.x + (slot.width - pg.w * k) / 2.0) * scale).round() as i64;
             let y0 = ((slot.y + (slot.height - pg.h * k) / 2.0) * scale).round() as i64;
-            let page = wordcraft_render::render_page(&self.app.session.doc, pg, page_scale, &preview_options(self.app));
+            let page = folio_render::render_page(&self.app.session.doc, pg, page_scale, &preview_options(self.app));
             let straight = page.to_straight();
             let row_len = (page.width as usize).max(1) * 4;
             for (row, line) in straight.chunks_exact(row_len).enumerate() {
@@ -96,7 +96,7 @@ impl ThumbSource<usize> for SheetSource<'_> {
 /// the sheet pans.
 pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
     let params = app.print.settings.params();
-    let sheets = match wordcraft_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
+    let sheets = match folio_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
         Ok(sheets) => sheets,
         Err(error) => {
             Text::new(error.to_string()).show(ui);

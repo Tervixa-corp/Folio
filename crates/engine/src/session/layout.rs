@@ -12,7 +12,7 @@ impl Session {
     }
 
     /// [`Session::layout`] with `typing` as the word being typed.
-    fn layout_with(&mut self, typing: Option<wordcraft_layout::TypingWord>) -> Arc<DocLayout> {
+    fn layout_with(&mut self, typing: Option<folio_layout::TypingWord>) -> Arc<DocLayout> {
         let mode = if self.view.read_mode { ViewMode::Read } else { self.view.mode };
         let width = match mode {
             ViewMode::Read => self.view.read_width,
@@ -34,7 +34,7 @@ impl Session {
         let shown = (self.view.marks || self.prefs.marks.hidden, self.view.field_codes);
         // A dictionary or Language pack installed, removed or edited (in this document's window or
         // any other) proofs it again, open or parked.
-        let rev = (self.rev, wordcraft_proof::dictionary_generation());
+        let rev = (self.rev, folio_proof::dictionary_generation());
         let (proofing, numeral) = (self.view.proofing, self.view.numeral);
         let fits = |e: &Option<LayoutEntry>| {
             e.as_ref().is_some_and(|(r, w, h, m, sp, _, pf, o, hd, n, t, sh)| {
@@ -76,7 +76,7 @@ impl Session {
             comment_balloons: false,
             field_codes: shown.1,
             outline: outline.clone(),
-            proof: wordcraft_layout::ProofOptions { grammar: self.prefs.mark_grammar, spelling: self.prefs.spelling() },
+            proof: folio_layout::ProofOptions { grammar: self.prefs.mark_grammar, spelling: self.prefs.spelling() },
             typing_word: typing,
             filename: filename.clone(),
             filepath: filepath.clone(),
@@ -84,7 +84,7 @@ impl Session {
             output_page_refs: false,
             bookmark_error: None,
         };
-        let l = Arc::new(wordcraft_layout::layout(&self.doc, &mut self.cache, &opts));
+        let l = Arc::new(folio_layout::layout(&self.doc, &mut self.cache, &opts));
         let [newest, _] = std::mem::take(&mut self.layout);
         self.layout =
             [Some((rev, width, height, mode, spacing, l.clone(), self.view.proofing, outline, deleted, self.view.numeral, typing, shown)), newest];
@@ -92,12 +92,12 @@ impl Session {
     }
 
     /// The recorded word while the caret and the word are as typing left them; else drops it.
-    fn typing_word(&mut self) -> Option<wordcraft_layout::TypingWord> {
+    fn typing_word(&mut self) -> Option<folio_layout::TypingWord> {
         let t = self.typing.as_ref()?;
         let p = if self.sel.is_collapsed() && self.sel.focus == t.at { self.doc.para_at(&t.at) } else { None };
         match p {
             Some(p) if typed_range(&p.text, t.at.off) == Some((t.start, t.end)) => {
-                Some(wordcraft_layout::TypingWord { rev: p.rev, start: t.start, end: t.end })
+                Some(folio_layout::TypingWord { rev: p.rev, start: t.start, end: t.end })
             }
             _ => {
                 self.typing = None;
@@ -156,7 +156,7 @@ impl Session {
         let layout = copy.run(id, params).is_ok().then(|| {
             let typing = typing.and_then(|t| {
                 let p = copy.doc.para_at(&at)?;
-                (t.end <= p.len()).then_some(wordcraft_layout::TypingWord { rev: p.rev, ..t })
+                (t.end <= p.len()).then_some(folio_layout::TypingWord { rev: p.rev, ..t })
             });
             copy.layout_with(typing)
         });
@@ -207,7 +207,7 @@ impl Session {
             bookmark_error: crate::locale::bookmark_error(),
             ..Default::default()
         };
-        Arc::new(wordcraft_layout::layout(doc, &mut LayoutCache::new(), &opts))
+        Arc::new(folio_layout::layout(doc, &mut LayoutCache::new(), &opts))
     }
 
     /// How wide a picture put in at `pos` may be, as Word fits an inserted or pasted picture
@@ -217,7 +217,7 @@ impl Session {
     /// column width), never wider than the column it is in, of its own section. The narrowest
     /// section's text width ([`crate::io::text_width`]) when `pos` isn't laid out. It is measured on the pages, whatever the view: Web Layout and Read Mode reflow the
     /// text to the window, and a picture put in there keeps the size it gets in the document.
-    pub(crate) fn room_at(&mut self, pos: &wordcraft_doc::Pos) -> f32 {
+    pub(crate) fn room_at(&mut self, pos: &folio_doc::Pos) -> f32 {
         let first = crate::io::text_width(&self.doc);
         let l =
             if !self.view.read_mode && self.view.mode == ViewMode::Print { self.layout() } else { self.output_layout_of(&self.doc, false, false) };
@@ -237,7 +237,7 @@ impl Session {
             (Some(sp), StoryRef::Part(_)) => sp.text_width(),
             (None, _) => first,
         };
-        let lines = wordcraft_layout::hit::page_lines(page, pos.story)
+        let lines = folio_layout::hit::page_lines(page, pos.story)
             .iter()
             .filter(|h| *h.path == pos.path)
             .map(|h| h.right - h.left)
@@ -263,8 +263,8 @@ impl Session {
             .prefs
             .default_language
             .as_deref()
-            .and_then(wordcraft_proof::lang::normalize_tag)
-            .or_else(|| tag.and_then(wordcraft_proof::lang::normalize_tag));
+            .and_then(folio_proof::lang::normalize_tag)
+            .or_else(|| tag.and_then(folio_proof::lang::normalize_tag));
         if self.editing_lang == tag {
             return;
         }

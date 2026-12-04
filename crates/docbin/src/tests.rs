@@ -139,11 +139,11 @@ fn text_doc_with(main: &[Piece], extra: &[Piece], spec: FibSpec, table_data: &[(
     cfb_file(&[("WordDocument", &word), ("0Table", &table)])
 }
 
-fn body_texts(doc: &wordcraft_doc::Document) -> Vec<String> {
+fn body_texts(doc: &folio_doc::Document) -> Vec<String> {
     doc.body.iter().filter_map(|block| block.as_para().map(|paragraph| paragraph.text.clone())).collect()
 }
 
-fn assert_body_texts(doc: &wordcraft_doc::Document, expected: &[&str]) {
+fn assert_body_texts(doc: &folio_doc::Document, expected: &[&str]) {
     assert_eq!(body_texts(doc), expected.iter().map(|text| String::from(*text)).collect::<Vec<_>>());
 }
 
@@ -172,9 +172,9 @@ fn reads_compressed_and_utf16_document_text() {
 #[test]
 fn writes_and_reads_back_formatted_doc_with_table_and_properties() {
     use std::sync::Arc;
-    use wordcraft_doc::props::{Align, CharProps, ParaProps};
-    use wordcraft_doc::table::{Cell, Row, Table};
-    use wordcraft_doc::{Block, Document, Paragraph};
+    use folio_doc::props::{Align, CharProps, ParaProps};
+    use folio_doc::table::{Cell, Row, Table};
+    use folio_doc::{Block, Document, Paragraph};
 
     let mut doc = Document::new();
     doc.core.title = "Folio Binary Report".into();
@@ -201,7 +201,7 @@ fn writes_and_reads_back_formatted_doc_with_table_and_properties() {
 
     let roundtripped = read(&bytes).expect("read back written .doc");
     assert_eq!(roundtripped.core.title, "Folio Binary Report");
-    let plain = roundtripped.plain_text(wordcraft_doc::StoryRef::Body);
+    let plain = roundtripped.plain_text(folio_doc::StoryRef::Body);
     assert!(plain.contains("Quarterly Summary"), "heading preserved: {plain}");
     assert!(plain.contains("Unicode café & 日本語"), "unicode preserved: {plain}");
     assert!(plain.contains("APAC") && plain.contains("+34%"), "table cells preserved: {plain}");

@@ -70,7 +70,6 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
           cargo clippy --workspace --all-targets -- -D warnings -A clippy::nonminimal_bool -A clippy::collapsible_match 2>&1 | tee /tmp/clippy.log
@@ -88,7 +87,6 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
           (
@@ -111,10 +109,9 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
-          cargo test -p wordcraft-control-key -p wordcraft-mcp -p xtask 2>&1 | tee /tmp/test-core.log
+          cargo test -p folio-control-key -p folio-mcp -p xtask 2>&1 | tee /tmp/test-core.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
             grep -E "FAILED|panicked at|assertion|left:|right:" /tmp/test-core.log | tail -n 10 | while IFS= read -r line; do
@@ -129,7 +126,6 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
           cargo test -p folio-cli 2>&1 | tee /tmp/test-cli.log
@@ -147,7 +143,6 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
           cargo test -p folio 2>&1 | tee /tmp/test-app.log
@@ -165,11 +160,10 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
           (
-            cargo test -p wordcraft-engine --lib -- \
+            cargo test -p folio-engine --lib -- \
               sample::tests cmd::review::proofing::tests cmd::review::thesaurus_data::tests \
               cmd::review::tests::four_markup_modes_render_distinctly \
               cmd::review::tests::immersive_syllables_paints_dot_markers \
@@ -179,8 +173,8 @@ jobs:
               dictate::tests cmd::dictate::tests cmd::ink_math::tests cmd::translate::tests \
               macro_script::tests collab::tests io_ext::tests::saves_and_reopens_binary_doc_via_engine_io \
               cmd::insert::media::tests cmd::protect::tests::block_authors_locks_and_toggles_author_range &&
-            cargo test -p wordcraft-docbin &&
-            cargo test -p wordcraft-pdf --lib -- metadata::tests
+            cargo test -p folio-docbin &&
+            cargo test -p folio-pdf --lib -- metadata::tests
           ) 2>&1 | tee /tmp/test-engine.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
@@ -196,11 +190,10 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           set +e
           (
-            cargo test -p wordcraft-ui-egui --lib -- \
+            cargo test -p folio-ui-egui --lib -- \
               folio_theme os_window credits updates_ui::launcher_updates \
               save_types::tests \
               dialogs::dialogs_inspect::tests \
@@ -248,7 +241,7 @@ jobs:
               backstage::tests::backstage_template_cards_aspect_and_zoom \
               options::tests::options_panes_open_and_change_settings \
               options::tests::animation_effects_is_an_accessibility_option &&
-            cargo test -p wordcraft-ui-egui --test flatpak_updates
+            cargo test -p folio-ui-egui --test flatpak_updates
           ) 2>&1 | tee /tmp/test-ui.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
@@ -264,7 +257,6 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}/.ci/craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
         run: |
           cargo run -p folio -- --help
           cargo run -p folio-cli -- --version
@@ -332,7 +324,7 @@ jobs:
           CRAFT_FONTS_DIR: ${{ github.workspace }}\.ci\craft-fonts
           CRAFT_I18N_REQUIRED: "1"
           CRAFT_FONTS_REQUIRED: "1"
-          CRAFT_PROOF_EMBED: "1"
+          CRAFT_PROOF_EMBED: "en"
           FOLIO_REQUIRE_WINRES: "1"
           FOLIO_BUILD_SHA: ${{ github.sha }}
           CARGO_PROFILE_RELEASE_OPT_LEVEL: "2"
@@ -434,7 +426,7 @@ jobs:
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
         run: |
-          cargo test --release --target x86_64-pc-windows-msvc -p wordcraft-control-key
+          cargo test --release --target x86_64-pc-windows-msvc -p folio-control-key
 
       - name: Upload Windows Installer Artifacts
         uses: actions/upload-artifact@v6

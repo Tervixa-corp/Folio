@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seeded stress-file generator for wordcraft-validate (storytold/wordcraft #5848).
+"""Seeded stress-file generator for folio-validate (Tervixa-corp/Folio #5848).
 
 Builds .docx files that are VALID BY CONSTRUCTION but maximal: every Word
 feature family at scale, in combination. Two consumers:
@@ -162,7 +162,7 @@ class Rels:
 
 BASE_DATE = datetime(2026, 11, 6, 12, 0, 0)
 CUSTOMXML_GUID = "{7E3A91C4-5B2D-4F18-9C6E-2D8A41B05F77}"
-CUSTOMXML_SCHEMA_URI = "urn:wordcraft:stress:customXmlSchema"
+CUSTOMXML_SCHEMA_URI = "urn:folio:stress:customXmlSchema"
 
 
 class Ctx:
@@ -1177,7 +1177,7 @@ def render_docprops(ctx):
             '</cp:coreProperties>')
     app = (XML_DECL + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
            '<Application>gen_stress</Application><DocSecurity>0</DocSecurity>'
-           '<ScaleCrop>false</ScaleCrop><Company>WordCraft</Company>'
+           '<ScaleCrop>false</ScaleCrop><Company>Folio</Company>'
            '<AppVersion>1.0000</AppVersion></Properties>')
     return core, app
 

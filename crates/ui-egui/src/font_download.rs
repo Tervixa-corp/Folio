@@ -1,11 +1,11 @@
 //! "Get the missing fonts": a document opened from a file that asks for fonts their publisher
-//! gives away (Microsoft's Aptos, the default in recent Word documents) is told about once, in a
+//! gives away (the vendor's Aptos, the default in recent Word documents) is told about once, in a
 //! box that names each font, the font drawn in its place, the publisher's download page and how
 //! to install the download. "Don't show this again" turns the box off (File › Options › General
 //! turns it back on); the status bar's missing-fonts menu opens it by hand.
 //!
-//! The list is `font.missing`'s ([`wordcraft_engine::cmd::font::missing_fonts`]), so agents read
-//! the same fonts and pages without the box. WordCraft only links to the page: it never
+//! The list is `font.missing`'s ([`folio_engine::cmd::font::missing_fonts`]), so agents read
+//! the same fonts and pages without the box. Folio only links to the page: it never
 //! downloads or bundles the fonts.
 
 use std::cell::Cell;
@@ -120,7 +120,7 @@ pub(crate) fn tick(app: &mut WordApp) {
         return;
     }
     remember(app, id);
-    // A new document has no file: its fonts are WordCraft's choice, not a document's from elsewhere.
+    // A new document has no file: its fonts are Folio's choice, not a document's from elsewhere.
     if !app.ui.font_download_notice || app.session.path.is_none() {
         return;
     }
@@ -132,7 +132,7 @@ pub(crate) fn tick(app: &mut WordApp) {
 /// What the box's clicks ask of the app, which the box cannot reach itself; [`settle`] applies them in the pass
 /// they were made in.
 enum Ask {
-    /// Open the publisher's page in the browser: WordCraft downloads nothing itself.
+    /// Open the publisher's page in the browser: Folio downloads nothing itself.
     Download(String),
     /// The opt-out was changed to this; kept at once, however the box is closed.
     OptOut(bool),
@@ -296,7 +296,7 @@ impl StackDialog for FontBox {
                         });
                     });
                 }
-                // Whose part the licence is: WordCraft only points at the publisher's page.
+                // Whose part the licence is: Folio only points at the publisher's page.
                 Text::new(tl!("Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you."))
                     .shade(Shade::Faint)
                     .show(ui);

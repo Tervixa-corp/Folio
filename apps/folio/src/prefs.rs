@@ -1,37 +1,37 @@
-//! Where WordCraft keeps its settings and the files beside them: the settings store (with the
+//! Where Folio keeps its settings and the files beside them: the settings store (with the
 //! one-time import of the old `ui.json`), the custom dictionary and the user's fonts.
 //!
-//! Every path comes from [`wordcraft_control_key::settings_dir`], the one settings-folder rule,
+//! Every path comes from [`folio_control_key::settings_dir`], the one settings-folder rule,
 //! so `config.toml`, `window.json`, logs, recovery, fonts and templates share a folder. Runs
-//! without preferences (`WORDCRAFT_NO_PREFS`, agents' test runs) neither read nor write any of it.
+//! without preferences (`FOLIO_NO_PREFS`, agents' test runs) neither read nor write any of it.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use craft::settings::{LegacyFile, LoadReport, Location, OpenOptions, SettingsStore, SharedSettings, Source};
 use craft::window::restore::Store;
-use wordcraft_ui_egui::prefs::{Prefs, import_legacy_window, legacy_ui_json};
+use folio_ui_egui::prefs::{Prefs, import_legacy_window, legacy_ui_json};
 
 /// The most of an old `ui.json` read for its window entry; the file is a few kilobytes.
 const LEGACY_LIMIT: u64 = 8 << 20;
 
-/// Whether this run reads and writes preferences. `WORDCRAFT_NO_PREFS` turns them off; a Nightly
+/// Whether this run reads and writes preferences. `FOLIO_NO_PREFS` turns them off; a Nightly
 /// profile always keeps its own, so an inherited developer switch cannot leave the app with no
 /// preferences folder at all.
 pub fn enabled() -> bool {
-    crate::launch_profile::current().is_nightly() || std::env::var_os("WORDCRAFT_NO_PREFS").is_none()
+    crate::launch_profile::current().is_nightly() || std::env::var_os("FOLIO_NO_PREFS").is_none()
 }
 
 /// `custom-dictionary.txt` in the settings folder: the words Add to Dictionary kept (#40).
 pub fn user_dict_path() -> Option<PathBuf> {
-    wordcraft_control_key::settings_dir().map(|b| b.join(wordcraft_engine::Session::USER_DICT_FILE))
+    folio_control_key::settings_dir().map(|b| b.join(folio_engine::Session::USER_DICT_FILE))
 }
 
 /// Opens the settings store in the settings folder, or in memory when `enabled` is false or there
 /// is no folder. On a first run after the move from `ui.json` the old file's settings are
 /// imported, and its window entry goes into `placement`, which `LegacyFile::parse` cannot reach.
 pub fn open(enabled: bool, placement: &mut Store) -> (SharedSettings<Prefs>, LoadReport) {
-    open_in(wordcraft_control_key::settings_dir().filter(|_| enabled), placement)
+    open_in(folio_control_key::settings_dir().filter(|_| enabled), placement)
 }
 
 /// [`open`] over an explicit settings folder (`None` keeps everything in memory).
@@ -71,14 +71,14 @@ fn import_window(path: &Path, placement: &mut Store) {
 /// truth and the write target. If it is missing or unreadable, the default file is read for
 /// spelling only and `user_dict_path` stays unset, so later writes never go to the default file
 /// while the setting still names the custom one. With no custom file, the default is read and written.
-pub fn load_user_dictionary(session: &mut wordcraft_engine::Session, settings: &SharedSettings<Prefs>, default_path: PathBuf) {
+pub fn load_user_dictionary(session: &mut folio_engine::Session, settings: &SharedSettings<Prefs>, default_path: PathBuf) {
     session.default_user_dict_path = Some(default_path.clone());
     let custom = settings.lock().get().editing.custom_dictionary.as_ref().map(PathBuf::from);
     let mut words = Vec::new();
     let mut loaded = false;
     if let Some(p) = &custom {
         if p.is_file() {
-            match wordcraft_engine::custom_dict::load_custom_dictionary_replacing(p) {
+            match folio_engine::custom_dict::load_custom_dictionary_replacing(p) {
                 Ok(w) => {
                     words = w;
                     session.user_dict_path = Some(p.clone());
@@ -93,12 +93,12 @@ pub fn load_user_dictionary(session: &mut wordcraft_engine::Session, settings: &
     if !loaded {
         if default_path.is_file() {
             if custom.is_some() {
-                match wordcraft_engine::custom_dict::load_custom_dictionary_replacing(&default_path) {
+                match folio_engine::custom_dict::load_custom_dictionary_replacing(&default_path) {
                     Ok(w) => words = w,
                     Err(e) => log::warn!("default dictionary: failed to load '{}': {e}", default_path.display()),
                 }
             } else {
-                words = wordcraft_proof::load_user_dictionary(&default_path);
+                words = folio_proof::load_user_dictionary(&default_path);
                 session.user_dict_path = Some(default_path);
             }
         } else if custom.is_none() {
@@ -121,8 +121,8 @@ pub fn load_user_fonts() {
     if !enabled() {
         return;
     }
-    let Some(dir) = wordcraft_control_key::settings_dir().map(|d| d.join("fonts")) else { return };
-    let (loaded, skipped) = wordcraft_fonts::FontDb::global().load_user_fonts(&dir);
+    let Some(dir) = folio_control_key::settings_dir().map(|d| d.join("fonts")) else { return };
+    let (loaded, skipped) = folio_fonts::FontDb::global().load_user_fonts(&dir);
     if !loaded.is_empty() || !skipped.is_empty() {
         log::info!("user fonts: {} loaded, {} skipped from {}", loaded.len(), skipped.len(), dir.display());
     }
@@ -132,7 +132,7 @@ pub fn load_user_fonts() {
 mod tests {
     use super::*;
 
-    /// A store over `dir`, as another WordCraft process opens it.
+    /// A store over `dir`, as another Folio process opens it.
     fn process(dir: &Path) -> SharedSettings<Prefs> {
         open_in(Some(dir.to_path_buf()), &mut Store::in_memory()).0
     }
@@ -152,13 +152,13 @@ mod tests {
         std::fs::write(&dict, "zqxinfile\n").unwrap();
         let (settings, report) = open_in(Some(dir.path().to_path_buf()), &mut Store::in_memory());
         assert!(matches!(report.source, Source::Legacy(_)), "ui.json is imported: {:?}", report.source);
-        load_user_dictionary(&mut wordcraft_engine::Session::new(wordcraft_doc::Document::new()), &settings, dict.clone());
+        load_user_dictionary(&mut folio_engine::Session::new(folio_doc::Document::new()), &settings, dict.clone());
         let words = settings.lock().get().dictionary.clone();
         for word in ["zqxinjson", "zqxinfile"] {
             assert!(words.iter().any(|w| w == word), "{word}: {words:?}");
         }
-        wordcraft_engine::proof::remove_word("zqxinjson");
-        wordcraft_engine::proof::remove_word("zqxinfile");
+        folio_engine::proof::remove_word("zqxinjson");
+        folio_engine::proof::remove_word("zqxinfile");
     }
 
     #[test]
@@ -223,12 +223,12 @@ mod tests {
         let (settings, _) = open_in(Some(dir.path().to_path_buf()), &mut Store::in_memory());
         let missing = dir.path().join("gone").join("CUSTOM.DIC");
         settings.lock().update(|p| p.editing.custom_dictionary = Some(missing.to_string_lossy().into_owned()));
-        let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+        let mut session = folio_engine::Session::new(folio_doc::Document::new());
         load_user_dictionary(&mut session, &settings, default.clone());
         assert_eq!(session.user_dict_path, None, "no write target while the custom file is missing");
         assert_eq!(session.default_user_dict_path.as_deref(), Some(default.as_path()));
-        assert!(wordcraft_engine::proof::user_dictionary().iter().any(|w| w == "zqxfallbackword"), "the default file still spells");
-        wordcraft_engine::proof::remove_word("zqxfallbackword");
+        assert!(folio_engine::proof::user_dictionary().iter().any(|w| w == "zqxfallbackword"), "the default file still spells");
+        folio_engine::proof::remove_word("zqxfallbackword");
     }
 
     /// #5840: a custom file that is set but missing, with no default file either: nothing is a
@@ -241,7 +241,7 @@ mod tests {
         let (settings, _) = open_in(Some(dir.path().to_path_buf()), &mut Store::in_memory());
         let missing = dir.path().join("gone").join("CUSTOM.DIC");
         settings.lock().update(|p| p.editing.custom_dictionary = Some(missing.to_string_lossy().into_owned()));
-        let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+        let mut session = folio_engine::Session::new(folio_doc::Document::new());
         load_user_dictionary(&mut session, &settings, default.clone());
         assert_eq!(session.user_dict_path, None, "no write target while the custom file is missing");
         assert_eq!(session.default_user_dict_path.as_deref(), Some(default.as_path()));
@@ -256,24 +256,24 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let default = dir.path().join("custom-dictionary.txt");
         let (settings, _) = open_in(Some(dir.path().to_path_buf()), &mut Store::in_memory());
-        let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+        let mut session = folio_engine::Session::new(folio_doc::Document::new());
         load_user_dictionary(&mut session, &settings, default.clone());
         assert_eq!(session.user_dict_path.as_deref(), Some(default.as_path()), "a missing default file is still the target");
 
         std::fs::write(&default, "zqxdefaultword\n").unwrap();
-        let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+        let mut session = folio_engine::Session::new(folio_doc::Document::new());
         load_user_dictionary(&mut session, &settings, default.clone());
         assert_eq!(session.user_dict_path.as_deref(), Some(default.as_path()));
 
         let custom = dir.path().join("CUSTOM.DIC");
         std::fs::write(&custom, "zqxcustomword\r\n").unwrap();
         settings.lock().update(|p| p.editing.custom_dictionary = Some(custom.to_string_lossy().into_owned()));
-        let mut session = wordcraft_engine::Session::new(wordcraft_doc::Document::new());
+        let mut session = folio_engine::Session::new(folio_doc::Document::new());
         load_user_dictionary(&mut session, &settings, default.clone());
         assert_eq!(session.user_dict_path.as_deref(), Some(custom.as_path()), "a readable custom file is the target");
-        let words = wordcraft_engine::proof::user_dictionary();
+        let words = folio_engine::proof::user_dictionary();
         assert!(words.iter().any(|w| w == "zqxcustomword") && !words.iter().any(|w| w == "zqxdefaultword"), "{words:?}");
-        wordcraft_engine::proof::remove_word("zqxcustomword");
-        wordcraft_engine::proof::remove_word("zqxdefaultword");
+        folio_engine::proof::remove_word("zqxcustomword");
+        folio_engine::proof::remove_word("zqxdefaultword");
     }
 }

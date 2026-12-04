@@ -17,7 +17,7 @@ use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::value_drag::{Slider, SliderScale};
 use egui::Ui;
 use serde_json::json;
-use wordcraft_doc::{PartKind, StoryRef};
+use folio_doc::{PartKind, StoryRef};
 
 use super::{dictionary_problem, status_count_text};
 use crate::WordApp;
@@ -231,16 +231,16 @@ fn reading_time(app: &mut WordApp, ui: &mut Ui) {
     if words == 0 {
         return;
     }
-    let read_secs = wordcraft_engine::cmd::review::reading_time_seconds(words);
-    let read_mins = wordcraft_engine::cmd::review::reading_time_minutes(words);
-    let speak_mins = wordcraft_engine::cmd::review::speaking_time_minutes(words);
+    let read_secs = folio_engine::cmd::review::reading_time_seconds(words);
+    let read_mins = folio_engine::cmd::review::reading_time_minutes(words);
+    let speak_mins = folio_engine::cmd::review::speaking_time_minutes(words);
     let label = if read_secs < 60 { tl!("< 1 min read").to_string() } else { format!("~{read_mins} min read") };
     let tip = format!(
         "{} (~{} WPM) · {}: ~{speak_mins} min (~{} WPM)",
         tl!("Estimated reading time"),
-        wordcraft_engine::cmd::review::READING_WPM,
+        folio_engine::cmd::review::READING_WPM,
         tl!("Speaking time"),
-        wordcraft_engine::cmd::review::SPEAKING_WPM,
+        folio_engine::cmd::review::SPEAKING_WPM,
     );
     if item(ui, label, Some(tip)).clicked() {
         let _ = app.run("ui.dialog", json!({"name": "wordCount"}));
@@ -334,8 +334,8 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
                 let (mode, read) = (app.session.view.mode, app.session.view.read_mode);
                 for (id, icon, name, on) in [
                     ("view.readMode", "readMode", tl!("Read Mode"), read),
-                    ("view.printLayout", "printLayout", tl!("Print Layout"), mode == wordcraft_layout::ViewMode::Print && !read),
-                    ("view.webLayout", "webLayout", tl!("Web Layout"), mode == wordcraft_layout::ViewMode::Web),
+                    ("view.printLayout", "printLayout", tl!("Print Layout"), mode == folio_layout::ViewMode::Print && !read),
+                    ("view.webLayout", "webLayout", tl!("Web Layout"), mode == folio_layout::ViewMode::Web),
                 ] {
                     // No command carries a checked state, so the view is given at the button (S-L415).
                     let out = ToggleButton::new(name.to_string(), Bind::given(on))
@@ -364,7 +364,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
             }
         };
         let _ = Row::new().show(ui, |ui, _| {
-            let out = IconButton::new(IconId::new("wordcraft.minus"))
+            let out = IconButton::new(IconId::new("folio.minus"))
                 .label(tl!("Zoom Out").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom Out").to_string()))
                 .show(ui);
@@ -389,7 +389,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
                     let _ = app.run(command, json!({"value": (*v * 100.0).round()}));
                 }
             }
-            let out = IconButton::new(IconId::new("wordcraft.plus"))
+            let out = IconButton::new(IconId::new("folio.plus"))
                 .label(tl!("Zoom In").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom In").to_string()))
                 .show(ui);

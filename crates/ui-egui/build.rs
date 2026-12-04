@@ -8,9 +8,9 @@
 //!
 //! A missing or malformed file gives empty tables (or no names) and a warning.
 //!
-//! - `CRAFT_I18N_DIR`, a craft-i18n checkout (storytold/craft-i18n, at the SHA in
-//!   `craft-i18n.rev`): `craft_i18n.rs` holds `CRAFT_I18N`, one (locale, shared catalog, WordCraft
-//!   catalog) entry per locale that has a `wordcraft.tsv`. Unset, or not a checkout (a warning),
+//! - `CRAFT_I18N_DIR`, a craft-i18n checkout (the translation-data repository, at the SHA in
+//!   `craft-i18n.rev`): `craft_i18n.rs` holds `CRAFT_I18N`, one (locale, shared catalog, Folio
+//!   catalog) entry per locale that has a `folio.tsv`. Unset, or not a checkout (a warning),
 //!   it is empty and the interface is English only; with `CRAFT_I18N_REQUIRED=1` (releases) that
 //!   is an error instead. Recipe: craft-i18n's `docs/integration.md`.
 
@@ -55,11 +55,15 @@ fn embed_fonts(catalogs: Vec<std::path::PathBuf>) {
     }
 }
 
-/// The catalog this app reads in each locale: `locales/<locale>/wordcraft.tsv`.
-const APP_CATALOG: &str = "wordcraft.tsv";
+/// The catalog this app reads in each locale: `locales/<locale>/folio.tsv`.
+const APP_CATALOG: &str = "folio.tsv";
+
+/// The name the external translation-data checkout still ships for this app's catalog; read only
+/// when no `folio.tsv` is present, so a renamed checkout works and an older one keeps building.
+const LEGACY_APP_CATALOG: &str = "wordcraft.tsv";
 
 /// `CRAFT_I18N` from `CRAFT_I18N_DIR`: the `Embedded` list the craft-i18n crate reads, and the
-/// catalog files it names (`wordcraft.tsv` and `common.tsv`).
+/// catalog files it names (`folio.tsv` and `common.tsv`).
 fn craft_i18n() -> (String, Vec<std::path::PathBuf>) {
     println!("cargo::rerun-if-env-changed=CRAFT_I18N_DIR");
     println!("cargo::rerun-if-env-changed=CRAFT_I18N_REQUIRED");
@@ -81,7 +85,7 @@ fn craft_i18n() -> (String, Vec<std::path::PathBuf>) {
             Vec::new()
         }
     };
-    let mut o = String::from("/// (locale, shared catalog, WordCraft's catalog), one entry per locale; `\"\"` for a missing file.\n");
+    let mut o = String::from("/// (locale, shared catalog, Folio's catalog), one entry per locale; `\"\"` for a missing file.\n");
     o.push_str("pub static CRAFT_I18N: &craft::i18n::Embedded = &[\n");
     let mut catalogs = Vec::new();
     for (code, shared, app) in entries {
@@ -113,6 +117,7 @@ fn locales(dir: &std::path::Path) -> Result<Vec<Locale>, String> {
         let path = entry.path();
         let Some(code) = path.file_name().and_then(std::ffi::OsStr::to_str).map(str::to_string) else { continue };
         let app = path.join(APP_CATALOG);
+        let app = if app.is_file() { app } else { path.join(LEGACY_APP_CATALOG) };
         if !app.is_file() {
             continue;
         }
