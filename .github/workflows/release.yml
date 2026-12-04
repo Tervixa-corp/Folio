@@ -248,8 +248,11 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # A prebuilt Trunk binary, not `cargo install --locked trunk`: under the pinned Rust 1.95
+      # toolchain Trunk's locked dependency tree no longer compiles (observed exit 101 on the
+      # v3.0.0 run), while the packaged binary is what Trunk's own releases ship.
       - name: Install Trunk
-        run: cargo install --locked trunk
+        uses: taiki-e/install-action@trunk
 
       - name: Build & Package Folio Web Bundle
         env:
